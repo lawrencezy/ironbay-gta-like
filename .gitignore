@@ -1,0 +1,7 @@
+# build output (GitHub Actions rebuilds it on every push)
+dist/
+# test screenshots and logs
+test/out/
+__pycache__/
+node_modules/
+.DS_Store

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>铁湾 Iron Bay</title>
+<meta name="claude:search" content="一款原创的 3D 开放世界城市驾驶游戏，舞台是低多边形风格的港口岛城“铁湾”。玩家可以步行或开车，抢车、飙车、漂移、甩掉警察追捕，还能接送货、载客、街头竞速和夺车任务赚钱。城市有昼夜交替、红绿灯、车流、行人、运河大桥、码头吊车和海边摩天轮，支持手机虚拟摇杆和键盘操作。属于开放世界沙盒、警匪追逐类游戏。">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>
+:root{color-scheme:dark;--y:#ffd000;--ink:#f6f3ec;--pan:rgba(12,14,18,.68);--red:#ff3b30;--blue:#3d8bff;--st:"Big Shoulders Stencil Display","Arial Narrow",Impact,sans-serif;--zh:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;--mm:clamp(104px,19vmin,172px)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#0b0d10;color:var(--ink);font:15px/1.45 var(--zh);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#app{position:fixed;inset:0;overflow:hidden}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:none}
+button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+[hidden]{display:none!important}
+.st{font-family:var(--st);font-weight:800;font-variant-numeric:tabular-nums}
+.btn{min-height:48px;padding:0 24px;border-radius:12px;font-size:17px;font-weight:700;background:var(--y);color:#111}
+.btn.o{background:rgba(255,255,255,.08);color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.38)}
+.row{display:flex;flex-wrap:wrap;gap:12px}
+.modal{position:absolute;inset:0;display:grid;place-items:center;padding:16px;background:rgba(5,7,10,.62);z-index:20}
+.card{width:min(560px,100%);max-height:100%;overflow:auto;background:#15181d;border-radius:18px;padding:22px 22px 24px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.card h2{margin:0 0 14px;font:400 34px/1.05 "ZCOOL QingKe HuangYou",var(--zh);color:var(--y)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+<canvas id="gl"></canvas>
+
+<div id="hud" hidden>
+<style>
+#hud{position:absolute;inset:0;pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+#tl{position:absolute;left:12px;top:12px;display:grid;gap:7px}
+#mm{display:block;width:var(--mm);height:var(--mm);border-radius:50%;box-shadow:0 0 0 3px rgba(12,14,18,.85),0 6px 18px rgba(0,0,0,.45);pointer-events:auto;cursor:pointer}
+.bar{width:var(--mm);height:6px;border-radius:3px;background:rgba(0,0,0,.55);overflow:hidden}
+.bar i{display:block;height:100%;width:100%;transition:width .25s}
+#hp i{background:#ff5d52}#chp i{background:#dfe4ea}
+#tr{position:absolute;right:66px;top:8px;display:grid;justify-items:end}
+#money{font-size:clamp(30px,5.4vmin,46px);line-height:1}
+#clk{font-size:18px;opacity:.85;line-height:1.2}
+#heat{display:flex;gap:4px;margin-top:5px}
+#heat b{width:20px;height:9px;border-radius:2px;background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
+#heat b.on{background:var(--red);box-shadow:none}
+#heat.chase b.on{animation:fl .5s steps(1) infinite}#heat.chase b.on:nth-child(2n){animation-delay:-.25s}
+@keyframes fl{50%{background:var(--blue)}}
+#pz{position:absolute;right:12px;top:12px;width:44px;height:44px;border-radius:50%;background:var(--pan);pointer-events:auto;display:grid;place-items:center}
+#pz svg{width:16px;height:16px;fill:#fff}
+#obj{position:absolute;left:50%;top:12px;transform:translateX(-50%);width:max-content;max-width:min(520px,calc(100vw - 2*var(--mm) - 150px));text-align:center;background:var(--pan);padding:7px 16px 8px;border-radius:12px}
+#objT{font-weight:700;font-size:16px;color:var(--y)}#objT.low{color:var(--red)}
+#objS{font-size:14px;opacity:.92}
+#toasts{position:absolute;left:50%;top:86px;transform:translateX(-50%);display:grid;gap:6px;justify-items:center;width:min(92vw,440px)}
+.toast{background:var(--pan);padding:6px 14px;border-radius:999px;font-size:14px;animation:tin .25s ease-out}
+.toast.y{color:var(--y)}.toast.r{color:#ff8a80}
+@keyframes tin{from{opacity:0;transform:translateY(-6px)}}
+#banner{position:absolute;left:0;right:0;top:28%;text-align:center;opacity:0;transition:opacity .3s;padding:0 16px}
+#banner.on{opacity:1}
+#bT{font:400 clamp(46px,10vmin,88px)/1 "ZCOOL QingKe HuangYou",var(--zh);color:var(--y);text-shadow:0 4px 18px rgba(0,0,0,.6)}
+#banner.bad #bT{color:var(--red)}
+#bS{font-size:clamp(16px,3vmin,22px);margin-top:10px}
+#speedo{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);text-align:center}
+#spd{font-size:clamp(40px,7vmin,60px);line-height:.9;display:block}
+#speedo small{font-size:13px;opacity:.8}
+#nit{width:130px;height:5px;border-radius:3px;background:rgba(0,0,0,.5);margin:6px auto 0;overflow:hidden}
+#nit i{display:block;height:100%;background:#5aa7ff}
+#prompt{position:absolute;left:50%;bottom:118px;transform:translateX(-50%);background:var(--pan);padding:8px 14px;border-radius:10px;font-size:15px;white-space:nowrap}
+#pk{font:800 14px var(--st);background:var(--y);color:#111;border-radius:4px;padding:1px 7px;margin-right:8px;text-shadow:none}
+.meter{position:absolute;left:50%;transform:translateX(-50%);display:grid;justify-items:center;gap:5px;font-weight:700;font-size:15px}
+.meter i{width:190px;height:8px;border-radius:4px;background:rgba(0,0,0,.55);overflow:hidden;display:block}
+.meter b{display:block;height:100%;width:0}
+#bust{top:40%}#bust b{background:var(--red)}
+#evade{top:calc(var(--mm) + 60px)}#evade b{background:var(--blue)}#evade span{font-size:13px;font-weight:600}
+.touch #speedo{left:auto;right:16px;bottom:auto;top:96px;transform:none;text-align:right}
+.touch #nit{margin-right:0}
+@media (max-aspect-ratio:1/1){#obj{top:calc(var(--mm) + 48px);max-width:calc(100vw - 24px)}#toasts{top:calc(var(--mm) + 118px)}#evade{top:calc(var(--mm) + 150px)}}
+</style>
+<div id="tl"><canvas id="mm" aria-label="小地图，点击打开大地图"></canvas><div class="bar" id="hp"><i></i></div><div class="bar" id="chp" hidden><i></i></div></div>
+<div id="tr"><div id="money" class="st">$0</div><div id="clk" class="st">15:00</div><div id="heat" aria-label="警戒等级"><b></b><b></b><b></b><b></b><b></b></div></div>
+<button id="pz" aria-label="暂停"><svg viewBox="0 0 16 16"><rect x="3" y="2" width="3.6" height="12" rx="1"/><rect x="9.4" y="2" width="3.6" height="12" rx="1"/></svg></button>
+<div id="obj" hidden><div id="objT"></div><div id="objS"></div></div>
+<div id="toasts"></div>
+<div id="banner"><div id="bT"></div><div id="bS"></div></div>
+<div id="speedo" hidden><b id="spd" class="st">0</b><small>km/h</small><div id="nit"><i></i></div></div>
+<div id="prompt" hidden><span id="pk">F</span><span id="pl"></span></div>
+<div id="bust" class="meter" hidden><span>警察正在逮捕你，快跑！</span><i><b></b></i></div>
+<div id="evade" class="meter" hidden><span>已脱离警方视线，保持隐蔽</span><i><b></b></i></div>
+</div>
+
+<div id="touch" hidden>
+<style>
+#touch{position:absolute;inset:0;pointer-events:none}
+#joy{position:absolute;width:128px;height:128px;margin:-64px 0 0 -64px;border-radius:50%;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 2px rgba(255,255,255,.3);opacity:0;transition:opacity .15s}
+#joy.on{opacity:1}
+#knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:rgba(255,255,255,.42)}
+#joyHint{position:absolute;left:max(26px,6vw);bottom:max(30px,8vh);width:112px;height:112px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.22);display:grid;place-items:center;font-size:13px;opacity:.75;text-shadow:0 1px 3px #000}
+.tb{position:absolute;pointer-events:auto;border-radius:50%;background:rgba(12,14,18,.5);box-shadow:inset 0 0 0 2px rgba(255,255,255,.38);font-weight:700;font-size:15px;color:#fff;display:grid;place-items:center}
+.tb.on{background:rgba(255,208,0,.92);color:#111;box-shadow:none}
+#bA{width:84px;height:84px;right:18px;bottom:22px}
+#bB{width:70px;height:70px;right:114px;bottom:16px}
+#bE{width:60px;height:60px;right:28px;bottom:124px}
+#bH{width:52px;height:52px;right:106px;bottom:106px;font-size:13px}
+#bX{right:18px;bottom:200px;border-radius:999px;padding:0 18px;height:46px;background:var(--y);color:#111;box-shadow:none;white-space:nowrap}
+</style>
+<div id="joy"><div id="knob"></div></div>
+<div id="joyHint">按住拖动</div>
+<button class="tb" id="bA">冲刺</button>
+<button class="tb" id="bB" hidden>漂移</button>
+<button class="tb" id="bE" hidden>上车</button>
+<button class="tb" id="bH" hidden>喇叭</button>
+<button class="tb" id="bX" hidden>接任务</button>
+</div>
+
+<div id="title">
+<style>
+#title{position:absolute;inset:0;display:grid;align-content:end;justify-items:start;gap:14px;padding:clamp(22px,6vmin,64px);background:linear-gradient(to top,rgba(6,8,11,.92) 0%,rgba(6,8,11,.5) 40%,rgba(6,8,11,0) 72%);z-index:10}
+#title h1{margin:0;font:400 clamp(76px,18vmin,168px)/.9 "ZCOOL QingKe HuangYou",var(--zh);color:#fff;text-shadow:0 6px 30px rgba(0,0,0,.5)}
+#title h1 span{display:block;font:800 clamp(24px,4.8vmin,46px)/1 var(--st);color:var(--y);margin-top:8px}
+#title p{margin:0;max-width:31em;font-size:16px;opacity:.9}
+#rot{font-size:13px;opacity:.75}
+</style>
+<h1>铁湾<span>IRON BAY</span></h1>
+<p>一座港口岛城任你闯荡：穿过运河大桥，开上海滨大道，接任务赚钱。抢车或撞人会惊动警察，被盯上就想办法甩掉。</p>
+<div class="row"><button class="btn" id="go">开始游戏</button><button class="btn o" id="help1">操作说明</button></div>
+<div id="rot" hidden>横屏体验更佳</div>
+</div>
+
+<div id="pause" class="modal" hidden>
+<style>
+.opt{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+.seg{display:flex;background:rgba(255,255,255,.07);border-radius:10px;padding:3px}
+.seg button{min-width:56px;min-height:40px;border-radius:8px;font-weight:600}
+.seg button.on{background:var(--y);color:#111}
+#stats{font-size:14px;opacity:.75;margin:14px 0 18px}
+</style>
+<div class="card">
+<h2>暂停</h2>
+<div class="opt"><span>画质</span><div class="seg" id="qSeg"><button data-q="0">低</button><button data-q="1">中</button><button data-q="2">高</button></div></div>
+<div class="opt"><span>声音</span><div class="seg" id="sSeg"><button data-s="1">开</button><button data-s="0">关</button></div></div>
+<div id="stats"></div>
+<div class="row"><button class="btn" id="resume">继续游戏</button><button class="btn o" id="home">回到安全屋</button><button class="btn o" id="help2">操作说明</button></div>
+</div>
+</div>
+
+<div id="help" class="modal" hidden>
+<style>
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 24px}
+.cols h3{margin:6px 0 6px;font-size:15px;color:var(--y)}
+.cols ul{margin:0 0 8px;padding-left:18px;font-size:15px}
+.cols li{margin:3px 0}
+.k{font:800 13px var(--st);background:rgba(255,255,255,.14);border-radius:4px;padding:1px 6px}
+.note{font-size:14px;opacity:.78;margin:8px 0 16px}
+</style>
+<div class="card">
+<h2>操作说明</h2>
+<div class="cols">
+<div><h3>手机</h3><ul><li>屏幕左半边按住拖动：走路 / 开车</li><li>右半边拖动：转动视角</li><li>「上车」「下车」：靠近车辆时出现</li><li>「冲刺」/「氮气」、「漂移」：按住生效</li><li>点小地图：打开全图</li></ul></div>
+<div><h3>键盘</h3><ul><li><span class="k">WASD</span> 或方向键：移动 / 驾驶</li><li><span class="k">F</span> 上下车，<span class="k">E</span> 接任务、修车、存档</li><li><span class="k">Shift</span> 冲刺 / 氮气，<span class="k">空格</span> 漂移</li><li><span class="k">H</span> 喇叭，<span class="k">M</span> 地图，<span class="k">Esc</span> 暂停</li><li>鼠标拖动：转动视角</li></ul></div>
+</div>
+<p class="note">地图上的彩色圆点是任务点（送 = 送货，客 = 载客，赛 = 竞速，夺 = 夺车）。抢车、撞人、撞警车会提高警戒；离开警车视线足够久，警戒就会一级级降下来。「家」是安全屋，可以存档回血；「修」是修车厂。</p>
+<button class="btn" id="helpX">知道了</button>
+</div>
+</div>
+
+<div id="bigmap" class="modal" hidden>
+<style>
+#bigmap{grid-template-rows:minmax(0,1fr) auto;gap:12px;background:rgba(5,7,10,.88)}
+#bm{width:min(94vw,82vh);height:min(94vw,82vh);border-radius:14px}
+</style>
+<canvas id="bm" aria-label="全城地图"></canvas>
+<button class="btn o" id="bmX">关闭地图</button>
+</div>
+
+<div id="nogl" class="modal" hidden><div class="card"><h2>没法启动 3D 画面</h2><p>这个浏览器没有开启 WebGL2。换用最新版的 Chrome、Safari 或 Edge 再试试。</p></div></div>
+<div id="fade"></div>
+<style>#fade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s;z-index:30}#fade.on{opacity:1}</style>
+</div>
+<script>
+/*JS*/
+</script>
+</body>
+</html>
