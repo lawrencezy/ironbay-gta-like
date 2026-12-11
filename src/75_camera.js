@@ -1,0 +1,46 @@
+// ================= camera rig: smooth chase camera with modes =================
+const cam={x:300,y:120,z:300,tx:300,ty:0,tz:300,yaw:-HPI,ptch:0,fov:1.1,dragT:0,dx:0,dy:0,shake:0,occ:1,d:5,hh:2,side:0.45,lh:1.45,inCar:false};
+const CAM_MODES=[{name:'近景',foot:[3.4,0.12,0.5],car:[0.8,0.13]},{name:'标准',foot:[4.6,0.16,0.42],car:[1,0.17]},{name:'远景',foot:[7.5,0.3,0.1],car:[1.4,0.27]}];
+function cycleCam(){G.camMode=(G.camMode+1)%CAM_MODES.length;toast('视角：'+CAM_MODES[G.camMode].name);save();}
+function refPoint(){return G.state==='title'?{x:330,z:310,y:0}:(player.car||player);}
+function inView(x,z){const fx=cam.tx-cam.x,fz=cam.tz-cam.z,l=Math.hypot(fx,fz)||1,dx=x-cam.x,dz=z-cam.z,d=Math.hypot(dx,dz)||1;return (dx*fx+dz*fz)/(d*l)>0.3;}
+function carNear(x,z,r){for(const c of cars)if((c.x-x)**2+(c.z-z)**2<r*r)return true;return false;}
+const distTo=(x,z)=>{const p=refPoint();return Math.hypot(x-p.x,z-p.z);};
+function updateCamera(dt){
+  const asp=cv.clientWidth/Math.max(1,cv.clientHeight);
+  if(G.state==='title'){const a=G.simT*0.04,cx=330,cz=310;cam.x=cx+Math.sin(a)*300;cam.z=cz+Math.cos(a)*300;cam.y=125;cam.tx=cx;cam.ty=22;cam.tz=cz;cam.fov=clamp(2*Math.atan(Math.tan(0.86)/asp),0.95,1.42);return;}
+  const car=player.car,tgt=car||player,mode=CAM_MODES[G.camMode];
+  if(cam.dx||cam.dy){const k=0.006*G.camSens;cam.yaw-=cam.dx*k;cam.ptch=clamp(cam.ptch+cam.dy*k*0.7,-0.22,0.8);cam.dx=cam.dy=0;cam.dragT=1.8;}
+  cam.dragT-=dt;
+  const sp=car?car.spd:0;
+  // rig targets, eased so mode switches and getting in/out never snap
+  let dT,elT,sideT,lhT;
+  if(car){const m=car.m;dT=(m.l*0.95+2.6+m.h*0.9)*mode.car[0]+Math.min(sp,50)*0.035;elT=mode.car[1];sideT=0;lhT=m.h*0.55+0.25;}
+  else{dT=mode.foot[0];elT=mode.foot[1];sideT=mode.foot[2];lhT=1.45;}
+  const kk=cam.inCar!==!!car?2.2:4;cam.inCar=!!car;
+  cam.d=damp(cam.d,dT,kk,dt);cam.el=damp(cam.el??elT,elT,kk,dt);cam.side=damp(cam.side,sideT,kk,dt);cam.lh=damp(cam.lh,lhT,kk,dt);
+  if(car){
+    const v=car.vfs||0;let want=car.h;
+    if(sp>4&&v>0){const va=Math.atan2(car.vx,car.vz);want=car.h+angDiff(car.h,va)*0.65;}
+    if(cam.dragT<=0){cam.yaw=dampAng(cam.yaw,want,2.2+Math.min(sp,40)*0.06,dt);cam.ptch=damp(cam.ptch,0,1.6,dt);}
+  }else if(cam.dragT<=0&&Math.hypot(player.vx,player.vz)>1.2)cam.yaw=dampAng(cam.yaw,player.h,1.1,dt);
+  const fx=Math.sin(cam.yaw),fz=Math.cos(cam.yaw),rx=-fz,rz=fx;
+  // the camera hangs off a pivot on the car/player; it looks a little ahead of it, so the car sits below the middle of the screen
+  const px=tgt.x+rx*cam.side,pz=tgt.z+rz*cam.side,ly=tgt.y+cam.lh;
+  const ahead=car?clamp(sp*0.07,0,3)+1.2:0.4,tx=px+fx*ahead,tz=pz+fz*ahead;
+  const el=cam.el+cam.ptch,dh=cam.d*Math.cos(el),dv=cam.d*Math.sin(el)+(car?0.55:0.3);
+  let ex=px-fx*dh,ez=pz-fz*dh,ey=ly+dv;
+  let fr=1;
+  for(let i=1;i<=10;i++){const t=i/10,x=lerp(px,ex,t),z=lerp(pz,ez,t),y=lerp(ly,ey,t);query(x,z,0.4,QB);let hit=false;
+    for(const c of QB)if(c.k==='b'&&c.top>y&&x>c.x0-0.4&&x<c.x1+0.4&&z>c.z0-0.4&&z<c.z1+0.4){hit=true;break;}
+    if(hit){fr=Math.max(0.12,(i-1)/10);break;}}
+  cam.occ+=(fr-cam.occ)*Math.min(1,dt*(fr<cam.occ?16:2.5));
+  ex=lerp(px,ex,cam.occ);ez=lerp(pz,ez,cam.occ);ey=lerp(ly,ey,cam.occ);
+  cam.x=ex;cam.z=ez;cam.y=damp(cam.y,ey,10,dt);if(Math.abs(cam.y-ey)>6)cam.y=ey;
+  cam.tx=tx;cam.ty=ly;cam.tz=tz;
+  let fov=clamp(2*Math.atan(Math.tan(0.77)/asp),0.82,1.3);
+  if(car)fov+=clamp((sp-8)/42,0,1)*0.13+(car.nitroOn?0.1:0);
+  cam.fov=damp(cam.fov,fov,4,dt);
+  if(car&&car.nitroOn)cam.shake=Math.max(cam.shake,0.05);
+  if(cam.shake>0){cam.x+=(rnd()-0.5)*cam.shake;cam.y+=(rnd()-0.5)*cam.shake;cam.shake*=Math.exp(-dt*6);if(cam.shake<0.01)cam.shake=0;}
+}

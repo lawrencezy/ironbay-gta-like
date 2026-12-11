@@ -1,66 +1,32 @@
-import sys, pathlib
-from playwright.sync_api import sync_playwright
-
-ROOT = pathlib.Path(__file__).resolve().parent.parent
-URL = (ROOT / 'dist' / 'index.html').as_uri()
-OUT = ROOT / 'test' / 'out'
-OUT.mkdir(parents=True, exist_ok=True)
-ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
-which = sys.argv[1] if len(sys.argv) > 1 else 'all'
-
-with sync_playwright() as p:
-    b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=ARGS, headless=True)
-    def page_for(phone):
-        if phone:
-            ctx = b.new_context(viewport={'width': 844, 'height': 390}, device_scale_factor=2, is_mobile=True, has_touch=True)
-        else:
-            ctx = b.new_context(viewport={'width': 1280, 'height': 720})
-        pg = ctx.new_page()
-        logs = []
-        pg.on('console', lambda m: logs.append(f'[{m.type}] {m.text}') if m.type in ('error', 'warning') and 'GL Driver' not in m.text else None)
-        pg.on('pageerror', lambda e: logs.append(f'[pageerror] {e}'))
-        pg.add_init_script('window.__NOLOOP = true;')
-        pg.goto(URL); pg.wait_for_timeout(600)
-        return pg, logs
-    def step(pg, n, dt=1/30):
-        pg.evaluate(f'(()=>{{for(let i=0;i<{n};i++)window.__ib.tick({dt});window.__ib.render();}})()')
-
-    if which in ('all', 'night'):
-        pg, logs = page_for(False)
-        pg.evaluate('window.__ib.startGame()'); pg.wait_for_timeout(500); step(pg, 3)
-        pg.evaluate("(()=>{const ib=window.__ib;ib.player.x=82;ib.player.z=158;ib.cam.yaw=Math.PI;ib.G.hour=22;})()")
-        step(pg, 30); pg.screenshot(path=str(OUT / 'v_night_street.png')); print('night ok')
-        pg.evaluate("(()=>{const ib=window.__ib;ib.player.x=300;ib.player.z=600;ib.cam.yaw=0;ib.cam.ptch=0.35;})()")
-        step(pg, 30); pg.screenshot(path=str(OUT / 'v_night_beach.png'))
-        pg.evaluate("(()=>{const ib=window.__ib;ib.G.hour=11;})()"); step(pg, 5); pg.screenshot(path=str(OUT / 'v_day_beach.png'))
-        pg.evaluate("(()=>{const ib=window.__ib;ib.player.x=624;ib.player.z=300;ib.cam.yaw=Math.PI/2;ib.cam.ptch=0.3;})()")
-        step(pg, 20); pg.screenshot(path=str(OUT / 'v_day_docks.png'))
-        print('\n'.join(logs))
-    if which in ('all', 'chase'):
-        pg, logs = page_for(False)
-        pg.evaluate('window.__ib.startGame()'); pg.wait_for_timeout(500); step(pg, 3)
-        pg.evaluate("(()=>{const ib=window.__ib;ib.enterCar(ib.nearestCar());})()")
-        pg.evaluate("window.__ib.keys.KeyS=true"); step(pg, 25); pg.evaluate("window.__ib.keys.KeyS=false")
-        pg.evaluate("window.__ib.addHeat(3.1)")
-        # drive north along the street for a while
-        pg.evaluate("window.__ib.keys.KeyW=true")
-        for i in range(12):
-            step(pg, 15)
-            info = pg.evaluate("(()=>{const ib=window.__ib,c=ib.player.car;return {x:Math.round(c.x),z:Math.round(c.z),h:+c.h.toFixed(2),v:Math.round(c.spd),hp:Math.round(c.hp),pol:ib.cars.filter(o=>o.mode==='police').map(o=>Math.round(Math.hypot(o.x-c.x,o.z-c.z)))}})()")
-            print(info)
-        pg.screenshot(path=str(OUT / 'v_chase.png'))
-        pg.evaluate("window.__ib.keys.KeyW=false")
-        step(pg, 120)
-        print('bust', pg.evaluate("window.__ib.G.bustT"), pg.evaluate("window.__ib.G.state"))
-        pg.screenshot(path=str(OUT / 'v_chase2.png'))
-        print('\n'.join(logs))
-    if which in ('all', 'phone'):
-        pg, logs = page_for(True)
-        step(pg, 3); pg.screenshot(path=str(OUT / 'v_phone_title.png'))
-        pg.evaluate('window.__ib.startGame()'); pg.wait_for_timeout(500); step(pg, 10)
-        pg.screenshot(path=str(OUT / 'v_phone_foot.png'))
-        pg.evaluate("(()=>{const ib=window.__ib;ib.enterCar(ib.nearestCar());ib.btn.A=true;})()")
-        pg.evaluate("window.__ib.keys.KeyW=true"); step(pg, 40)
-        pg.screenshot(path=str(OUT / 'v_phone_car.png'))
-        print('\n'.join(logs))
-    b.close()
+# A set of looks: title, day, dusk beach, night rain chase, phone landscape/portrait. Saves PNGs to test/out.
+import sys
+from ib import Game, OUT
+def setup(g, hour, weather=0, q=2):
+    g.js("([h,w,q])=>{const I=__ib;I.G.hour=h;I.G.weather=w;I.G.weatherT=1e9;I.G.wet=w>=2?1:0;I.G.cloud=w?0.85:0.3;I.G.rainK=w>=2?1:0;I.setQ(q);I.DLG.q.length=0;I.DLG.cur=null;I.DLG.callT=0;I.setCallWait(1e9);}", [hour, weather, q])
+def drive_to(g, x, z, h, model='sports', sec=2.5, keys=('KeyW',)):
+    g.js("([x,z,h,m])=>{const I=__ib;if(I.player.car)I.exitCar(true);const c=I.spawnCarNear(m,x,z,h);I.player.x=x+2.5;I.player.z=z;I.enterCar(c);I.cam.yaw=h;}", [x, z, h, model])
+    g.js("(k)=>{for(const x of k)__ib.keys[x]=true}", list(keys)); g.adv(sec); g.js("(k)=>{for(const x of k)__ib.keys[x]=false}", list(keys))
+which = sys.argv[1:] or ['title', 'day', 'beach', 'night', 'phone', 'portrait']
+if 'title' in which:
+    g = Game(); g.adv(1.0); g.shot('v_title'); g.close()
+if 'day' in which:
+    g = Game(); g.start(); setup(g, 10.5)
+    g.js("()=>{const I=__ib;I.player.x=5*56+10;I.player.z=4*56-9;I.player.h=0;I.cam.yaw=0.4;}"); g.adv(1.5); g.shot('v_day_foot')
+    drive_to(g, 5*56 - 40, 4*56 + 1.5, 1.5708, 'sedan', 2.0); g.shot('v_day_drive'); g.close()
+if 'beach' in which:
+    g = Game(); g.start(); setup(g, 18.6)
+    drive_to(g, 140, 672 + 1.5, 1.5708, 'sports', 3.0); g.shot('v_beach_dusk'); g.close()
+if 'night' in which:
+    g = Game(); g.start(); setup(g, 22.5, 2)
+    drive_to(g, 3*56 + 1.5, 2*56, 0.0, 'sports', 2.5)
+    g.js("()=>{__ib.addHeat(3.2)}"); g.adv(4.0); g.shot('v_night_rain_chase')
+    setup(g, 22.5, 0); g.adv(0.5); g.shot('v_night_clear'); g.close()
+if 'phone' in which:
+    g = Game(844, 390, touch=True, mobile=True, scale=2); g.start(); setup(g, 15.0, 0, 1)
+    g.js("()=>document.getElementById('app').classList.add('touch')"); g.js("()=>{document.getElementById('touch').hidden=false}")
+    g.adv(1.0); g.shot('v_phone_foot')
+    drive_to(g, 5*56 - 40, 4*56 + 1.5, 1.5708, 'sports', 2.0); g.shot('v_phone_drive'); g.close()
+if 'portrait' in which:
+    g = Game(390, 844, touch=True, mobile=True, scale=2); g.start(); setup(g, 15.0, 0, 1)
+    g.js("()=>document.getElementById('app').classList.add('touch')"); g.js("()=>{document.getElementById('touch').hidden=false}")
+    drive_to(g, 5*56 - 40, 4*56 + 1.5, 1.5708, 'sports', 2.0); g.shot('v_portrait_drive'); g.close()

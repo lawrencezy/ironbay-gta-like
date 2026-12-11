@@ -3,12 +3,16 @@
 <head>
 <meta charset="utf-8">
 <title>铁湾 Iron Bay</title>
-<meta name="claude:search" content="一款原创的 3D 开放世界城市驾驶游戏，舞台是低多边形风格的港口岛城“铁湾”。玩家可以步行或开车，抢车、飙车、漂移、甩掉警察追捕，还能接送货、载客、街头竞速和夺车任务赚钱。城市有昼夜交替、红绿灯、车流、行人、运河大桥、码头吊车和海边摩天轮，支持手机虚拟摇杆和键盘操作。属于开放世界沙盒、警匪追逐类游戏。">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="claude:search" content="原创 3D 开放世界城市犯罪动作游戏《铁湾 Iron Bay》，手机横屏和电脑都能玩。舞台是虚构的港口岛城铁湾：刚回城的阿野在车行老板老鲍、码头的霍姐、主播小K和周警官之间周旋，一步步揭开金湾地产拆迁背后的黑幕，三章八个剧情任务。玩法有步行、抢车、飙车、漂移、飞车跳台、甩掉警察追捕（搜索范围、警用直升机、路障），还有送货、载客、街头竞速、夺车等支线。城市有昼夜交替、下雨天气、实时阴影、红绿灯车流、行人、运河大桥、码头吊车、海边摩天轮和三个车载电台。">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d10">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%23ffd000%22/%3E%3Cpath d=%22M3 4h10v2H9v7H7V6H3z%22 fill=%22%23111%22/%3E%3C/svg%3E">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <style>
-:root{color-scheme:dark;--y:#ffd000;--ink:#f6f3ec;--pan:rgba(12,14,18,.68);--red:#ff3b30;--blue:#3d8bff;--st:"Big Shoulders Stencil Display","Arial Narrow",Impact,sans-serif;--zh:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;--mm:clamp(104px,19vmin,172px)}
+:root{color-scheme:dark;--y:#ffd000;--ink:#f6f3ec;--pan:rgba(12,14,18,.66);--red:#ff3b30;--blue:#3d8bff;--st:"Big Shoulders Stencil Display","Arial Narrow",Impact,sans-serif;--zh:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;--mm:clamp(100px,19vmin,168px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%;margin:0;overflow:hidden;background:#0b0d10;color:var(--ink);font:15px/1.45 var(--zh);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:#0b0d10;color:var(--ink);font:15px/1.45 var(--zh);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
 #app{position:fixed;inset:0;overflow:hidden}
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:none}
@@ -19,7 +23,7 @@ button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 .btn.o{background:rgba(255,255,255,.08);color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.38)}
 .row{display:flex;flex-wrap:wrap;gap:12px}
 .modal{position:absolute;inset:0;display:grid;place-items:center;padding:16px;background:rgba(5,7,10,.62);z-index:20}
-.card{width:min(560px,100%);max-height:100%;overflow:auto;background:#15181d;border-radius:18px;padding:22px 22px 24px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.card{width:min(580px,100%);max-height:100%;overflow:auto;background:#15181d;border-radius:18px;padding:22px 22px 24px;box-shadow:0 20px 60px rgba(0,0,0,.5);touch-action:pan-y}
 .card h2{margin:0 0 14px;font:400 34px/1.05 "ZCOOL QingKe HuangYou",var(--zh);color:var(--y)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -31,59 +35,79 @@ button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 <div id="hud" hidden>
 <style>
 #hud{position:absolute;inset:0;pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.8)}
-#tl{position:absolute;left:12px;top:12px;display:grid;gap:7px}
+#tl{position:absolute;left:calc(12px + var(--sl));top:12px;display:grid;gap:6px}
 #mm{display:block;width:var(--mm);height:var(--mm);border-radius:50%;box-shadow:0 0 0 3px rgba(12,14,18,.85),0 6px 18px rgba(0,0,0,.45);pointer-events:auto;cursor:pointer}
 .bar{width:var(--mm);height:6px;border-radius:3px;background:rgba(0,0,0,.55);overflow:hidden}
 .bar i{display:block;height:100%;width:100%;transition:width .25s}
 #hp i{background:#ff5d52}#chp i{background:#dfe4ea}
-#tr{position:absolute;right:66px;top:8px;display:grid;justify-items:end}
+#fps{font:700 12px/1 ui-monospace,monospace;opacity:.8}
+#tr{position:absolute;right:calc(66px + var(--sr));top:8px;display:grid;justify-items:end}
 #money{font-size:clamp(30px,5.4vmin,46px);line-height:1}
-#clk{font-size:18px;opacity:.85;line-height:1.2}
+#clk{font-size:17px;opacity:.85;line-height:1.25;font-family:var(--zh);font-weight:600}
 #heat{display:flex;gap:4px;margin-top:5px}
 #heat b{width:20px;height:9px;border-radius:2px;background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
 #heat b.on{background:var(--red);box-shadow:none}
 #heat.chase b.on{animation:fl .5s steps(1) infinite}#heat.chase b.on:nth-child(2n){animation-delay:-.25s}
 @keyframes fl{50%{background:var(--blue)}}
-#pz{position:absolute;right:12px;top:12px;width:44px;height:44px;border-radius:50%;background:var(--pan);pointer-events:auto;display:grid;place-items:center}
+#pz{position:absolute;right:calc(12px + var(--sr));top:12px;width:44px;height:44px;border-radius:50%;background:var(--pan);pointer-events:auto;display:grid;place-items:center}
 #pz svg{width:16px;height:16px;fill:#fff}
-#obj{position:absolute;left:50%;top:12px;transform:translateX(-50%);width:max-content;max-width:min(520px,calc(100vw - 2*var(--mm) - 150px));text-align:center;background:var(--pan);padding:7px 16px 8px;border-radius:12px}
+#obj{position:absolute;left:50%;top:10px;transform:translateX(-50%);width:max-content;max-width:min(520px,calc(100vw - 2*var(--mm) - 170px));text-align:center;background:var(--pan);padding:6px 16px 7px;border-radius:12px}
 #objT{font-weight:700;font-size:16px;color:var(--y)}#objT.low{color:var(--red)}
 #objS{font-size:14px;opacity:.92}
-#toasts{position:absolute;left:50%;top:86px;transform:translateX(-50%);display:grid;gap:6px;justify-items:center;width:min(92vw,440px)}
-.toast{background:var(--pan);padding:6px 14px;border-radius:999px;font-size:14px;animation:tin .25s ease-out}
+#mbar{position:absolute;left:50%;top:74px;transform:translateX(-50%);width:200px;height:10px;border-radius:5px;background:linear-gradient(90deg,#ff5d52 0 18%,#4cd07d 18% 70%,#ff9f43 70% 100%);box-shadow:0 0 0 2px rgba(0,0,0,.5)}
+#mbar::after{content:"太近 · 保持距离 · 太远";position:absolute;left:0;right:0;top:12px;text-align:center;font-size:11px;opacity:.85}
+#mbarK{position:absolute;top:-4px;width:6px;height:18px;margin-left:-3px;border-radius:3px;background:#fff;box-shadow:0 0 0 2px #111}
+#toasts{position:absolute;left:50%;top:30%;transform:translateX(-50%);display:grid;gap:6px;justify-items:center;width:min(92vw,440px)}
+.toast{background:var(--pan);padding:6px 14px;border-radius:999px;font-size:14px;animation:tin .25s ease-out;text-align:center}
 .toast.y{color:var(--y)}.toast.r{color:#ff8a80}
 @keyframes tin{from{opacity:0;transform:translateY(-6px)}}
-#banner{position:absolute;left:0;right:0;top:28%;text-align:center;opacity:0;transition:opacity .3s;padding:0 16px}
+#banner{position:absolute;left:0;right:0;top:18%;text-align:center;opacity:0;transition:opacity .3s;padding:0 16px}
 #banner.on{opacity:1}
-#bT{font:400 clamp(46px,10vmin,88px)/1 "ZCOOL QingKe HuangYou",var(--zh);color:var(--y);text-shadow:0 4px 18px rgba(0,0,0,.6)}
+#bT{font:400 clamp(40px,9vmin,80px)/1.05 "ZCOOL QingKe HuangYou",var(--zh);color:var(--y);text-shadow:0 4px 18px rgba(0,0,0,.6)}
 #banner.bad #bT{color:var(--red)}
-#bS{font-size:clamp(16px,3vmin,22px);margin-top:10px}
-#speedo{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);text-align:center}
+#bS{font-size:clamp(15px,3vmin,21px);margin-top:8px}
+#radio{display:none;justify-self:start;font:700 14px var(--zh);color:#fff;white-space:nowrap;background:var(--pan);padding:4px 12px;border-radius:999px;animation:tin .25s ease-out}
+#radio.on{display:block}
+#tip{width:min(300px,calc(100vw - 40px));background:rgba(10,12,16,.8);border-left:3px solid var(--y);border-radius:8px;padding:8px 12px;font-size:14px;line-height:1.45;text-shadow:none;animation:tin .25s ease-out}
+#speedo{position:absolute;right:calc(20px + var(--sr));bottom:18px;text-align:right}
 #spd{font-size:clamp(40px,7vmin,60px);line-height:.9;display:block}
 #speedo small{font-size:13px;opacity:.8}
-#nit{width:130px;height:5px;border-radius:3px;background:rgba(0,0,0,.5);margin:6px auto 0;overflow:hidden}
+#nit{width:120px;height:5px;border-radius:3px;background:rgba(0,0,0,.5);margin:6px 0 0 auto;overflow:hidden}
 #nit i{display:block;height:100%;background:#5aa7ff}
-#prompt{position:absolute;left:50%;bottom:118px;transform:translateX(-50%);background:var(--pan);padding:8px 14px;border-radius:10px;font-size:15px;white-space:nowrap}
+#prompt{position:absolute;left:50%;bottom:130px;transform:translateX(-50%);background:var(--pan);padding:8px 14px;border-radius:10px;font-size:15px;white-space:nowrap}
 #pk{font:800 14px var(--st);background:var(--y);color:#111;border-radius:4px;padding:1px 7px;margin-right:8px;text-shadow:none}
 .meter{position:absolute;left:50%;transform:translateX(-50%);display:grid;justify-items:center;gap:5px;font-weight:700;font-size:15px}
 .meter i{width:190px;height:8px;border-radius:4px;background:rgba(0,0,0,.55);overflow:hidden;display:block}
 .meter b{display:block;height:100%;width:0}
-#bust{top:40%}#bust b{background:var(--red)}
-#evade{top:calc(var(--mm) + 60px)}#evade b{background:var(--blue)}#evade span{font-size:13px;font-weight:600}
-.touch #speedo{left:auto;right:16px;bottom:auto;top:96px;transform:none;text-align:right}
-.touch #nit{margin-right:0}
-@media (max-aspect-ratio:1/1){#obj{top:calc(var(--mm) + 48px);max-width:calc(100vw - 24px)}#toasts{top:calc(var(--mm) + 118px)}#evade{top:calc(var(--mm) + 150px)}}
+#bust{top:42%}#bust b{background:var(--red)}
+#evade{top:108px}#evade b{background:var(--blue)}#evade span{font-size:13px;font-weight:600}
+#dlg{position:absolute;left:50%;bottom:calc(14px + var(--sb));transform:translateX(-50%);width:min(560px,calc(100vw - 32px));display:flex;gap:12px;align-items:flex-start;background:rgba(10,12,16,.78);border-radius:14px;padding:10px 14px 11px 10px;pointer-events:auto;text-shadow:none}
+#dlgAv{width:48px;height:48px;border-radius:10px;flex:none;image-rendering:pixelated;background:#222}
+#dlgN{font-weight:800;font-size:14px;line-height:1.2}
+#dlgT{font-size:16px;line-height:1.45;margin-top:2px;min-height:1.45em}
+#call{position:absolute;left:50%;top:62px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:rgba(18,22,28,.9);border-radius:999px;padding:6px 18px 6px 6px;box-shadow:0 0 0 2px rgba(80,220,120,.7);animation:ring .9s ease-in-out infinite;text-shadow:none}
+#callAv{width:40px;height:40px;border-radius:50%;image-rendering:pixelated;background:#222}
+#callN{font-weight:700}
+@keyframes ring{50%{box-shadow:0 0 0 6px rgba(80,220,120,.25)}}
+.touch #speedo{right:calc(16px + var(--sr));bottom:auto;top:92px}
+.touch #prompt{display:none}
+.touch #evade{top:150px}
+.touch #dlg{top:62px;bottom:auto;width:min(470px,calc(100vw - 2*var(--mm) - 70px))}
+@media (max-aspect-ratio:1/1){#obj{top:calc(var(--mm) + 44px);max-width:calc(100vw - 24px)}#toasts{top:40%}#evade{top:calc(var(--mm) + 150px)}#mbar{top:calc(var(--mm) + 110px)}.touch #dlg{width:calc(100vw - 24px);bottom:auto;top:calc(var(--mm) + 40px)}}
 </style>
-<div id="tl"><canvas id="mm" aria-label="小地图，点击打开大地图"></canvas><div class="bar" id="hp"><i></i></div><div class="bar" id="chp" hidden><i></i></div></div>
-<div id="tr"><div id="money" class="st">$0</div><div id="clk" class="st">15:00</div><div id="heat" aria-label="警戒等级"><b></b><b></b><b></b><b></b><b></b></div></div>
+<div id="tl"><canvas id="mm" aria-label="小地图，点击打开大地图"></canvas><div class="bar" id="hp"><i></i></div><div class="bar" id="chp" hidden><i></i></div><div id="fps" hidden></div><div id="radio"></div><div id="tip" hidden></div></div>
+<div id="tr"><div id="money" class="st">$0</div><div id="clk">16:00</div><div id="heat" aria-label="警戒等级"><b></b><b></b><b></b><b></b><b></b></div></div>
 <button id="pz" aria-label="暂停"><svg viewBox="0 0 16 16"><rect x="3" y="2" width="3.6" height="12" rx="1"/><rect x="9.4" y="2" width="3.6" height="12" rx="1"/></svg></button>
 <div id="obj" hidden><div id="objT"></div><div id="objS"></div></div>
+<div id="mbar" hidden><b id="mbarK"></b></div>
 <div id="toasts"></div>
 <div id="banner"><div id="bT"></div><div id="bS"></div></div>
 <div id="speedo" hidden><b id="spd" class="st">0</b><small>km/h</small><div id="nit"><i></i></div></div>
 <div id="prompt" hidden><span id="pk">F</span><span id="pl"></span></div>
 <div id="bust" class="meter" hidden><span>警察正在逮捕你，快跑！</span><i><b></b></i></div>
-<div id="evade" class="meter" hidden><span>已脱离警方视线，保持隐蔽</span><i><b></b></i></div>
+<div id="evade" class="meter" hidden><span id="evadeT">离开红色搜索圈</span><i><b></b></i></div>
+<div id="call" hidden><canvas id="callAv" width="16" height="16"></canvas><span id="callN"></span></div>
+<div id="dlg" hidden><canvas id="dlgAv" width="16" height="16"></canvas><div><div id="dlgN"></div><div id="dlgT"></div></div></div>
 </div>
 
 <div id="touch" hidden>
@@ -92,50 +116,77 @@ button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 #joy{position:absolute;width:128px;height:128px;margin:-64px 0 0 -64px;border-radius:50%;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 2px rgba(255,255,255,.3);opacity:0;transition:opacity .15s}
 #joy.on{opacity:1}
 #knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:rgba(255,255,255,.42)}
-#joyHint{position:absolute;left:max(26px,6vw);bottom:max(30px,8vh);width:112px;height:112px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.22);display:grid;place-items:center;font-size:13px;opacity:.75;text-shadow:0 1px 3px #000}
-.tb{position:absolute;pointer-events:auto;border-radius:50%;background:rgba(12,14,18,.5);box-shadow:inset 0 0 0 2px rgba(255,255,255,.38);font-weight:700;font-size:15px;color:#fff;display:grid;place-items:center}
-.tb.on{background:rgba(255,208,0,.92);color:#111;box-shadow:none}
-#bA{width:84px;height:84px;right:18px;bottom:22px}
-#bB{width:70px;height:70px;right:114px;bottom:16px}
-#bE{width:60px;height:60px;right:28px;bottom:124px}
-#bH{width:52px;height:52px;right:106px;bottom:106px;font-size:13px}
-#bX{right:18px;bottom:200px;border-radius:999px;padding:0 18px;height:46px;background:var(--y);color:#111;box-shadow:none;white-space:nowrap}
+#joyHint{position:absolute;left:calc(max(26px,6vw) + var(--sl));bottom:max(30px,8vh);width:112px;height:112px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.22);display:grid;place-items:center;font-size:13px;opacity:.75;text-shadow:0 1px 3px #000;text-align:center;white-space:pre-line}
+.tb{position:absolute;pointer-events:auto;border-radius:50%;background:rgba(12,14,18,.5);box-shadow:inset 0 0 0 2px rgba(255,255,255,.38);font-weight:700;font-size:15px;color:#fff;display:grid;place-items:center;text-shadow:0 1px 2px #000;transition:transform .06s}
+.tb.on{background:rgba(255,208,0,.92);color:#111;box-shadow:none;text-shadow:none;transform:scale(.95)}
+.tb.sm{width:44px;height:44px;font-size:12px}
+#tGas{right:calc(16px + var(--sr));bottom:calc(16px + var(--sb));width:90px;height:118px;border-radius:22px;font-size:17px;background:rgba(40,150,80,.42)}
+#tBrk{right:calc(116px + var(--sr));bottom:calc(16px + var(--sb));width:82px;height:82px;border-radius:20px;background:rgba(170,40,40,.42)}
+#tHb{right:calc(116px + var(--sr));bottom:calc(108px + var(--sb));width:82px;height:50px;border-radius:14px;font-size:14px}
+#tNit{right:calc(16px + var(--sr));bottom:calc(146px + var(--sb));width:90px;height:50px;border-radius:14px;font-size:14px;background:rgba(50,110,220,.45)}
+.incar #tEnter{right:calc(16px + var(--sr));bottom:calc(206px + var(--sb));width:64px;height:44px;border-radius:12px;font-size:14px}
+#tEnter{right:calc(28px + var(--sr));bottom:calc(122px + var(--sb));width:66px;height:66px;font-size:16px;background:rgba(255,208,0,.88);color:#111;box-shadow:none;text-shadow:none}
+.incar #tEnter{background:rgba(12,14,18,.5);color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.38)}
+#tJump{right:calc(18px + var(--sr));bottom:calc(20px + var(--sb));width:86px;height:86px;font-size:17px}
+#tSpr{right:calc(116px + var(--sr));bottom:calc(14px + var(--sb));width:70px;height:70px}
+#tAct{right:calc(18px + var(--sr));bottom:calc(206px + var(--sb));border-radius:999px;padding:0 18px;height:46px;background:var(--y);color:#111;box-shadow:none;white-space:nowrap;text-shadow:none}
+.incar #tAct{right:calc(92px + var(--sr))}
+#tCam{right:calc(12px + var(--sr));top:62px}
+#tRad{right:calc(64px + var(--sr));top:62px}
+#tHorn{right:calc(216px + var(--sr));bottom:calc(22px + var(--sb));width:52px;height:52px;font-size:13px}
+.touch.incar #speedo{top:auto;bottom:calc(16px + var(--sb));right:calc(280px + var(--sr))}
+@media (max-height:360px){#tAct,.incar #tEnter{bottom:calc(178px + var(--sb))}#tNit{bottom:calc(140px + var(--sb))}}
 </style>
 <div id="joy"><div id="knob"></div></div>
-<div id="joyHint">按住拖动</div>
-<button class="tb" id="bA">冲刺</button>
-<button class="tb" id="bB" hidden>漂移</button>
-<button class="tb" id="bE" hidden>上车</button>
-<button class="tb" id="bH" hidden>喇叭</button>
-<button class="tb" id="bX" hidden>接任务</button>
+<div id="joyHint">按住拖动
+移动</div>
+<button class="tb" id="tGas" hidden>油门</button>
+<button class="tb" id="tBrk" hidden>刹车</button>
+<button class="tb" id="tHb" hidden>手刹</button>
+<button class="tb" id="tNit" hidden>氮气</button>
+<button class="tb" id="tJump">跳</button>
+<button class="tb" id="tSpr">冲刺</button>
+<button class="tb" id="tEnter" hidden>上车</button>
+<button class="tb" id="tAct" hidden>开始</button>
+<button class="tb sm" id="tCam" aria-label="切换视角">视角</button>
+<button class="tb sm" id="tRad" hidden aria-label="换电台">电台</button>
+<button class="tb" id="tHorn" hidden>喇叭</button>
 </div>
 
 <div id="title">
 <style>
-#title{position:absolute;inset:0;display:grid;align-content:end;justify-items:start;gap:14px;padding:clamp(22px,6vmin,64px);background:linear-gradient(to top,rgba(6,8,11,.92) 0%,rgba(6,8,11,.5) 40%,rgba(6,8,11,0) 72%);z-index:10}
-#title h1{margin:0;font:400 clamp(76px,18vmin,168px)/.9 "ZCOOL QingKe HuangYou",var(--zh);color:#fff;text-shadow:0 6px 30px rgba(0,0,0,.5)}
-#title h1 span{display:block;font:800 clamp(24px,4.8vmin,46px)/1 var(--st);color:var(--y);margin-top:8px}
-#title p{margin:0;max-width:31em;font-size:16px;opacity:.9}
+#title{position:absolute;inset:0;display:grid;align-content:end;justify-items:start;gap:14px;padding:clamp(22px,6vmin,64px);padding-left:calc(clamp(22px,6vmin,64px) + var(--sl));background:linear-gradient(to top,rgba(6,8,11,.92) 0%,rgba(6,8,11,.5) 40%,rgba(6,8,11,0) 72%);z-index:10}
+#title h1{margin:0;font:400 clamp(70px,17vmin,160px)/.9 "ZCOOL QingKe HuangYou",var(--zh);color:#fff;text-shadow:0 6px 30px rgba(0,0,0,.5)}
+#title h1 span{display:block;font:800 clamp(24px,4.6vmin,44px)/1 var(--st);color:var(--y);margin-top:8px}
+#title p{margin:0;max-width:33em;font-size:16px;opacity:.9}
 #rot{font-size:13px;opacity:.75}
+#ver{position:absolute;right:calc(16px + var(--sr));bottom:12px;font-size:12px;opacity:.55}
 </style>
 <h1>铁湾<span>IRON BAY</span></h1>
-<p>一座港口岛城任你闯荡：穿过运河大桥，开上海滨大道，接任务赚钱。抢车或撞人会惊动警察，被盯上就想办法甩掉。</p>
+<p>阿野回到铁湾，口袋里只剩一把旧车钥匙。车行的老鲍、码头的霍姐、开直播的小K、不太守规矩的周警官……还有正在“拆旧迎新”的金湾地产。</p>
 <div class="row"><button class="btn" id="go">开始游戏</button><button class="btn o" id="help1">操作说明</button></div>
 <div id="rot" hidden>横屏体验更佳</div>
+<div id="ver"></div>
 </div>
 
 <div id="pause" class="modal" hidden>
 <style>
-.opt{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08)}
-.seg{display:flex;background:rgba(255,255,255,.07);border-radius:10px;padding:3px}
-.seg button{min-width:56px;min-height:40px;border-radius:8px;font-weight:600}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+.opt small{display:block;font-size:12px;opacity:.6}
+.seg{display:flex;background:rgba(255,255,255,.07);border-radius:10px;padding:3px;flex:none}
+.seg button{min-width:56px;min-height:40px;border-radius:8px;font-weight:600;padding:0 10px}
 .seg button.on{background:var(--y);color:#111}
+input[type=range]{width:150px;accent-color:var(--y);touch-action:pan-x}
 #stats{font-size:14px;opacity:.75;margin:14px 0 18px}
 </style>
 <div class="card">
 <h2>暂停</h2>
-<div class="opt"><span>画质</span><div class="seg" id="qSeg"><button data-q="0">低</button><button data-q="1">中</button><button data-q="2">高</button></div></div>
+<div class="opt"><span>画质<small>卡顿就调低</small></span><div class="seg" id="qSeg"><button data-q="0">低</button><button data-q="1">中</button><button data-q="2">高</button></div></div>
+<div class="opt"><span>开车方式<small>踏板：左手转向，右手油门刹车</small></span><div class="seg" id="dSeg"><button data-d="pedal">踏板</button><button data-d="stick">摇杆</button></div></div>
+<div class="opt"><span>视角灵敏度</span><input type="range" id="cSens" min="40" max="200" value="100" aria-label="视角灵敏度"></div>
 <div class="opt"><span>声音</span><div class="seg" id="sSeg"><button data-s="1">开</button><button data-s="0">关</button></div></div>
+<div class="opt"><span>电台音量</span><input type="range" id="mVol" min="0" max="100" value="60" aria-label="电台音量"></div>
+<div class="opt"><span>显示帧率</span><div class="seg" id="fSeg"><button data-f="1">开</button><button data-f="0">关</button></div></div>
 <div id="stats"></div>
 <div class="row"><button class="btn" id="resume">继续游戏</button><button class="btn o" id="home">回到安全屋</button><button class="btn o" id="help2">操作说明</button></div>
 </div>
@@ -143,7 +194,7 @@ button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 
 <div id="help" class="modal" hidden>
 <style>
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 24px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 24px}
 .cols h3{margin:6px 0 6px;font-size:15px;color:var(--y)}
 .cols ul{margin:0 0 8px;padding-left:18px;font-size:15px}
 .cols li{margin:3px 0}
@@ -153,18 +204,26 @@ button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 <div class="card">
 <h2>操作说明</h2>
 <div class="cols">
-<div><h3>手机</h3><ul><li>屏幕左半边按住拖动：走路 / 开车</li><li>右半边拖动：转动视角</li><li>「上车」「下车」：靠近车辆时出现</li><li>「冲刺」/「氮气」、「漂移」：按住生效</li><li>点小地图：打开全图</li></ul></div>
-<div><h3>键盘</h3><ul><li><span class="k">WASD</span> 或方向键：移动 / 驾驶</li><li><span class="k">F</span> 上下车，<span class="k">E</span> 接任务、修车、存档</li><li><span class="k">Shift</span> 冲刺 / 氮气，<span class="k">空格</span> 漂移</li><li><span class="k">H</span> 喇叭，<span class="k">M</span> 地图，<span class="k">Esc</span> 暂停</li><li>鼠标拖动：转动视角</li></ul></div>
+<div><h3>手机（横屏）</h3><ul><li>左半屏按住拖动：走路；开车时左右拖动转向</li><li>右手「油门」「刹车」，按住刹车会倒车</li><li>「手刹」甩尾漂移，「氮气」加速</li><li>右半屏拖动：转视角；「视角」切换远近</li><li>「跳」「冲刺」「上车」「下车」随场景出现</li><li>点小地图：打开全图</li></ul></div>
+<div><h3>键盘</h3><ul><li><span class="k">W</span> 油门，<span class="k">S</span> 刹车 / 倒车，<span class="k">A</span><span class="k">D</span> 转向</li><li><span class="k">空格</span> 手刹（步行时跳）</li><li><span class="k">Shift</span> 氮气 / 冲刺</li><li><span class="k">F</span> 上下车，<span class="k">E</span> 开始任务、跳过对话</li><li><span class="k">C</span> 视角，<span class="k">R</span> 电台，<span class="k">H</span> 喇叭</li><li><span class="k">M</span> 地图，<span class="k">Esc</span> 暂停，鼠标拖动转视角</li></ul></div>
 </div>
-<p class="note">地图上的彩色圆点是任务点（送 = 送货，客 = 载客，赛 = 竞速，夺 = 夺车）。抢车、撞人、撞警车会提高警戒；离开警车视线足够久，警戒就会一级级降下来。「家」是安全屋，可以存档回血；「修」是修车厂。</p>
+<p class="note">金色「剧」是下一个剧情任务；有些任务会直接打电话给你。通关第一个任务后，地图上会出现支线（送 / 客 / 赛 / 夺）。抢车、撞人、撞警车会提高警戒：警察只会去最后看到你的地方搜，离开红色搜索圈再躲一会儿就能甩掉。「家」是安全屋，可以存档回血；「修」能修车换色。</p>
 <button class="btn" id="helpX">知道了</button>
+</div>
+</div>
+
+<div id="fail" class="modal" hidden>
+<div class="card" style="text-align:center">
+<h2 id="failT" style="color:var(--red)">任务失败</h2>
+<p id="failS" style="margin:0 0 18px;font-size:16px"></p>
+<div class="row" style="justify-content:center"><button class="btn" id="retry">重试</button><button class="btn o" id="giveup">先不做了</button></div>
 </div>
 </div>
 
 <div id="bigmap" class="modal" hidden>
 <style>
 #bigmap{grid-template-rows:minmax(0,1fr) auto;gap:12px;background:rgba(5,7,10,.88)}
-#bm{width:min(94vw,82vh);height:min(94vw,82vh);border-radius:14px}
+#bm{width:min(94vw,80vh);height:min(94vw,80vh);border-radius:14px}
 </style>
 <canvas id="bm" aria-label="全城地图"></canvas>
 <button class="btn o" id="bmX">关闭地图</button>
