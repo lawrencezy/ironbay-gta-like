@@ -1,7 +1,7 @@
 // ================= camera rig: smooth chase camera with modes =================
 const cam={x:300,y:120,z:300,tx:300,ty:0,tz:300,yaw:-HPI,ptch:0,fov:1.1,dragT:0,dx:0,dy:0,shake:0,occ:1,d:5,hh:2,side:0.45,lh:1.45,inCar:false};
-const CAM_MODES=[{name:'近景',foot:[3.4,0.12,0.5],car:[0.8,0.13]},{name:'标准',foot:[4.6,0.16,0.42],car:[1,0.17]},{name:'远景',foot:[7.5,0.3,0.1],car:[1.4,0.27]}];
-function cycleCam(){G.camMode=(G.camMode+1)%CAM_MODES.length;toast('视角：'+CAM_MODES[G.camMode].name);save();}
+const CAM_MODES=[{name:'近景',foot:[3.4,0.12,0.5],car:[0.8,0.13]},{name:'标准',foot:[4.6,0.16,0.42],car:[1,0.17]},{name:'远景',foot:[7.5,0.3,0.1],car:[1.4,0.27]},{name:'车头',foot:[4.6,0.16,0.42],car:[1,0.17],hood:true}];
+function cycleCam(){G.camMode=(G.camMode+1)%CAM_MODES.length;toast('视角：'+CAM_MODES[G.camMode].name+(CAM_MODES[G.camMode].hood&&!player.car?'（开车时生效）':''));save();}
 function refPoint(){return G.state==='title'?{x:330,z:310,y:0}:(player.car||player);}
 function inView(x,z){const fx=cam.tx-cam.x,fz=cam.tz-cam.z,l=Math.hypot(fx,fz)||1,dx=x-cam.x,dz=z-cam.z,d=Math.hypot(dx,dz)||1;return (dx*fx+dz*fz)/(d*l)>0.3;}
 function carNear(x,z,r){for(const c of cars)if((c.x-x)**2+(c.z-z)**2<r*r)return true;return false;}
@@ -13,6 +13,11 @@ function updateCamera(dt){
   if(cam.dx||cam.dy){const k=0.006*G.camSens;cam.yaw-=cam.dx*k;cam.ptch=clamp(cam.ptch+cam.dy*k*0.7,-0.22,0.8);cam.dx=cam.dy=0;cam.dragT=1.8;}
   cam.dragT-=dt;
   const sp=car?car.spd:0;
+  if(car&&mode.hood&&!car.dead){const m=car.m,fx=Math.sin(car.h),fz=Math.cos(car.h),off=m.k==='moto'?0.2:m.l/2-0.5,hy=m.k==='moto'?1.45:(m.bh||m.h*0.5)+0.62;
+    cam.x=car.x+fx*off;cam.z=car.z+fz*off;cam.y=car.y+car.hy+hy+Math.sin(car.bp)*off;cam.yaw=car.h;cam.ptch=0;cam.dragT=0;cam.inCar=true;cam.occ=1;
+    const la=30;cam.tx=cam.x+fx*la;cam.tz=cam.z+fz*la;cam.ty=cam.y-0.9-Math.tan(car.bp)*la;
+    let fov=clamp(2*Math.atan(Math.tan(0.8)/asp),0.85,1.35)+clamp((sp-8)/42,0,1)*0.16+(car.nitroOn?0.1:0);cam.fov=damp(cam.fov,fov,4,dt);
+    cam.d=damp(cam.d??5,8,4,dt);if(cam.shake>0){cam.y+=(rnd()-0.5)*cam.shake*0.4;cam.shake*=Math.exp(-dt*6);if(cam.shake<0.01)cam.shake=0;}return;}
   // rig targets, eased so mode switches and getting in/out never snap
   let dT,elT,sideT,lhT;
   if(car){const m=car.m;dT=(m.l*0.95+2.6+m.h*0.9)*mode.car[0]+Math.min(sp,50)*0.035;elT=mode.car[1];sideT=0;lhT=m.h*0.55+0.25;}

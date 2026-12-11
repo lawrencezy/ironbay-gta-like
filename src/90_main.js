@@ -7,7 +7,7 @@ function load(){try{let s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');
   G.money=+s.money||0;if(s.stats&&typeof s.stats==='object')for(const k in G.stats)if(typeof s.stats[k]==='number')G.stats[k]=s.stats[k];
   if(s.qi>=0&&s.qi<=2)G.qi=s.qi;if(s.sound!=null)G.sound=!!s.sound;if(typeof s.music==='number')G.music=clamp(s.music,0,1);
   if(s.drive==='pedal'||s.drive==='stick')G.drive=s.drive;if(typeof s.camSens==='number')G.camSens=clamp(s.camSens,0.3,2);G.showFps=!!s.showFps;
-  if(s.tips&&typeof s.tips==='object')G.tips=s.tips;if(s.story>=0&&s.story<=STORY.length)G.story=s.story|0;if(s.camMode>=0&&s.camMode<3)G.camMode=s.camMode|0;
+  if(s.tips&&typeof s.tips==='object')G.tips=s.tips;if(s.story>=0&&s.story<=STORY.length)G.story=s.story|0;if(s.camMode>=0&&s.camMode<4)G.camMode=s.camMode|0;
   if(s.radio>=0&&s.radio<=STATIONS.length)RADIO.st=s.radio|0;return true;}catch(e){return false;}}
 
 // ---------- impacts, damage, heat ----------
@@ -88,7 +88,7 @@ function driveInput(){
 }
 function nearestCar(){let best=null,bd=1e9;for(const c of cars){if(c.dead||c===player.car||(c.mode==='police'&&!c.block&&c.driver)||c.mode==='ai'||Math.abs(c.y-player.y)>1.5)continue;
   const dx=player.x-c.x,dz=player.z-c.z,fx=Math.sin(c.h),fz=Math.cos(c.h),lz=Math.abs(dx*fx+dz*fz)-c.m.l/2,lx=Math.abs(dx*fz-dz*fx)-c.m.w/2,d=Math.hypot(Math.max(0,lz),Math.max(0,lx));
-  if(d<2.5&&d<bd){bd=d;best=c;}}return best;}
+  const pr=d-(c.mission||c.mine?1.2:0);if(d<2.5&&pr<bd){bd=pr;best=c;}}return best;}
 function nearestArea(x,z){let best=AREAS[0],bd=1e9;for(const a of AREAS){const d=(clamp(x,a.x0,a.x1)-x)**2+(clamp(z,a.z0,a.z1)-z)**2;if(d<bd){bd=d;best=a;}}return best;}
 function spawnPedAt(x,z,flee){const p=new Ped(nearestArea(x,z),0);p.x=x;p.z=z;if(flee){p.state='flee';p.t=2.5;const dx=x-player.x,dz=z-player.z,d=Math.hypot(dx,dz)||1;p.fx=dx/d;p.fz=dz/d;}else p.state='ret';peds.push(p);return p;}
 function enterCar(c){
@@ -291,7 +291,8 @@ function render(dt){
   const env=skyEnv(G.hour),title=G.state==='title',dd=Q.dist*(title?1.45:1);
   m4.persp(PR,cam.fov,W2/H2,0.35,dd*1.7);m4.look(VW,cam.x,cam.y,cam.z,cam.tx,cam.ty,cam.tz);m4.mul(VP,PR,VW);m4.inv(IVP,VP);frustum(VP,FR);
   BO.n=BA.n=BG.n=0;BO.up=BA.up=BG.up=false;
-  for(const c of cars){const dx=c.x-cam.x,dz=c.z-cam.z,d2=dx*dx+dz*dz;if(d2<dd*dd&&sphereIn(FR,c.x,1.5,c.z,c.m.l))drawCar(c,d2<3600);}
+  const hood=!!(player.car&&CAM_MODES[G.camMode].hood&&!player.car.dead);
+  for(const c of cars){if(hood&&c===player.car)continue;const dx=c.x-cam.x,dz=c.z-cam.z,d2=dx*dx+dz*dz;if(d2<dd*dd&&sphereIn(FR,c.x,1.5,c.z,c.m.l))drawCar(c,d2<3600);}
   for(const p of peds){const dx=p.x-cam.x,dz=p.z-cam.z;if(dx*dx+dz*dz<dd*dd*0.5&&sphereIn(FR,p.x,1,p.z,1.5))drawPed(p);}
   if(!title){if(!player.car)drawPed(player);else if(player.car.m.k==='moto'){const c=player.car;drawPed({...player,x:c.x,z:c.z,y:c.y+0.35,h:c.h,amp:0,run:0,bp:0},{roll:c.br});}}
   for(const c of cars)if(c.m.k==='moto'&&c!==player.car&&c.driver&&!c.dead){const dx=c.x-cam.x,dz=c.z-cam.z;if(dx*dx+dz*dz<6400){if(!c.rider){c.rider={};dressUp(c.rider);}drawPed({...c.rider,x:c.x,z:c.z,y:c.y+0.35,h:c.h,amp:0,run:0,bp:0,ph:0},{roll:c.br});}}
@@ -378,7 +379,7 @@ function start(data){
   player.x=SAFE.sx;player.z=SAFE.sz;
   for(let i=0;i<8;i++)spawner();
   for(let i=0;i<30;i++)step(1/30);
-  window.__ib={G,cars,peds,player,cam,keys,btn,inp,joy,tick,render,step,startGame,act,enterCar,exitCar,nearestCar,startJob:k=>startJob(SITES.find(s=>s.k===k)),startStory,addHeat,getMS:()=>MS,setPaused,openMap,closeMap,heatLevel,SITES,SAFE,explode,STORY,HELI,RT,SH,Q:()=>Q,setQ:i=>{G.qi=i;Q=QUAL[i];},DLG,RADIO,radioNext,RAMPS,BAO,TVST,Car,MODELS,ENV,updateCamera,respawnAtSafe,dlgSkip,contextAction,storyDef,setCallWait:v=>{callWait=v;},spawnCarNear:(m,x,z,h)=>{const c=new Car(m,x,z,h||0,'parked');cars.push(c);return c;}};
+  window.__ib={G,cars,peds,player,cam,keys,btn,inp,joy,tick,render,step,startGame,act,enterCar,exitCar,nearestCar,startJob:k=>startJob(SITES.find(s=>s.k===k)),startStory,addHeat,getMS:()=>MS,setPaused,openMap,closeMap,heatLevel,SITES,SAFE,explode,STORY,HELI,RT,SH,Q:()=>Q,setQ:i=>{G.qi=i;Q=QUAL[i];},DLG,RADIO,radioNext,RAMPS,BAO,TVST,Car,MODELS,ENV,updateCamera,respawnAtSafe,dlgSkip,contextAction,storyDef,setCallWait:v=>{callWait=v;},AU,spawnCarNear:(m,x,z,h)=>{const c=new Car(m,x,z,h||0,'parked');cars.push(c);return c;}};
   if(!window.__NOLOOP)requestAnimationFrame(frame);else render();
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});

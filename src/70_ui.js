@@ -59,7 +59,7 @@ function drawMinimap(){
   c.fillStyle='#fff';c.font=`800 ${11*dpr}px sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText('N',R2+(nx-R2)/nd*(R2-9*dpr),R2+(ny-R2)/nd*(R2-9*dpr));
   c.restore();
 }
-const LABELS=[['市中心',308,250],['中城',150,150],['港口区',650,390],['运河',330,476],['海滨',460,700],['南岸',330,560],['北山',330,30],['西岭',44,330],['东坡',596,250],['灯塔',-41,-64]];
+const LABELS=[['市中心',308,250],['中城',150,150],['港口区',650,390],['运河',330,476],['海滨',460,700],['南岸',330,560],['北山',330,30],['西岭',44,330],['东坡',596,250],['灯塔',-14,-52]];
 function drawBigMap(){
   const cvs=$('bm'),r=cvs.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);cvs.width=Math.max(2,r.width*dpr|0);cvs.height=Math.max(2,r.height*dpr|0);
   const c=cvs.getContext('2d'),x0=-72,z0=-78,ww=820,wh=820,s=Math.min(cvs.width/ww,cvs.height/wh),ox=(cvs.width-ww*s)/2,oz=(cvs.height-wh*s)/2,to=(x,z)=>[ox+(x-x0)*s,oz+(z-z0)*s];
@@ -70,7 +70,7 @@ function drawBigMap(){
   c.restore();
   c.font=`700 ${Math.round(14*dpr)}px ${FONT_ZH}`;c.textAlign='center';c.textBaseline='middle';
   for(const [t,x,z] of LABELS){const [sx,sy]=to(x,z);c.lineWidth=4*dpr;c.strokeStyle='rgba(0,0,0,.55)';c.strokeText(t,sx,sy);c.fillStyle='#fff';c.fillText(t,sx,sy);}
-  const ir=10*dpr,lab=(x,z,ch,fill,name)=>{const [sx,sy]=to(x,z);iconChar(c,sx,sy,ir,ch,fill);if(name){c.font=`600 ${Math.round(12*dpr)}px ${FONT_ZH}`;c.textAlign='left';c.lineWidth=3*dpr;c.strokeStyle='rgba(0,0,0,.6)';c.strokeText(name,sx+ir+4*dpr,sy);c.fillStyle='#fff';c.fillText(name,sx+ir+4*dpr,sy);c.textAlign='center';}};
+  const ir=10*dpr,lab=(x,z,ch,fill,name)=>{const [sx,sy]=to(x,z);iconChar(c,sx,sy,ir,ch,fill);if(name){c.font=`600 ${Math.round(12*dpr)}px ${FONT_ZH}`;const rt=sx>cvs.width*0.7;c.textAlign=rt?'right':'left';const tx=rt?sx-ir-4*dpr:sx+ir+4*dpr;c.lineWidth=3*dpr;c.strokeStyle='rgba(0,0,0,.6)';c.strokeText(name,tx,sy);c.fillStyle='#fff';c.fillText(name,tx,sy);c.textAlign='center';}};
   const sd=storyDef();if(sd&&sd.at)lab(sd.at.x,sd.at.z,'剧','#ffd36a','剧情：'+sd.title);
   if(G.story>=1)for(const st of SITES)lab(st.x,st.z,st.ch,css(st.c3),st.name);
   lab(SAFE.x,SAFE.z,'家','#f4f1ea','安全屋');lab(BAO.x,BAO.z,'修','#7fe0a0','鲍记车行');lab(SITES_POS.repair.x,SITES_POS.repair.z,'修','#7fe0a0','修车厂');

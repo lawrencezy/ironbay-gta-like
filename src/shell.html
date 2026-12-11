@@ -92,7 +92,10 @@ button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 .touch #speedo{right:calc(16px + var(--sr));bottom:auto;top:92px}
 .touch #prompt{display:none}
 .touch #evade{top:150px}
-.touch #dlg{top:62px;bottom:auto;width:min(470px,calc(100vw - 2*var(--mm) - 70px))}
+.touch #dlg{top:72px;bottom:auto;width:min(470px,calc(100vw - 2*var(--mm) - 70px))}
+.touch #call{top:72px}
+.touch #banner{top:36%}
+.touch #toasts{top:50%}
 @media (max-aspect-ratio:1/1){#obj{top:calc(var(--mm) + 44px);max-width:calc(100vw - 24px)}#toasts{top:40%}#evade{top:calc(var(--mm) + 150px)}#mbar{top:calc(var(--mm) + 110px)}.touch #dlg{width:calc(100vw - 24px);bottom:auto;top:calc(var(--mm) + 40px)}}
 </style>
 <div id="tl"><canvas id="mm" aria-label="小地图，点击打开大地图"></canvas><div class="bar" id="hp"><i></i></div><div class="bar" id="chp" hidden><i></i></div><div id="fps" hidden></div><div id="radio"></div><div id="tip" hidden></div></div>
@@ -178,15 +181,18 @@ button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 .seg button.on{background:var(--y);color:#111}
 input[type=range]{width:150px;accent-color:var(--y);touch-action:pan-x}
 #stats{font-size:14px;opacity:.75;margin:14px 0 18px}
+.card.wide{width:min(880px,100%)}
+#opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));column-gap:28px}
+@media (max-height:460px){.card{padding:14px 20px 16px}.card h2{font-size:26px;margin-bottom:4px}.opt{padding:5px 0}.seg button{min-height:36px}#stats{margin:8px 0 10px;font-size:13px}.btn{min-height:42px}}
 </style>
-<div class="card">
+<div class="card wide">
 <h2>暂停</h2>
-<div class="opt"><span>画质<small>卡顿就调低</small></span><div class="seg" id="qSeg"><button data-q="0">低</button><button data-q="1">中</button><button data-q="2">高</button></div></div>
+<div id="opts"><div class="opt"><span>画质<small>卡顿就调低</small></span><div class="seg" id="qSeg"><button data-q="0">低</button><button data-q="1">中</button><button data-q="2">高</button></div></div>
 <div class="opt"><span>开车方式<small>踏板：左手转向，右手油门刹车</small></span><div class="seg" id="dSeg"><button data-d="pedal">踏板</button><button data-d="stick">摇杆</button></div></div>
 <div class="opt"><span>视角灵敏度</span><input type="range" id="cSens" min="40" max="200" value="100" aria-label="视角灵敏度"></div>
 <div class="opt"><span>声音</span><div class="seg" id="sSeg"><button data-s="1">开</button><button data-s="0">关</button></div></div>
 <div class="opt"><span>电台音量</span><input type="range" id="mVol" min="0" max="100" value="60" aria-label="电台音量"></div>
-<div class="opt"><span>显示帧率</span><div class="seg" id="fSeg"><button data-f="1">开</button><button data-f="0">关</button></div></div>
+<div class="opt"><span>显示帧率</span><div class="seg" id="fSeg"><button data-f="1">开</button><button data-f="0">关</button></div></div></div>
 <div id="stats"></div>
 <div class="row"><button class="btn" id="resume">继续游戏</button><button class="btn o" id="home">回到安全屋</button><button class="btn o" id="help2">操作说明</button></div>
 </div>

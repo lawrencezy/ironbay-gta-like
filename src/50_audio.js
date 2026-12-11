@@ -4,7 +4,10 @@ function auInit(){
   if(AU.ctx){if(AU.ctx.state==='suspended')AU.ctx.resume().catch(()=>{});return;}
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
   try{
-    const c=new AC();AU.ctx=c;const mg=c.createGain();mg.gain.value=G.sound?0.55:0;mg.connect(c.destination);AU.mg=mg;
+    // master: gain -> gentle compressor -> make-up gain, so phone speakers get a full, unclipped mix (measured -28.5 LUFS before)
+    const c=new AC();AU.ctx=c;const mg=c.createGain();mg.gain.value=G.sound?1:0;const cp=c.createDynamicsCompressor();
+    cp.threshold.value=-20;cp.knee.value=12;cp.ratio.value=3.5;cp.attack.value=0.004;cp.release.value=0.25;const mk=c.createGain();mk.gain.value=1.35;
+    mg.connect(cp);cp.connect(mk);mk.connect(c.destination);AU.mg=mg;AU.out=mk;
     const nb=c.createBuffer(1,c.sampleRate*1.5,c.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;AU.nb=nb;
     const loop=(type,freq,q)=>{const s=c.createBufferSource();s.buffer=nb;s.loop=true;const f=c.createBiquadFilter();f.type=type;f.frequency.value=freq;if(q)f.Q.value=q;const g=c.createGain();g.gain.value=0;s.connect(f);f.connect(g);g.connect(mg);s.start(0,Math.random());return {g,f};};
     const eg=c.createGain();eg.gain.value=0;const ef=c.createBiquadFilter();ef.type='lowpass';ef.frequency.value=700;ef.Q.value=1.5;
@@ -16,7 +19,7 @@ function auInit(){
     const ws=c.createWaveShaper(),cv2=new Float32Array(256);for(let i=0;i<256;i++){const x=i/128-1;cv2[i]=(3+40)*x*20*Math.PI/180/(Math.PI+40*Math.abs(x));}ws.curve=cv2;const wg=c.createGain();wg.gain.value=0.5;ws.connect(wg);wg.connect(rb);RADIO.dist=ws;
   }catch(e){AU.ctx=null;}
 }
-function setSound(on){G.sound=on;if(AU.mg)AU.mg.gain.setTargetAtTime(on?0.55:0,AU.ctx.currentTime,0.05);save();}
+function setSound(on){G.sound=on;if(AU.mg)AU.mg.gain.setTargetAtTime(on?1:0,AU.ctx.currentTime,0.05);save();}
 function tone(type,f0,f1,dur,vol,delay=0,dest){const c=AU.ctx,t=c.currentTime+delay,o=c.createOscillator();o.type=type;o.frequency.setValueAtTime(f0,t);if(f1!==f0)o.frequency.exponentialRampToValueAtTime(f1,t+dur);
   const g=c.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(g);g.connect(dest||AU.mg);o.start(t);o.stop(t+dur+0.05);}
 function noise(dur,freq,vol,type='lowpass',delay=0,dest){const c=AU.ctx,t=c.currentTime+delay,s=c.createBufferSource();s.buffer=AU.nb;const f=c.createBiquadFilter();f.type=type;f.frequency.value=freq;
