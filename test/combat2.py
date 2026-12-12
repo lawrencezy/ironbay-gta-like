@@ -55,10 +55,13 @@ g.js("()=>{const I=__ib,o=I.PICKS.find(o=>o.kind==='hp');I.player.x=o.x+8;I.play
 g.js(CLEAN)
 
 # 4. cover: three gang members near a parked car, fired at now and then: they hide behind it, peek out and are staggered when hit
+#    (traffic is kept off this stretch: a car being shunted along is no cover)
 g.js("""()=>{const I=__ib,p=I.player;p.x=224;p.z=300;p.y=0;p.h=0;I.cam.yaw=0;I.spawnCarNear('sedan',225,318,Math.PI/2);
   window.__g3=[];for(let i=0;i<3;i++){const t=I.makeShooter(220+i*3,324+i*1.5,'thug','pistol');t.alert=true;t.hp=500;window.__g3.push(t);}}""")
 seen = {'hide': 0, 'peek': 0, 'stag': 0}
+NOTRAFFIC = "()=>{const I=__ib;for(let i=I.cars.length-1;i>=0;i--){const c=I.cars[i];if((c.mode==='traffic'||c.mode==='dyn')&&Math.hypot(c.x-224,c.z-312)<70)I.cars.splice(i,1);}}"
 for i in range(40):
+    g.js(NOTRAFFIC)
     g.js("()=>{__ib.player.hp=100;}")
     if i % 4 == 0: g.js("()=>__ib.playerShoot()")
     g.adv(0.3)
@@ -97,19 +100,21 @@ report('roadblock', r['cars'] >= 1 and r['officers'] >= 1, str(r))
 g.js(CLEAN)
 
 # 8. a 3-heat chase for a minute: the car drives itself round a loop at ~85 km/h and never brakes for traffic, so
-#    its own crashes into traffic and walls are repaired; what the police do to it (rams, gunfire) must not wreck it
+#    its own crashes into traffic and walls are repaired, and no roadblocks are set (it cannot steer round them; they are
+#    checked above); the heat is held at three stars (its own crimes, like running people over, would raise it);
+#    what the police do to it (rams, gunfire) must not wreck it
 g.js("""()=>{const I=__ib;const c=I.spawnCarNear('sports',6*56+1.5,3*56,0);I.player.x=c.x+2.5;I.player.z=c.z;I.enterCar(c);window.__cc=c;
   const R=[];for(let r=0;r<8;r++)for(const [k,m] of [[6,3],[6,6],[9,6],[9,3]])R.push([k*56,m*56]);c.mode='ai';c.route=R;c.wi=1;c.wr=9;c.maxV=24;c.driver=true;
-  I.G.heat=3.3;I.G.seenT=0;I.G.knownT=10;I.player.hp=100;I.G.armor=0;window.__pol=0;window.__own=0;
+  I.G.heat=3.3;I.G.seenT=0;I.G.knownT=10;I.player.hp=100;I.G.armor=0;window.__pol=0;window.__own=0;I.setRoadblockTimer(1e9);
   window.__tick=I.tick;I.tick=function(dt){const c=window.__cc,h0=c.hp;window.__tick(dt);const d=h0-c.hp;if(d<=0||c.dead)return;
     const shot=c.byShot&&I.G.simT-c.byShot<0.05;let pol=false;for(const o of I.cars)if(o!==c&&o.mode==='police'&&Math.hypot(o.x-c.x,o.z-c.z)<7)pol=true;
     if(shot||pol)window.__pol+=d;else{window.__own+=d;c.hp+=d;}};}""")
 for i in range(60):
-    g.js("()=>{for(let i=0;i<30;i++)__ib.tick(1/30);}")
+    g.js("()=>{const I=__ib;for(let i=0;i<30;i++){I.tick(1/30);I.G.heat=Math.min(Math.max(I.G.heat,3),3.99);}}")
     r = g.js("()=>({st:__ib.G.state,hp:Math.round(__ib.player.hp),car:Math.round(window.__cc.hp),dead:window.__cc.dead,lvl:__ib.heatLevel(),police:Math.round(window.__pol),own:Math.round(window.__own)})")
     if i % 15 == 14: print('          chase %2ds %s' % (i + 1, r))
     if r['st'] != 'play' or r['dead']: break
-g.js("()=>{const I=__ib;I.tick=window.__tick;const c=window.__cc;c.mode='player';c.route=null;}")
+g.js("()=>{const I=__ib;I.tick=window.__tick;I.setRoadblockTimer(15);const c=window.__cc;c.mode='player';c.route=null;}")
 report('chase3', r['st'] == 'play' and not r['dead'] and r['hp'] > 0, 'after %ds: %s (police damage %d, own crashes repaired %d)' % (i + 1, r, r['police'], r['own']))
 g.js(CLEAN)
 

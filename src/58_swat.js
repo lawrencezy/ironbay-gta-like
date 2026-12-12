@@ -15,7 +15,7 @@ function swatUnload(c){
   for(let i=0;i<n;i++){const lat=(i%2?-1:1)*(0.6+Math.floor(i/2)*1.3);let x=c.x-fx*back+cs*lat,z=c.z-fz*back-sn*lat;
     if(pointBlocked(x,z,0.4)){x=c.x+cs*(c.m.w/2+0.8)*(i%2?-1:1)-fx*i*0.6;z=c.z-sn*(c.m.w/2+0.8)*(i%2?-1:1)-fz*i*0.6;}
     const q=makeShooter(x,z,'cop','smg');dressSwat(q);q.home=c;q.side=i%2?-1:1;q.fireT=0.8+rnd()*1.2;q.hitCd=1.5;c.cops.push(q);}
-  c.empty=true;c.driver=false;c.chase=false;c.gas=0;c.brake=1;c.unloadCd=14;sfx('door');
+  c.empty=true;c.driver=false;c.chase=false;c.gas=0;c.brake=1;c.unloadCd=14;c.vx*=0.3;c.vz*=0.3;sfx('door');
   if(G.simT-SWAT.said2>30){SWAT.said2=G.simT;toast('特警下车了！','r');}
 }
 // officers on foot behind each roadblock car, on the far side from the player
@@ -46,18 +46,18 @@ function swatStep(dt){
   H.t-=dt;if(H.t<=0){H.t=3.5+rnd()*3;H.n=5+ri(0,3);H.bt=0;if(G.simT-H.said>45){H.said=G.simT;toast('直升机开火了！','r');}}
 }
 // the van's own look on top of the plain van body: light bar, bull bar, a white band and the police lettering
-const SW_WH=[0.9,0.91,0.94];
+const SW_WH=[0.9,0.91,0.94],SW_R=[1,0.12,0.1],SW_R0=[0.4,0.07,0.07],SW_B=[0.15,0.35,1],SW_B0=[0.07,0.12,0.4];
+function swPart(c,lx,ly,lz,sx,sy,sz,col,mat){const r=rotP(lx,ly,lz,c.h,c.bp,c.br);BO.push(c.x+r[0],c.y+(c.hy||0)+r[1],c.z+r[2],c.h,sx,sy,sz,c.bp,col[0],col[1],col[2],mat,c.br);}
 function swatDraw(){
   for(const c of cars){if(!c.swat||c.dead)continue;const dx=c.x-cam.x,dz=c.z-cam.z;if(dx*dx+dz*dz>16900||!sphereIn(FR,c.x,1.5,c.z,c.m.l))continue;
-    const h=c.h,X=c.x,Y=c.y+(c.hy||0),Z=c.z,bp=c.bp,br=c.br,m=c.m,top=m.h,on=!!(c.chase||c.empty||c.siren),f=(G.simT*7+c.flash)%2<1;
-    const B=(lx,ly,lz,sx,sy,sz,col,mat)=>{const r=rotP(lx,ly,lz,h,bp,br);BO.push(X+r[0],Y+r[1],Z+r[2],h,sx,sy,sz,bp,col[0],col[1],col[2],mat,br);};
-    B(0.45,top+0.1,m.l*0.24,0.66,0.18,0.34,on&&f?[1,0.12,0.1]:[0.4,0.07,0.07],on&&f?M.EMIS:M.PLAIN);
-    B(-0.45,top+0.1,m.l*0.24,0.66,0.18,0.34,on&&!f?[0.15,0.35,1]:[0.07,0.12,0.4],on&&!f?M.EMIS:M.PLAIN);
-    B(0,0.62,m.l/2+0.14,m.w*0.92,0.46,0.14,DARK,M.PLAIN);
-    for(const s of [-1,1]){B(s*(m.w/2+0.006),0.9,0,0.02,0.18,m.l*0.94,SW_WH,M.PLAIN);
-      const r=rotP(s*(m.w/2+0.035),1.42,-m.l*0.1,h,bp,br);BO.push(X+r[0],Y+r[1],Z+r[2],h+s*HPI,2.7,0.64,0.04,0,0.2,0.2,0.2,M.SIGN,0,ATLAS.cells.police);}
-    if(on){const gx=f?0.45:-0.45,gc=f?[1,0.15,0.1]:[0.15,0.35,1],r=rotP(gx,top+0.4,m.l*0.24,h,bp,br);BG.push(X+r[0],Y+r[1],Z+r[2],0,5,5,5,0,gc[0]*0.9,gc[1]*0.9,gc[2]*0.9,M.GLOW);}}
+    const m=c.m,top=m.h,on=!!(c.chase||c.empty||c.siren),f=(G.simT*7+c.flash)%2<1;
+    swPart(c,0.45,top+0.1,m.l*0.24,0.66,0.18,0.34,on&&f?SW_R:SW_R0,on&&f?M.EMIS:M.PLAIN);
+    swPart(c,-0.45,top+0.1,m.l*0.24,0.66,0.18,0.34,on&&!f?SW_B:SW_B0,on&&!f?M.EMIS:M.PLAIN);
+    swPart(c,0,0.62,m.l/2+0.14,m.w*0.92,0.46,0.14,DARK,M.PLAIN);
+    for(let s=-1;s<=1;s+=2){swPart(c,s*(m.w/2+0.006),0.9,0,0.02,0.18,m.l*0.94,SW_WH,M.PLAIN);
+      const r=rotP(s*(m.w/2+0.035),1.42,-m.l*0.1,c.h,c.bp,c.br);BO.push(c.x+r[0],c.y+(c.hy||0)+r[1],c.z+r[2],c.h+s*HPI,2.7,0.64,0.04,0,0.2,0.2,0.2,M.SIGN,0,ATLAS.cells.police);}
+    if(on){const gc=f?SW_R:SW_B,r=rotP(f?0.45:-0.45,top+0.4,m.l*0.24,c.h,c.bp,c.br);BG.push(c.x+r[0],c.y+(c.hy||0)+r[1],c.z+r[2],0,5,5,5,0,gc[0]*0.9,gc[1]*0.9,gc[2]*0.9,M.GLOW);}}
 }
 HOOKS.step.push(swatStep);HOOKS.draw.push(swatDraw);
 HOOKS.reset.push(()=>{SWAT.t=10;SWAT.hf.n=0;SWAT.hf.t=4;});
-HOOKS.ib.SWAT=SWAT;HOOKS.ib.spawnSwat=spawnSwat;HOOKS.ib.roadblockStep=()=>{RB_T=0;roadblockStep(0);};
+HOOKS.ib.SWAT=SWAT;HOOKS.ib.spawnSwat=spawnSwat;HOOKS.ib.roadblockStep=()=>{RB_T=0;roadblockStep(0);};HOOKS.ib.setRoadblockTimer=v=>{RB_T=v;};

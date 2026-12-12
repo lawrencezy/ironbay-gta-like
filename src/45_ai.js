@@ -50,7 +50,8 @@ function policeAI(c,dt){
   // up to three stars, close in no faster than about 8 m/s, so contact is a shove rather than a wreck
   if(c.chase&&player.car&&dp<35){const pc=player.car,pv=pc.spd,fx=Math.sin(c.h),fz=Math.cos(c.h),rx=(pp.x-c.x)/(dp||1),rz=(pp.z-c.z)/(dp||1);
     if(pv>5&&fx*pc.vx+fz*pc.vz<-0.5*pv&&fx*rx+fz*rz>0){tx-=fz*5;tz+=fx*5;}
-    else if(heatLevel()<=3&&dp<12){const close=(c.vx-pc.vx)*rx+(c.vz-pc.vz)*rz;if(close>8)cap=Math.min(cap,Math.max(0,c.spd-(close-8)*1.5));}}
+    else if(heatLevel()<=3){const close=(c.vx-pc.vx)*rx+(c.vz-pc.vz)*rz;
+      if(close>8&&dp<(close*close-64)/18+8){if(pc.vx*rx+pc.vz*rz<-0.3*pv)cap=99;else cap=Math.min(cap,Math.max(0,c.spd-(close-8)*1.5));}}}
   if(c.swat)cap=Math.min(cap,dp<45?13:21); // the heavy van takes corners slowly
   steerTo(c,tx,tz,dt,cap);if(cap<1&&c.spd<1.5){c.gas=0;c.brake=1;c.stuckT=0;}
   if(c.chase&&!player.car&&dp<30)c.gas=Math.min(c.gas,0.45);

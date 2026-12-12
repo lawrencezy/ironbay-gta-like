@@ -55,8 +55,9 @@ function drivebyDraw(){
 HOOKS.step.push(dt=>{if(DB.armT>0)DB.armT-=dt;if(!player.car)DB.armT=0;});
 HOOKS.draw.push(drivebyDraw);
 // the 射击 button: only in a car, only with a gun in hand; shows the rounds left
-HOOKS.hud.push(()=>{const el=$('tShoot');if(!el)return;const on=useTouch&&!!player.car&&armed()&&G.state==='play';show(el,on);
-  if(on){const a=G.arms[G.wi];setText($('tShootN'),GUNST.reload>0?'换弹…':a.mag+'/'+a.ammo);}});
+HOOKS.hud.push(()=>{const el=$('tShoot');if(!el)return;const in_=!!player.car&&armed()&&G.state==='play',on=useTouch&&in_;show(el,on);
+  if(on){const a=G.arms[G.wi];setText($('tShootN'),GUNST.reload>0?'换弹…':a.mag+'/'+a.ammo);}
+  if(in_&&!G.tips.driveby){TIPS.driveby=u=>u?'有枪时开车，按「射击」从车窗开枪，自动瞄准前方和两侧的敌人':'开车时按 Q 从车窗开枪，自动瞄准前方和两侧的敌人';tip('driveby');}});
 {const el=$('tShoot');if(el){
   el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();btn.fire=true;el.classList.add('on');driveShoot();try{el.setPointerCapture(e.pointerId);}catch(_){}});
   for(const ev of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(ev,()=>{btn.fire=false;el.classList.remove('on');});}}

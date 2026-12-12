@@ -30,7 +30,7 @@ function pickupsDraw(){
       BO.push(o.x,y,o.z,h,0.42,0.3,0.12,0,PK_GR[0],PK_GR[1],PK_GR[2],M.EMIS);BO.push(o.x,y,o.z,h,0.42,0.12,0.3,0,PK_GR[0],PK_GR[1],PK_GR[2],M.EMIS);
       BG.push(o.x,y,o.z,0,1.5,1.5,1.5,0,0.08,0.4,0.15,M.GLOW);BG.push(o.x,0.24,o.z,0,1.8,0.02,1.8,0,0.15,0.7,0.3,M.RING);}
     else{BO.push(o.x,y,o.z,h,0.46,0.5,0.2,0,PK_AR[0],PK_AR[1],PK_AR[2],M.PLAIN);
-      for(const s of [-1,1])BO.push(o.x+Math.cos(h)*s*0.15,y+0.31,o.z-Math.sin(h)*s*0.15,h,0.11,0.13,0.2,0,PK_AR[0],PK_AR[1],PK_AR[2],M.PLAIN);
+      for(let s=-1;s<=1;s+=2)BO.push(o.x+Math.cos(h)*s*0.15,y+0.31,o.z-Math.sin(h)*s*0.15,h,0.11,0.13,0.2,0,PK_AR[0],PK_AR[1],PK_AR[2],M.PLAIN);
       BO.push(o.x,y-0.12,o.z,h,0.47,0.07,0.21,0,PK_AR2[0]*2,PK_AR2[1]*2,PK_AR2[2]*2,M.EMIS);
       BG.push(o.x,y,o.z,0,1.5,1.5,1.5,0,0.1,0.2,0.55,M.GLOW);BG.push(o.x,0.24,o.z,0,1.8,0.02,1.8,0,0.2,0.4,1,M.RING);}}
   for(const o of DROPS){const dx=o.x-cam.x,dz=o.z-cam.z;if(dx*dx+dz*dz>3600)continue;if(o.t<6&&(t*6|0)%2)continue;
