@@ -152,7 +152,7 @@ function act(k){
   if(G.state!=='play')return;
   if(k==='enter'){if(player.car)exitCar(false);else if(player.state==='foot'){const c=nearestCar();if(c)enterCar(c);}}
   else if(k==='use'){const a=contextAction();if(a)a.fn();else if(DLG.cur)dlgSkip();}
-  else if(k==='horn'&&player.car){sfx('horn');const c=player.car;for(const p of peds)if(Math.hypot(p.x-c.x,p.z-c.z)<12)scare(p,c.x,c.z,Math.sin(c.h),Math.cos(c.h));}
+  else if(k==='horn'&&player.car)hornPress();/* cars: honk, or the siren in a police car */
   else if(k==='jump'&&!player.car)playerJump();
   else if(k==='attack'&&!player.car){if(armed())playerShoot();else punch();}
   else if(k==='weapon')cycleWeapon(1);

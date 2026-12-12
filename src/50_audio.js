@@ -10,9 +10,13 @@ function auInit(){
     mg.connect(cp);cp.connect(mk);mk.connect(c.destination);AU.mg=mg;AU.out=mk;
     const nb=c.createBuffer(1,c.sampleRate*1.5,c.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;AU.nb=nb;
     const loop=(type,freq,q)=>{const s=c.createBufferSource();s.buffer=nb;s.loop=true;const f=c.createBiquadFilter();f.type=type;f.frequency.value=freq;if(q)f.Q.value=q;const g=c.createGain();g.gain.value=0;s.connect(f);f.connect(g);g.connect(mg);s.start(0,Math.random());return {g,f};};
+    // engine voice: saw + sub-octave through a low-pass, a sine an octave down for weight, and a slow tremolo for the muscle car's lope
     const eg=c.createGain();eg.gain.value=0;const ef=c.createBiquadFilter();ef.type='lowpass';ef.frequency.value=700;ef.Q.value=1.5;
+    const am=c.createGain();am.gain.value=1;const lfo=c.createOscillator();lfo.frequency.value=6;const lg=c.createGain();lg.gain.value=0;lfo.connect(lg);lg.connect(am.gain);
     const o1=c.createOscillator();o1.type='sawtooth';const o2=c.createOscillator();o2.type='square';const g2=c.createGain();g2.gain.value=0.45;
-    o1.connect(ef);o2.connect(g2);g2.connect(ef);ef.connect(eg);eg.connect(mg);o1.start();o2.start();AU.eng={g:eg,f:ef,o1,o2};
+    const o3=c.createOscillator();o3.type='sine';const g3=c.createGain();g3.gain.value=0;
+    o1.connect(ef);o2.connect(g2);g2.connect(ef);o3.connect(g3);g3.connect(am);ef.connect(am);am.connect(eg);eg.connect(mg);o1.start();o2.start();o3.start();lfo.start();
+    AU.eng={g:eg,f:ef,o1,o2,o3,g2,g3,lfo,lg};
     const sg=c.createGain();sg.gain.value=0;const so=c.createOscillator();so.type='triangle';so.connect(sg);sg.connect(mg);so.start();AU.sir={g:sg,o:so};
     AU.scr=loop('bandpass',1900,2.5);AU.wind=loop('lowpass',380);AU.rain=loop('highpass',1400);AU.rotor=loop('lowpass',160);
     const rb=c.createGain();rb.gain.value=0;const rf=c.createBiquadFilter();rf.type='lowpass';rf.frequency.value=7000;rb.connect(rf);rf.connect(mg);RADIO.bus=rb;
@@ -31,7 +35,11 @@ function sfx(k,v=1){
     case 'thud':noise(0.18,320,0.5*v);break;
     case 'clang':tone('triangle',420,180,0.4,0.25*v);noise(0.2,1800,0.2*v,'bandpass');break;
     case 'boom':noise(1.3,420,0.9);tone('sine',90,35,1.0,0.5);break;
-    case 'horn':tone('square',392,392,0.38,0.07);tone('square',494,494,0.38,0.07);break;
+    case 'horn':hornSound(player.car?hornKind(player.car):'car',v);break;
+    case 'whoop':tone('sawtooth',520,1350,0.3,0.06);tone('sawtooth',1350,700,0.25,0.05,0.3);break;
+    case 'glass':noise(0.28,5200,0.3*v,'highpass');noise(0.12,2600,0.18*v,'bandpass',0.02);for(let i=0;i<4;i++)tone('sine',2400+Math.random()*2600,1900+Math.random()*1400,0.07,0.035*v,0.03+i*0.05);break;
+    case 'tink':tone('triangle',2600,1900,0.08,0.05*v);noise(0.05,4500,0.08*v,'highpass');break;
+    case 'pop':noise(0.06,900,0.5*v);tone('sine',110,45,0.07,0.3*v);break;
     case 'coin':tone('sine',880,880,0.12,0.16);tone('sine',1320,1320,0.18,0.16,0.08);break;
     case 'ok':[523,659,784,1047].forEach((f,i)=>tone('triangle',f,f,0.22,0.16,i*0.09));break;
     case 'fail':tone('sawtooth',330,110,0.7,0.12);break;
@@ -51,15 +59,72 @@ function sfx(k,v=1){
     case 'punch':noise(0.09,650,0.5);tone('sine',130,60,0.09,0.3);break;
   }}catch(e){}
 }
+// ---- engine of the vehicle you drive: a voice per class and a gearbox (revs climb, drop on each upshift with a short throttle cut) ----
+// f0 idle Hz, f1 at the limiter; r: where each gear shifts up, as a share of top speed; w1 w2 m2: oscillators and sub-octave level;
+// m3: sine an octave down; o2: second oscillator's pitch ratio; lp: filter closed / open; v: loudness; lope: tremolo depth at idle
+const ENGS={
+ car:{f0:34,f1:98,r:[0.2,0.38,0.58,0.8],w1:'sawtooth',w2:'square',m2:0.45,m3:0,o2:0.5,lp:[420,1800],v:1,lope:0},
+ sport:{f0:42,f1:132,r:[0.22,0.4,0.6,0.82],w1:'sawtooth',w2:'square',m2:0.32,m3:0,o2:0.5,lp:[520,2600],v:1.05,lope:0},
+ muscle:{f0:27,f1:86,r:[0.26,0.48,0.74],w1:'sawtooth',w2:'square',m2:0.75,m3:0.6,o2:0.5,lp:[280,1250],v:1.45,lope:0.6},
+ diesel:{f0:24,f1:64,r:[0.14,0.27,0.42,0.6,0.8],w1:'square',w2:'sawtooth',m2:0.5,m3:0.4,o2:0.5,lp:[240,850],v:1.15,lope:0.15},
+ moto:{f0:56,f1:196,r:[0.18,0.34,0.52,0.72],w1:'sawtooth',w2:'square',m2:0.3,m3:0,o2:0.5,lp:[650,3000],v:0.9,lope:0},
+ scoot:{elec:1,f0:150,f1:880,w1:'triangle',w2:'sine',m2:0.35,m3:0,o2:2.01,lp:[2400,3600],v:0.45,lope:0}};
+const ENGST={car:null,E:null,g:1,cut:0,t:0,rpm:0};HOOKS.ib.ENGST=ENGST;
+function engClass(c){const m=c.m;return m.scoot?'scoot':m.k==='moto'?'moto':m.muscle?'muscle':m.k==='car'?(c.model==='sports'||c.model==='police'?'sport':'car'):'diesel';}
+const engRpm=(E,g,sp,max)=>sp/(g<=E.r.length?E.r[g-1]*max/0.92:max*1.04);
+// horns per class: [notes Hz, wave, length s, volume, repeats, low-pass]
+const HORNS={car:[[392,494],'square',0.36,0.065],sport:[[554,698],'square',0.26,0.055],muscle:[[262,330],'sawtooth',0.45,0.08,1,1400],van:[[349,415],'square',0.4,0.065],
+  air:[[156,196,233],'sawtooth',0.8,0.08,1,1600],moto:[[659],'square',0.2,0.055],scoot:[[1046],'square',0.07,0.035,2]};
+function hornKind(c){const m=c.m;return m.scoot?'scoot':m.k==='moto'?'moto':(m.k==='truck'||m.k==='bus'||m.k==='armored')?'air':m.muscle?'muscle':(m.k==='van'||m.bed)?'van':c.model==='sports'?'sport':'car';}
+function hornSound(kind,v=1,pan=0,long=false){
+  if(!AU.ctx||!G.sound||AU.ctx.state!=='running')return;
+  try{const H=HORNS[kind]||HORNS.car,c=AU.ctx;let dest=AU.mg;
+    if(pan){const p=c.createStereoPanner();p.pan.value=clamp(pan,-1,1);p.connect(dest);dest=p;}
+    if(H[5]){const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=H[5];f.connect(dest);dest=f;}
+    const dur=H[2]*(long?2.2:1),reps=H[4]||1;
+    for(let r=0;r<reps;r++)for(const f of H[0])tone(H[1],f,f*(kind==='air'?1.01:1),dur,H[3]*v,r*(dur+0.06),dest);}catch(e){}
+}
+function engineVoice(E,car,t){const e=AU.eng;e.o1.type=E.w1;e.o2.type=E.w2;e.g2.gain.setTargetAtTime(E.m2,t,0.05);e.g3.gain.setTargetAtTime(E.m3,t,0.05);
+  if(!G.sound||AU.ctx.state!=='running'||car.dead)return;
+  if(E.elec){tone('sine',660,660,0.09,0.05);tone('sine',990,990,0.12,0.05,0.1);}   // the scooter powers on with a chime
+  else{noise(0.4,260,0.14);tone('sawtooth',38,70,0.35,0.05);}}                     // starter, then it catches
 function auUpdate(){
-  const c=AU.ctx;if(!c||!AU.eng)return;const t=c.currentTime,car=player.car,playing=G.state==='play';
-  let eg=0,ef=600,f1=50;
-  if(car&&playing&&!car.dead){const sp=Math.abs(car.vfs||0),gear=Math.min(5,Math.floor(sp/11)),rpm=(sp-gear*11)/11,moto=car.m.k==='moto';
-    f1=(moto?78:50)+rpm*(moto?120:75)+gear*10+(car.gas>0.1?8:0);eg=0.04+car.gas*0.05;ef=420+car.gas*1300+rpm*400;}
-  AU.eng.o1.frequency.setTargetAtTime(f1,t,0.05);AU.eng.o2.frequency.setTargetAtTime(f1/2,t,0.05);AU.eng.g.gain.setTargetAtTime(eg,t,0.08);AU.eng.f.frequency.setTargetAtTime(ef,t,0.08);
-  const pp=refPoint();let sd=1e9;for(const p of cars)if(p.mode==='police'&&(p.chase||p.siren)&&!p.dead)sd=Math.min(sd,Math.hypot(p.x-pp.x,p.z-pp.z));
+  const c=AU.ctx;if(!c||!AU.eng)return;const t=c.currentTime,car=player.car,playing=G.state==='play',dtA=clamp(t-(ENGST.t||t),0,0.1);ENGST.t=t;
+  let eg=0,ef=600,f1=50,lf=6,ld=0;
+  if(car&&playing&&!car.dead){
+    const E=ENGS[engClass(car)],m=car.m,sp=Math.abs(car.vfs||0),gas=car.gas;
+    if(ENGST.car!==car||ENGST.E!==E){ENGST.car=car;ENGST.E=E;ENGST.g=1;ENGST.cut=0;engineVoice(E,car,t);}
+    let rpm;
+    if(E.elec){rpm=clamp(sp/m.max,0,1.1);f1=E.f0+(E.f1-E.f0)*rpm;eg=(0.012+gas*0.022+rpm*0.014)*E.v*1.4;ef=E.lp[0]+(E.lp[1]-E.lp[0])*gas;}
+    else{
+      let g=ENGST.g;rpm=engRpm(E,g,sp,m.max);
+      if((rpm>0.93&&gas>0.2||rpm>1.02)&&g<=E.r.length){g++;ENGST.cut=0.13;rpm=engRpm(E,g,sp,m.max);}
+      else if(g>1&&rpm<0.4){g--;rpm=engRpm(E,g,sp,m.max);}
+      if((car.vfs||0)<-0.3){g=1;rpm=engRpm(E,1,sp,m.max);}
+      ENGST.g=g;
+      if(sp<1.5)rpm=Math.max(rpm,gas*0.55);                                  // revving at a standstill
+      if(gas>0.85&&sp<9&&(m.tail||car.brake>0.5))rpm=Math.max(rpm,0.78);      // wheelspin
+      rpm=clamp(rpm,0,1.05);
+      const cut=ENGST.cut>0;if(cut)ENGST.cut-=dtA;
+      f1=E.f0+(E.f1-E.f0)*rpm+(gas>0.1?2:0);
+      eg=(0.032+gas*0.05+rpm*0.018)*E.v*(cut?0.4:1);
+      ef=(E.lp[0]+(E.lp[1]-E.lp[0])*clamp(0.3*rpm+0.7*gas,0,1))*(cut?0.55:1);
+      lf=f1*0.25;ld=E.lope*(1-0.7*rpm);}
+    ENGST.rpm=rpm;
+  }else ENGST.car=null;
+  const e=AU.eng,E=ENGST.E,o2r=E?E.o2:0.5;
+  e.o1.frequency.setTargetAtTime(f1,t,0.035);e.o2.frequency.setTargetAtTime(f1*o2r,t,0.035);e.o3.frequency.setTargetAtTime(f1*0.5,t,0.035);
+  e.g.gain.setTargetAtTime(eg,t,0.06);e.f.frequency.setTargetAtTime(ef,t,0.06);e.lfo.frequency.setTargetAtTime(lf,t,0.05);e.lg.gain.setTargetAtTime(ld,t,0.08);
+  const pp=refPoint();let sd=1e9;for(const p of cars)if((p.mode==='police'&&(p.chase||p.siren)||p===car&&p.siren&&p.model==='police')&&!p.dead)sd=Math.min(sd,Math.hypot(p.x-pp.x,p.z-pp.z));
   AU.sir.g.gain.setTargetAtTime(playing&&sd<170?0.05*(1-sd/170):0,t,0.1);AU.sir.o.frequency.setTargetAtTime(760+230*Math.sin(G.simT*4.4),t,0.03);
-  const sl=car?Math.abs(car.slip||0):0;AU.scr.g.gain.setTargetAtTime(playing&&car&&sl>4&&car.spd>8&&!car.air?Math.min(0.07,(sl-4)*0.012):0,t,0.05);
+  // tyres: squeal with sideways slip, hard braking at speed, the handbrake or wheelspin; a car sliding close by counts too
+  let sq=0;
+  if(car&&playing&&!car.dead&&!car.air&&car.m.k!=='moto'){const sl=Math.abs(car.slip||0),sp=car.spd;
+    if(sp>5)sq=clamp((sl-3)/7,0,1);if(car.brake>0.8&&(car.vfs||0)>14)sq=Math.max(sq,0.3);if(car.hb&&sp>6)sq=Math.max(sq,0.5);
+    if(car.gas>0.85&&sp<9&&(car.m.tail||car.brake>0.5))sq=Math.max(sq,0.6);}
+  if(playing)for(const o of cars){if(o===car||o.mode==='traffic'||o.air||o.dead)continue;const d=Math.hypot(o.x-pp.x,o.z-pp.z);if(d>45)continue;
+    const s=clamp((Math.abs(o.slip||0)-4)/7,0,1)*(1-d/45);if(s>sq)sq=s;}
+  AU.scr.g.gain.setTargetAtTime(playing?sq*0.075:0,t,0.04);AU.scr.f.frequency.setTargetAtTime(1500+sq*700+Math.random()*120,t,0.03);
   AU.wind.g.gain.setTargetAtTime(playing?0.02+(car?Math.min(car.spd/50,1)*0.05:0):0,t,0.2);
   AU.rain.g.gain.setTargetAtTime(playing?G.rainK*(car?0.05:0.08):0,t,0.3);
   const hd=HELI.on?Math.hypot(HELI.x-pp.x,HELI.z-pp.z):1e9;AU.rotor.g.gain.setTargetAtTime(playing&&hd<200?0.25*(1-hd/200)*(0.6+0.4*Math.abs(Math.sin(G.simT*22))):0,t,0.02);
