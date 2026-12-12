@@ -59,8 +59,11 @@ function phRec(L){
   const F=ACTS.food,A=ACTS.amb;
   phRow(L,'饭点到外卖 · Lv.'+F.lv,'一轮最多连送 '+F.best+' 单 · 一共送了 '+F.total+' 单');
   phRow(L,'铁湾中心医院急救 · Lv.'+A.lv,'一班最多救 '+A.best+' 人 · 一共救了 '+A.total+' 人');
+  L.appendChild(el('div','phH','计时赛'));
+  for(const T of TRIALS){const b=TRIAL.best[T.id],md=TRIAL.medal[T.id]||0;
+    phRow(L,T.name+(md?' · '+MEDALS[md]:''),(b?'最快 '+tfmt(b)+' · ':'还没跑过 · ')+'金 '+tfmt(T.medal[0])+' / 银 '+tfmt(T.medal[1])+' / 铜 '+tfmt(T.medal[2]));}
   const race=STORY.findIndex(d=>d.steps.some(s=>s.t==='race'));
-  phRow(L,'海滨赛道 · 最快圈速',race>=0&&REPLAY.best[race]?'「'+STORY[race].title+'」回放 '+mmss(REPLAY.best[race]):'回放剧情「'+(STORY[race]||{}).title+'」来刷新纪录');
+  if(race>=0)phRow(L,'海滨赛道（剧情「'+STORY[race].title+'」）',REPLAY.best[race]?'回放最快 '+mmss(REPLAY.best[race]):'回放这段剧情来刷新纪录');
   L.appendChild(el('div','phH','剧情与收集'));
   phRow(L,'剧情 '+Math.min(G.story,STORY.length)+'/'+STORY.length,G.story>=STORY.length?'已通关':'下一段：「'+STORY[G.story].title+'」');
   phRow(L,'老照片 '+Object.keys(G.photos).length+'/'+PHOTOS.length,'找到一张 $250，找齐再奖 $5,000');
@@ -75,6 +78,7 @@ function phGo(L){
   const lock=G.story<1?'完成第一个剧情任务后开放':null;
   phRow(L,'饭点到外卖 · 金融街',lock||'骑摩托送外卖，限时，撞一下小费就少一点','导航',go(FOOD.x,FOOD.z),!!lock);
   phRow(L,'铁湾中心医院 · 运河北街',lock||'开救护车把伤员送回医院；也可以开上任何一辆救护车出车','导航',go(HOSP.x,HOSP.z),!!lock);
+  for(const T of TRIALS)phRow(L,'计时赛 · '+T.name,lock||'开车停到起点线上按黄色按钮 · '+(TRIAL.best[T.id]?'最快 '+tfmt(TRIAL.best[T.id]):'金牌 '+tfmt(T.medal[0])),'导航',go(T.x,T.z),!!lock);
   for(const s of SITES)phRow(L,s.name,lock||s.desc,'导航',go(s.x,s.z),!!lock);
   const left=STUNTS.filter(s=>!SJ.done[s.id]);
   L.appendChild(el('div','phH',left.length?'特技飞跃（还差 '+left.length+' 个）':'特技飞跃（全部完成）'));

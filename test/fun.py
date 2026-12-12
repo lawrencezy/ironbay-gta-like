@@ -10,8 +10,8 @@ def report(name, cond, extra=''):
 QUIET = "()=>{const I=__ib;I.setCallWait(1e9);I.DLG.q.length=0;I.DLG.cur=null;I.DLG.callT=0;I.G.story=Math.max(I.G.story,1);I.G.heat=0;}"
 
 # ---- stunt jumps: a sports car 40 m before each ramp, full throttle from a sensible speed ----
-JUMP = """([i,v])=>{const I=__ib,s=I.STUNTS[i],r=s.r;I.stuntReset();I.G.heat=0;if(I.player.car)I.exitCar(true);
-  const D=40,x=r.x-r.dx*D,z=r.z-r.dz*D,h=Math.atan2(r.dx,r.dz);I.player.x=x+2;I.player.z=z;
+JUMP = """([i,v,D])=>{const I=__ib,s=I.STUNTS[i],r=s.r;I.stuntReset();I.G.heat=0;if(I.player.car)I.exitCar(true);
+  const x=r.x-r.dx*D,z=r.z-r.dz*D,h=Math.atan2(r.dx,r.dz);I.player.x=x+2;I.player.z=z;
   const c=I.spawnCarNear('sports',x,z,h);I.enterCar(c);c.h=h;c.vx=r.dx*v;c.vz=r.dz*v;c.vfs=v;I.cam.yaw=h;
   const m0=I.G.money,n0=Object.keys(I.SJ.done).length;I.keys.KeyW=true;let L=null,slow=1,land=null;
   for(let k=0;k<700;k++){I.tick(1/30);slow=Math.min(slow,I.G.slow);if(I.SJ.cur&&!L)L={v:Math.hypot(c.vx,c.vz)};if(L&&!I.SJ.cur){land={x:c.x,z:c.z};break;}if(!L&&k>200)break;}
@@ -20,18 +20,19 @@ JUMP = """([i,v])=>{const I=__ib,s=I.STUNTS[i],r=s.r;I.stuntReset();I.G.heat=0;i
   I.exitCar(true);const k=I.cars.indexOf(c);if(k>=0)I.cars.splice(k,1);return res}"""
 if 'stunts' in parts:
     g = Game(844, 390, touch=True, mobile=True, scale=2); g.start(); g.js(QUIET)
-    speeds = [28, 28, 28, 28, 36, 28, 36, 28, 30, 30]   # m/s at the start, 40 m before the ramp
+    # m/s at the start and metres before the ramp (the beach run-ups have umbrellas further back)
+    setups = [(28, 30), (28, 30), (28, 40), (28, 40), (36, 40), (28, 40), (36, 40), (28, 40), (30, 40), (30, 40)]
     n = g.js("()=>__ib.STUNTS.length")
     for i in range(n):
-        r = g.js(JUMP, [i, speeds[i]])
+        r = g.js(JUMP, [i, setups[i][0], setups[i][1]])
         report('jump %d' % (i + 1), r['done'] and r['slow'] < 0.4 and r['cash'] > 0,
                '%s: launch %s km/h, landed %s, %d m, +$%d, slowest %.2fx' % (r['name'], r['launch'], r['land'], r['dist'], r['cash'], r['slow']))
     st = g.js("()=>{const I=__ib;return {n:Object.keys(I.SJ.done).length,saved:JSON.parse(localStorage.getItem('ironbay.stunts')||'{}')}}")
     report('stunt save', st['n'] == n and len(st['saved'].get('done', {})) == n, '%d/%d done, saved %d' % (st['n'], n, len(st['saved'].get('done', {}))))
     # too slow: no slow motion, no bonus; and a car that comes down on the canal sinks
     g.js("()=>{__ib.SJ.done={};}")
-    r = g.js(JUMP, [4, 12])
-    report('too slow', not r['done'] and r['slow'] == 1, 'canal jump from 12 m/s: launch %s, no slow motion' % r['launch'])
+    r = g.js(JUMP, [4, 12, 12])
+    report('too slow', not r['done'] and r['slow'] == 1, 'canal jump from 12 m/s, 12 m back: launch %s km/h, no slow motion' % r['launch'])
     sunk = g.js("""()=>{const I=__ib;I.stuntReset();if(I.player.car)I.exitCar(true);const c=I.spawnCarNear('sedan',300,476,0);I.player.x=300;I.player.z=470;I.enterCar(c);
       c.y=4;c.air=true;c.vy=0;for(let k=0;k<40;k++)I.tick(1/30);return {sunk:!!c.sunk,inCar:I.player.car===c}}""")
     report('canal sinks', sunk['sunk'] and not sunk['inCar'], str(sunk))
@@ -78,6 +79,19 @@ if 'acts' in parts:
     end = g.js("()=>({ms:!!__ib.getMS(),lv:__ib.ACTS.amb.lv,best:__ib.ACTS.amb.best,money:__ib.G.money,pats:__ib.peds.filter(p=>p.patient).length,saved:JSON.parse(localStorage.getItem('ironbay.acts')||'{}')})")
     report('ambulance', a == '铁湾中心医院：急救出车' and all(lv) and lv[0]['after'] == 2 and lv[1]['after'] == 3 and lv[1]['n'] == 2 and not end['ms'] and end['pats'] == 0 and end['saved'].get('amb', {}).get('lv') == 3,
            'ctx "%s", rounds %s, +$%d, saved %s' % (a, [(r['n'], r['lv'], r['after']) for r in lv if r], end['money'] - m0, end['saved'].get('amb')))
+    # 计时赛: all three routes with teleports from checkpoint to checkpoint (a gold time), then a slow lap
+    res = []
+    for i in range(3):
+        r = g.js("""(i)=>{const I=__ib,T=I.TRIALS[i];if(I.player.car)I.exitCar(true);const c=I.spawnCarNear('sports',T.x+0.5,T.z+0.5,T.h);I.player.x=c.x+2;I.player.z=c.z;I.player.y=0.15;I.enterCar(c);
+          for(let k=0;k<5;k++)I.tick(1/30);const a=I.contextAction(),label=a&&a.label;a.fn();const M=I.getMS(),m0=I.G.money;for(let k=0;k<100;k++)I.tick(1/30);
+          const held=Math.hypot(c.x-T.x,c.z-T.z);for(const cp of M.cps){c.x=cp.x;c.z=cp.z;c.vx=c.vz=0;for(let k=0;k<12;k++)I.tick(1/30);}
+          return {label,held:+held.toFixed(2),done:!I.getMS(),best:I.TRIAL.best[T.id],medal:I.TRIAL.medal[T.id],cash:I.G.money-m0}}""", i)
+        res.append(r)
+    slow = g.js("""()=>{const I=__ib,T=I.TRIALS[0],c=I.player.car;c.x=T.x;c.z=T.z;c.h=T.h;c.vx=c.vz=0;I.startTrial(T);const M=I.getMS();for(let k=0;k<100;k++)I.tick(1/30);
+      for(let k=0;k<30*50;k++)I.tick(1/30);for(const cp of M.cps){c.x=cp.x;c.z=cp.z;c.vx=c.vz=0;for(let k=0;k<12;k++)I.tick(1/30);}
+      return {done:!I.getMS(),el:+M.el.toFixed(1),best:I.TRIAL.best[T.id],medal:I.TRIAL.medal[T.id],saved:JSON.parse(localStorage.getItem('ironbay.trials')||'{}')}}""")
+    report('time trials', all(r['label'] and r['label'].startswith('计时赛') and r['done'] and r['medal'] == 3 and r['held'] < 0.5 for r in res) and slow['done'] and slow['medal'] == 3 and slow['best'] < 20 and len(slow['saved'].get('best', {})) == 3,
+           'gold on %s; a %.0f s lap keeps best %.1f s and gold; saved %s' % ([r['label'][4:] + ' $%d' % r['cash'] for r in res], slow['el'], slow['best'], slow['saved'].get('medal')))
     bad = g.close(); ok = ok and not any('pageerror' in e for e in bad)
 
 CHEAT = r"""()=>{const I=__ib,MS=I.getMS(),pc=I.player.car;if(!MS)return 'none';const s=MS.step;if(!s)return 'nostep';
@@ -101,6 +115,7 @@ if 'phone' in parts:
     rows = g.js("()=>[...document.querySelectorAll('#phL .phR')].map(r=>[r.querySelector('span').firstChild.textContent,!!r.querySelector('button:not([disabled])')])")
     g.shot('fun_phone_story')
     g.p.click('.phNav button[data-t=rec]'); g.p.wait_for_timeout(100); g.shot('fun_phone_rec')
+    g.js("()=>{const L=document.getElementById('phL');L.scrollTop=L.scrollHeight}"); g.shot('fun_phone_rec2')
     rec = g.js("()=>document.getElementById('phL').textContent")
     g.p.click('.phNav button[data-t=go]'); g.p.wait_for_timeout(100); g.shot('fun_phone_go')
     report('phone', g.js("()=>__ib.G.state") == 'pause' and len(rows) == 11 and sum(1 for r in rows if r[1]) == 3 and '特技飞跃 1/10' in rec,
