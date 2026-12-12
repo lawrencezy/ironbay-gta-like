@@ -150,6 +150,10 @@ button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 #tCam{right:calc(12px + var(--sr));top:62px}
 #tRad{right:calc(64px + var(--sr));top:62px}
 #tHorn{right:calc(216px + var(--sr));bottom:calc(22px + var(--sb));width:52px;height:52px;font-size:13px}
+/* combat: drive-by fire button, left of the handbrake */
+#tShoot{right:calc(208px + var(--sr));bottom:calc(100px + var(--sb));width:74px;height:74px;background:rgba(200,40,30,.5);line-height:1.15;align-content:center;gap:1px}
+#tShoot small{font-size:11px;font-weight:600;opacity:.9}
+#tShoot.on{background:rgba(255,208,0,.92);color:#111}
 .touch.incar #speedo{top:auto;bottom:calc(16px + var(--sb));right:calc(280px + var(--sr))}
 @media (max-height:360px){#tAct,.incar #tEnter{bottom:calc(178px + var(--sb))}#tNit{bottom:calc(140px + var(--sb))}}
 </style>
@@ -169,6 +173,7 @@ button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 <button class="tb sm" id="tCam" aria-label="切换视角">视角</button>
 <button class="tb sm" id="tRad" hidden aria-label="换电台">电台</button>
 <button class="tb" id="tHorn" hidden>喇叭</button>
+<button class="tb" id="tShoot" hidden>射击<small id="tShootN"></small></button>
 </div>
 
 <div id="title">

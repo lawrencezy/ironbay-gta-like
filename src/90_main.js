@@ -26,7 +26,7 @@ function onImpact(c,sp,x,z,other){
   if(c===player.car){
     cam.shake=Math.min(0.8,cam.shake+sp*0.03);
     if(MS&&MS.side&&MS.k==='taxi'&&MS.stage===1&&sp>7){MS.tip=Math.max(0,MS.tip-30);if(G.simT-(MS.gripe||0)>3){MS.gripe=G.simT;toast(pick(['乘客：慢点开！','乘客：我还想活着下车！','乘客：小费没了啊！']));}}
-    if(other&&other.mode==='police'&&sp>4)addHeat(0.5);else if(other&&sp>12&&other.driver&&!other.mission)addHeat(0.2);
+    if(other&&other.mode==='police'&&sp>4){if(c.spd+2>other.spd)addHeat(0.5);}else if(other&&sp>12&&other.driver&&!other.mission)addHeat(0.2); /* combat: a police car ramming you is not your crime */
     if(c.m.k==='moto'&&sp>9&&!c.air){ejectPlayer();hurtPlayer(Math.min(40,(sp-9)*4));}
   }
 }

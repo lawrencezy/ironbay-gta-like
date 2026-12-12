@@ -140,7 +140,7 @@ function carDyn(c,dt){
     let a=0;
     if(gas>0){if(vf<-0.5)a+=m.brk*gas;else{a+=m.acc*gas*Math.max(0,1-(Math.max(0,vf)/vmax)**3)*(1+0.6*boost)+boost*3;if(m.tail&&vf<10)a*=0.86;}}   // muscle: wheelspin off the line
     // the brake reverses only for a driver who means it (you, or an AI backing out); parked, crashed and waiting cars hold still
-    const rv=c.revT>0||(c.mode==='player'&&G.state==='play'&&!G.freeze);
+    const rv=driven&&((c.mode==='player'&&G.state==='play'&&!G.freeze)||c.revT>0);
     if(brk>0){if(vf>0.5)a-=m.brk*brk;else if(rv){if(vf>-m.rev)a-=m.acc*0.6*brk;}else if(vf<-0.5)a+=m.brk*brk;}
     a-=vf*(0.01+Math.abs(vf)*0.0006);
     let v2=vf+a*dt;
