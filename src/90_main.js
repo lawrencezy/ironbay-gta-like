@@ -219,6 +219,7 @@ function busted(){if(G.state!=='play')return;$('toasts').textContent='';storyFai
 function downed(){if(G.state!=='play')return;$('toasts').textContent='';storyFailLater('你倒下了');G.state='downed';G.overT=3.4;const fee=Math.min(G.money,Math.round(G.money*0.08)+80);G.money-=fee;
   banner('你倒下了','医药费 $'+fmt(fee),'bad');sfx('fail');}
 function respawnAtSafe(){
+  for(const f of HOOKS.reset)f();
   for(let i=cars.length-1;i>=0;i--)if(cars[i].mode==='police')cars.splice(i,1);
   for(let i=peds.length-1;i>=0;i--)if(peds[i].team==='cop')peds.splice(i,1);TRACERS.length=0;GUNST.reload=0;GUNST.lock=null;
   G.heat=0;G.bustT=0;G.seenT=0;G.evade=0;G.lastSeen=null;G.evT=0;G.knownT=0;HELI.on=false;
@@ -251,7 +252,7 @@ function step(dt){
   carHitsPeople();
   for(const p of peds)pedUpdate(p,dt);
   partsStep(dt);propsStep(dt);
-  if(playing){policeTick(dt);heliStep(dt);roadblockStep(dt);missionTick(dt);scoring(dt);weatherStep(dt);photosStep();wpStep();combatStep(dt);}
+  if(playing){policeTick(dt);heliStep(dt);roadblockStep(dt);missionTick(dt);scoring(dt);weatherStep(dt);photosStep();wpStep();combatStep(dt);for(const f of HOOKS.step)f(dt);}
   punchStep(dt);
   dlgStep(dt);
   if(player.hurtT>0)player.hurtT-=dt;
@@ -294,7 +295,7 @@ function drawWorldExtras(){
       BO.push(FW.x+ca*r,FW.y+sa*r-1.5,FW.z,0,2.1,1.8,2.3,0,gc[0],gc[1],gc[2],M.PLAIN);}}}
   if(LANDMARK&&Math.sin(t*3)>0.2){BO.push(LANDMARK.x,LANDMARK.y,LANDMARK.z,0,0.8,0.8,0.8,0,1,0.15,0.1,M.EMIS);BG.push(LANDMARK.x,LANDMARK.y,LANDMARK.z,0,7,7,7,0,0.9,0.12,0.08,M.GLOW);}
   if(nt>0.15){const a=t*0.9,L=LIGHTHOUSE,k=nt;BG.push(L.x+Math.sin(a)*36,L.y,L.z+Math.cos(a)*36,a,2.4,2.4,72,0,k*0.6,k*0.55,k*0.4,M.CONE);BG.push(L.x,L.y,L.z,0,6,6,6,0,k*0.7,k*0.6,k*0.4,M.GLOW);}
-  photosDraw();combatDraw();propsDraw();partsDraw();skidsDraw();heliDraw();
+  photosDraw();combatDraw();for(const f of HOOKS.draw)f();propsDraw();partsDraw();skidsDraw();heliDraw();
 }
 const VP=new Float32Array(16),PR=new Float32Array(16),VW=new Float32Array(16),IVP=new Float32Array(16),FR=new Float32Array(24);
 function render(dt){
@@ -392,7 +393,7 @@ function start(data){
   player.x=SAFE.sx;player.z=SAFE.sz;
   for(let i=0;i<8;i++)spawner();
   for(let i=0;i<30;i++)step(1/30);
-  window.__ib={G,cars,peds,player,cam,keys,btn,inp,joy,tick,render,step,startGame,act,enterCar,exitCar,nearestCar,startJob:k=>startJob(SITES.find(s=>s.k===k)),startStory,addHeat,getMS:()=>MS,setPaused,openMap,closeMap,heatLevel,SITES,SAFE,explode,STORY,HELI,RT,SH,Q:()=>Q,setQ:i=>{G.qi=i;Q=QUAL[i];},DLG,RADIO,radioNext,RAMPS,BAO,TVST,Car,MODELS,ENV,updateCamera,respawnAtSafe,dlgSkip,WEAPONS,giveGun,playerShoot,makeShooter,GUNST,BLACK,openGunShop,aimTargets,shootPed,cycleWeapon,TRACERS,openShop,closeShop,PHOTOS,REPAIRS,punch,setWaypointAt,applyUpgrades,BMV,UPGRADES,contextAction,storyDef,setCallWait:v=>{callWait=v;},AU,spawnCarNear:(m,x,z,h)=>{const c=new Car(m,x,z,h||0,'parked');cars.push(c);return c;}};
+  window.__ib={G,cars,peds,player,cam,keys,btn,inp,joy,tick,render,step,startGame,act,enterCar,exitCar,nearestCar,startJob:k=>startJob(SITES.find(s=>s.k===k)),startStory,addHeat,getMS:()=>MS,setPaused,openMap,closeMap,heatLevel,SITES,SAFE,explode,STORY,HELI,RT,SH,Q:()=>Q,setQ:i=>{G.qi=i;Q=QUAL[i];},DLG,RADIO,radioNext,RAMPS,BAO,TVST,Car,MODELS,ENV,updateCamera,respawnAtSafe,dlgSkip,WEAPONS,giveGun,playerShoot,makeShooter,GUNST,BLACK,openGunShop,aimTargets,shootPed,cycleWeapon,TRACERS,openShop,closeShop,PHOTOS,REPAIRS,punch,setWaypointAt,applyUpgrades,BMV,UPGRADES,contextAction,storyDef,setCallWait:v=>{callWait=v;},AU,spawnCarNear:(m,x,z,h)=>{const c=new Car(m,x,z,h||0,'parked');cars.push(c);return c;}};Object.assign(window.__ib,HOOKS.ib);
   if(!window.__NOLOOP)requestAnimationFrame(frame);else render();
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});

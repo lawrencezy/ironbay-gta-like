@@ -325,6 +325,7 @@ function missionTick(dt){
 }
 function contextAction(){
   if(G.state!=='play'||player.state!=='foot')return null;const pp=player.car||player;
+  for(const f of HOOKS.ctx){const a=f(pp);if(a)return a;}
   if(!MS){const d=storyDef();if(d&&d.at&&Math.hypot(pp.x-d.at.x,pp.z-d.at.z)<5.5)return {label:'开始剧情：'+d.title,fn:()=>startStory(false),story:true};}
   if(!MS&&G.story>=1)for(const s of SITES)if(G.simT>=s.cd&&Math.hypot(pp.x-s.x,pp.z-s.z)<5)return {label:'接零活：'+s.name,fn:()=>startJob(s)};
   if(player.car)for(const r of REPAIRS)if(Math.hypot(pp.x-r.x,pp.z-r.z)<7)return player.car.mine&&heatLevel()===0?{label:'改装车间',fn:()=>openShop(r)}:{label:'修车 $'+REPAIR_COST,fn:repairCar};

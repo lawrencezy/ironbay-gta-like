@@ -54,6 +54,7 @@ function drawMinimap(){
   if(HELI.on){const [sx,sy]=to(HELI.x,HELI.z);if(Math.hypot(sx-R2,sy-R2)<R2-3){c.fillStyle='#ff3b30';c.fillRect(sx-4*dpr,sy-1*dpr,8*dpr,2*dpr);c.fillRect(sx-1*dpr,sy-4*dpr,2*dpr,8*dpr);}}
   if(goal){const [sx0,sy0]=to(goal.x,goal.z),dx=sx0-R2,dy=sy0-R2,d=Math.hypot(dx,dy),lim=R2-ir-2,k=d>lim?lim/d:1;
     c.beginPath();c.arc(R2+dx*k,R2+dy*k,ir*(0.8+0.15*Math.sin(G.simT*6)),0,TAU);c.fillStyle=goalCol;c.fill();c.lineWidth=2*dpr;c.strokeStyle='#111';c.stroke();}
+  for(const f of HOOKS.map)f(c,to,dpr,false);
   const hh=player.car?player.car.h:player.h,a=Math.atan2(Math.cos(hh),Math.sin(hh))+rot;
   c.save();c.translate(R2,R2);c.rotate(a+HPI);c.beginPath();c.moveTo(0,-8*dpr);c.lineTo(6*dpr,7*dpr);c.lineTo(0,4*dpr);c.lineTo(-6*dpr,7*dpr);c.closePath();c.fillStyle='#fff';c.fill();c.lineWidth=1.5*dpr;c.strokeStyle='#111';c.stroke();c.restore();
   const [nx,ny]=to(pp.x,pp.z-1000),nd=Math.hypot(nx-R2,ny-R2)||1;
@@ -82,6 +83,7 @@ function drawBigMap(){
   if(G.wp&&!(MS&&MS.target)){const pts=gpsRoute(pp.x,pp.z,G.wp.x,G.wp.z);c.save();c.strokeStyle='#c58cff';c.lineWidth=3*dpr;c.lineJoin='round';c.beginPath();pts.forEach((q,i)=>{const [a,b]=to(q[0],q[1]);i?c.lineTo(a,b):c.moveTo(a,b);});c.stroke();c.restore();}
   if(G.wp){const [sx,sy]=to(G.wp.x,G.wp.z);c.fillStyle='#c58cff';c.strokeStyle='#111';c.lineWidth=2*dpr;c.beginPath();c.moveTo(sx,sy);c.lineTo(sx-8*dpr,sy-16*dpr);c.arc(sx,sy-18*dpr,8*dpr,PI*0.85,PI*2.15);c.closePath();c.fill();c.stroke();}
   for(const o of cars)if(o.mode==='police'&&o.chase&&!o.dead){const [sx,sy]=to(o.x,o.z);c.beginPath();c.arc(sx,sy,4*dpr,0,TAU);c.fillStyle='#ff3b30';c.fill();}
+  for(const f of HOOKS.map)f(c,to,dpr,true);
   const [px,py]=to(pp.x,pp.z),hh=player.car?player.car.h:player.h;c.save();c.translate(px,py);c.rotate(Math.atan2(Math.cos(hh),Math.sin(hh))+HPI);
   c.beginPath();c.moveTo(0,-11*dpr);c.lineTo(8*dpr,9*dpr);c.lineTo(0,5*dpr);c.lineTo(-8*dpr,9*dpr);c.closePath();c.fillStyle='#fff';c.fill();c.lineWidth=2*dpr;c.strokeStyle='#111';c.stroke();c.restore();
 }
@@ -126,6 +128,7 @@ function updateHUD(dt){
   }else{let t='';if(ca)t='E|'+ca.label;else if(nc)t='F|上车';
     show($('prompt'),!!t);if(t){const [k,l]=t.split('|');setText($('pk'),k);setText($('pl'),l);}}
   if(G.showFps)setText($('fps'),Math.round(1/Math.max(1e-3,PERF.avg))+' fps · '+Q.name+(Q.post?'':' · 无后处理'));
+  for(const f of HOOKS.hud)f(dt);
   drawMinimap();
 }
 // ---- flow ----

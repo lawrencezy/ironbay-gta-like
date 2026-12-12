@@ -1,5 +1,12 @@
 // ================= core: constants, math, shared state =================
-const VER='0.4.0';
+const VER='0.4.0'
+// extension points for feature modules: push functions here instead of editing the main loop
+//  step(dt) while playing · draw() each frame · hud(dt) each frame · ctx() returns {label,fn} or null · reset() on respawn
+//  map(c,to,dpr,big) draws on the minimap (big=false) / big map (big=true) · ib: extra test hooks merged into window.__ib
+const HOOKS={step:[],draw:[],hud:[],ctx:[],reset:[],map:[],ib:{}};
+// a small persistent store per feature, separate from the main save: kv(name) reads, kvSet(name,obj) writes
+function kv(name){try{return JSON.parse(localStorage.getItem('ironbay.'+name)||'null');}catch(e){return null;}}
+function kvSet(name,obj){try{localStorage.setItem('ironbay.'+name,JSON.stringify(obj));}catch(e){}};
 const TAU=Math.PI*2,PI=Math.PI,HPI=Math.PI/2;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const lerp=(a,b,t)=>a+(b-a)*t;
