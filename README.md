@@ -1,8 +1,12 @@
 # 铁湾 Iron Bay
 
-一款原创的 3D 开放世界城市犯罪动作游戏，打开网页就能玩，手机横屏和电脑都行。舞台是虚构的港口岛城“铁湾”：刚回城的阿野在车行、码头、主播和警察之间周旋，三章八个剧情任务；也可以自由开车、抢车、飞车、甩掉警察、接零活赚钱。
+**在线试玩：https://lawrencezy.github.io/ironbay-gta-like/** （手机横屏或电脑浏览器打开即可）
+
+一款原创的类 GTA 3D 开放世界网页游戏，手机横屏和电脑都能玩。舞台是虚构的港口岛城“铁湾”：刚回城的阿野在车行、码头、主播和警察之间周旋，三章八个剧情任务；也可以自由开车、抢车、飞车、甩掉警察、接零活赚钱。
 
 整个游戏是一个 HTML 文件，没有外部依赖（只有标题字体从 Google Fonts 加载，加载不到就用系统字体）；图形、音效和电台音乐都是代码实时生成的。
+
+> 本项目是独立的原创作品，与 Rockstar Games、Take-Two Interactive 没有任何关系，也没有使用他们的任何素材。“GTA”是其商标，这里只用来说明游戏类型。
 
 ## 操作
 
@@ -44,12 +48,10 @@ python3 ui.py          # 手机上的来电、对话、暂停菜单、大地图
 python3 soak.py 6      # 随机乱玩 6 分钟游戏时间，查报错和坐标异常
 ```
 
-## 发布到 GitHub Pages
+## 发布
 
-仓库里已经带了 `.github/workflows/pages.yml`：每次推送到 `main`，GitHub Actions 会自动构建并发布。
-
-第一次需要在仓库的 Settings → Pages → Build and deployment 里把 Source 选成 **GitHub Actions**。免费账号的仓库必须是公开的。
+推送到 `main` 后，`.github/workflows/pages.yml` 会用 GitHub Actions 构建并发布到 GitHub Pages（仓库 Settings → Pages 的 Source 是 **GitHub Actions**），一两分钟后上面的试玩链接就是新版本。免费账号的 Pages 要求仓库公开。
 
 ## 版本
 
-版本号写在 `CHANGELOG.md`，每个版本在 git 里打一个 `v` 开头的标签。
+版本号和改动写在 `CHANGELOG.md`。每个发布的版本留一个分支 `version/<版本号>`（如 `version/0.2.0`），想回到某个版本就从那个分支取代码。
