@@ -38,16 +38,16 @@ function stuntRamp(x,z,dx,dz,len,w,h,base){
 
 // ---- the jumps: ramp, landing zone [x0,z0,x1,z1], launch speed that starts the slow motion (m/s), camera side ----
 const STUNTS=[
- {id:'beachE',name:'海滨东坡',ri:0,zone:[444,684,505,709],v:21,cs:1,cash:600},
- {id:'beachW',name:'海滨西坡',ri:1,zone:[52,684,100,709],v:21,cs:-1,cash:600},
- {id:'north',name:'北岸坡',ri:2,zone:[344,-17.5,405,-8],v:20,cs:-1,cash:500},
- {id:'quayN',name:'码头北段',r:[684.5,118,0,1,12,6,3,0.15],zone:[666,147,690,208],v:21,cs:1,cash:700},
- {id:'canalE',name:'运河东口',r:[684.5,440,0,1,12,6,4.2,0.15],zone:[664,497,690,548],v:28,cs:1,cash:1500},
- {id:'box',name:'码头集装箱',r:[684.5,598,0,1,12,6,4.2,0.15],zone:[640,629,690,702],v:23,cs:1,cash:1200},
- {id:'canalW',name:'运河西口',r:[-11.5,510,0,-1,12,6,4.2,0.15],zone:[-18,404,7,455],v:28,cs:-1,cash:1500},
- {id:'westN',name:'西岸长堤',r:[-11.5,342,0,-1,12,6,3,0.15],zone:[-18,268,7,318],v:20,cs:-1,cash:600},
- {id:'tower',name:'救生塔',r:[357,702,-1,0,12,5,4.2,0.02],zone:[262,695,326,711],v:24,cs:-1,cash:1000},
- {id:'wheel',name:'摩天轮',r:[268,707.5,-1,0,12,5,4.2,0.02],zone:[176,702,228,711.5],v:26,cs:-1,cash:1200,cam:[192,5.5,726]}
+ {id:'beachE',kmh:90,name:'海滨东坡',ri:0,zone:[444,684,505,709],v:21,cs:1,cash:600},
+ {id:'beachW',kmh:90,name:'海滨西坡',ri:1,zone:[52,684,100,709],v:21,cs:-1,cash:600},
+ {id:'north',kmh:90,name:'北岸坡',ri:2,zone:[344,-17.5,405,-8],v:20,cs:-1,cash:500},
+ {id:'quayN',kmh:90,name:'码头北段',r:[684.5,118,0,1,12,6,3,0.15],zone:[666,147,690,208],v:21,cs:1,cash:700},
+ {id:'canalE',kmh:125,name:'运河东口',r:[684.5,440,0,1,12,6,4.2,0.15],zone:[664,497,690,548],v:28,cs:1,cash:1500},
+ {id:'box',kmh:90,name:'码头集装箱',r:[684.5,598,0,1,12,6,4.2,0.15],zone:[640,629,690,702],v:23,cs:1,cash:1200},
+ {id:'canalW',kmh:125,name:'运河西口',r:[-11.5,510,0,-1,12,6,4.2,0.15],zone:[-18,404,7,455],v:28,cs:-1,cash:1500},
+ {id:'westN',kmh:90,name:'西岸长堤',r:[-11.5,342,0,-1,12,6,3,0.15],zone:[-18,268,7,318],v:20,cs:-1,cash:600},
+ {id:'tower',kmh:105,name:'救生塔',r:[357,702,-1,0,12,5,4.2,0.02],zone:[262,695,326,711],v:24,cs:-1,cash:1000},
+ {id:'wheel',kmh:105,name:'摩天轮',r:[268,707.5,-1,0,12,5,4.2,0.02],zone:[176,702,228,711.5],v:26,cs:-1,cash:1200,cam:[192,5.5,726]}
 ];
 for(const s of STUNTS){s.r=s.ri!=null?RAMPS[s.ri]:stuntRamp(...s.r);const r=s.r;s.lx=r.x+r.dx*r.len;s.lz=r.z+r.dz*r.len;s.ly=r.base+r.h;}
 // a stack of containers to clear on the quay (two high)
@@ -67,6 +67,7 @@ const SJ={done:{},best:{},cur:null,shot:null,onS:null,onT:-9,wasAir:false,slowT:
 function stuntSave(){kvSet('stunts',{done:SJ.done,best:SJ.best});}
 const stuntCount=()=>Object.keys(SJ.done).length;
 function onStuntRamp(c){for(const s of STUNTS){const r=s.r,dx=c.x-r.x,dz=c.z-r.z,u=dx*r.dx+dz*r.dz;if(u<-0.5||u>r.len+1)continue;if(Math.abs(-dx*r.dz+dz*r.dx)>r.w/2+0.4)continue;return s;}return null;}
+function onStuntRampNear(c,d){for(const s of STUNTS){if(SJ.done[s.id])continue;const r=s.r,dx=r.x-c.x,dz=r.z-c.z;if(dx*dx+dz*dz<d*d&&c.vx*r.dx+c.vz*r.dz>4&&dx*r.dx+dz*r.dz>0)return s;}return null;}
 const inZone=(s,x,z)=>x>=s.zone[0]&&x<=s.zone[2]&&z>=s.zone[1]&&z<=s.zone[3];
 
 function stuntStep(dt){
@@ -79,6 +80,7 @@ function stuntStep(dt){
     else if(J.t>7)stuntEnd(false,'飞太久了');
     SJ.wasAir=true;return;}
   if(!c||c.dead){SJ.wasAir=false;SJ.onS=null;return;}
+  if(!G.tips.stunt&&onStuntRampNear(c,70)){TIPS.stunt=()=>'金色标志的是特技飞跃：冲上坡道够快会慢动作，落进黄框才算数';tip('stunt');}
   if(!c.air){const s=onStuntRamp(c);if(s){SJ.onS=s;SJ.onT=G.simT;SJ.onV=c.vx*s.r.dx+c.vz*s.r.dz;}}
   else if(!SJ.wasAir&&SJ.onS&&G.simT-SJ.onT<0.25){const s=SJ.onS,v=c.vx*s.r.dx+c.vz*s.r.dz;if(v>=s.v&&c.vy>0.5)stuntStart(s,c);}
   SJ.wasAir=c.air;
@@ -91,7 +93,6 @@ function stuntStart(s,c){
   SJ.cur={s,car:c,t:0,x0:c.x,z0:c.z,top:c.y,v:vh};
   SJ.shot=s.cam?{x:s.cam[0],y:s.cam[1],z:s.cam[2]}:{x:mx+px*D,y:clamp(lerp(c.y,apex,0.55)+1.2,2.5,10),z:mz+pz*D};Object.assign(SJ.shot,{tx:c.x,ty:c.y+0.8,tz:c.z,t:0,end:0,car:c});
   SJ.slowT=0.35;cam.shot=stuntCam;sfx('jump');
-  if(!G.tips.stunt){G.tips.stunt=1;save();}
 }
 function stuntEnd(ok,why){
   const J=SJ.cur;SJ.cur=null;SJ.slowT=1;if(SJ.shot)SJ.shot.end=ok?0.9:1.3;
@@ -123,19 +124,20 @@ function stuntHud(dt){
 function stuntReset(){SJ.cur=null;SJ.shot=null;SJ.slowT=1;G.slow=1;if(cam.shot===stuntCam)cam.shot=null;}
 
 // ---- what the player sees: a gold sign over each jump not yet done, the landing zone when it matters ----
+const SIGN_DONE=[0.85,0.85,0.8],SIGN_TODO=[1,0.78,0.2];
 function stuntDraw(){
   if(G.state==='title')return;const t=G.simT,c=player.car,J=SJ.cur;
   for(const s of STUNTS){const r=s.r,dx=r.x-cam.x,dz=r.z-cam.z;if(dx*dx+dz*dz>200*200)continue;
-    const done=SJ.done[s.id],col=done?[0.85,0.85,0.8]:[1,0.78,0.2],yw=Math.atan2(r.dx,r.dz),bx=r.x-r.dx*3,bz=r.z-r.dz*3;
+    const done=SJ.done[s.id],col=done?SIGN_DONE:SIGN_TODO,yw=Math.atan2(r.dx,r.dz),bx=r.x-r.dx*3,bz=r.z-r.dz*3;
     if(sphereIn(FR,bx,3,bz,4)){for(const q of [-1,1]){const px=bx-r.dz*q*(r.w/2+0.6),pz=bz+r.dx*q*(r.w/2+0.6);
         BO.push(px,1.4,pz,yw,0.18,2.8,0.18,0,0.2,0.2,0.22,M.PLAIN);BO.push(px,2.9,pz,yw,0.9,0.5,0.08,0,col[0],col[1],col[2],M.EMIS);}
       if(!done){const y=4.6+Math.sin(t*2.4)*0.25,a=t*1.5;BO.push(r.x+r.dx*2,y,r.z+r.dz*2,a,1.1,0.22,0.22,0.6,1,0.78,0.2,M.EMIS);BO.push(r.x+r.dx*2,y,r.z+r.dz*2,a,1.1,0.22,0.22,-0.6,1,0.78,0.2,M.EMIS);
         BG.push(r.x+r.dx*2,y,r.z+r.dz*2,0,3,3,3,0,0.5,0.38,0.08,M.GLOW);}}
     const show=J?J.s===s:c&&!c.dead&&Math.hypot(c.x-r.x,c.z-r.z)<90&&(c.vx*r.dx+c.vz*r.dz)>4;
-    if(show){const [x0,z0,x1,z1]=s.zone,y=ground((x0+x1)/2,(z0+z1)/2)+0.06,k=0.55+0.45*Math.sin(t*6),cc=[1*k,0.82*k,0.25*k];
-      BO.push((x0+x1)/2,y,z0,0,x1-x0,0.05,0.45,0,cc[0],cc[1],cc[2],M.EMIS);BO.push((x0+x1)/2,y,z1,0,x1-x0,0.05,0.45,0,cc[0],cc[1],cc[2],M.EMIS);
-      BO.push(x0,y,(z0+z1)/2,0,0.45,0.05,z1-z0,0,cc[0],cc[1],cc[2],M.EMIS);BO.push(x1,y,(z0+z1)/2,0,0.45,0.05,z1-z0,0,cc[0],cc[1],cc[2],M.EMIS);
-      for(const [a,b] of [[x0,z0],[x1,z0],[x0,z1],[x1,z1]])BG.push(a,1.2,b,0,1.6,2.4,1.6,0,0.6,0.45,0.1,M.GLOW);}
+    if(show){const Z=s.zone,x0=Z[0],z0=Z[1],x1=Z[2],z1=Z[3],y=ground((x0+x1)/2,(z0+z1)/2)+0.06,k=0.55+0.45*Math.sin(t*6),r1=k,g1=0.82*k,b1=0.25*k;
+      BO.push((x0+x1)/2,y,z0,0,x1-x0,0.05,0.45,0,r1,g1,b1,M.EMIS);BO.push((x0+x1)/2,y,z1,0,x1-x0,0.05,0.45,0,r1,g1,b1,M.EMIS);
+      BO.push(x0,y,(z0+z1)/2,0,0.45,0.05,z1-z0,0,r1,g1,b1,M.EMIS);BO.push(x1,y,(z0+z1)/2,0,0.45,0.05,z1-z0,0,r1,g1,b1,M.EMIS);
+      for(let q=0;q<4;q++)BG.push(q&1?x1:x0,1.2,q&2?z1:z0,0,1.6,2.4,1.6,0,0.6,0.45,0.1,M.GLOW);}
   }
 }
 function stuntMap(c,to,dpr,big){

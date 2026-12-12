@@ -125,6 +125,7 @@ function actCtx(pp){
   if(!c&&Math.hypot(pp.x-HOSP.x,pp.z-HOSP.z)<6)return {label:'铁湾中心医院：急救出车',fn:startAmb};
   return null;
 }
+const AMB_RED=[0.86,0.1,0.12],AMB_R1=[1,0.12,0.1],AMB_R0=[0.45,0.08,0.08],AMB_B1=[0.2,0.4,1],AMB_B0=[0.08,0.12,0.4];
 function actDraw(){
   if(G.state==='title')return;const t=G.simT;
   if(!MS&&G.story>=1){marker(FOOD.x,FOOD.z,[0.1,0.63,0.91]);if(!player.car)marker(HOSP.x,HOSP.z,[1,0.36,0.42]);}
@@ -134,13 +135,13 @@ function actDraw(){
     BO.push(p.x,y,p.z,t*1.5,0.22,0.8,0.22,0,1,0.16,0.18,M.EMIS);BO.push(p.x,y,p.z,t*1.5,0.8,0.22,0.22,0,1,0.16,0.18,M.EMIS);BG.push(p.x,y,p.z,0,2.4,2.4,2.4,0,0.5,0.08,0.08,M.GLOW);}
   // ambulance details: red stripes, crosses, a light bar that flashes on a call
   for(const c of cars){if(!c.m.amb||c.dead)continue;const dx=c.x-cam.x,dz=c.z-cam.z;if(dx*dx+dz*dz>90*90||!sphereIn(FR,c.x,1.5,c.z,4))continue;
-    const m=c.m,h=c.h,X=c.x,Y=c.y+c.hy,Z=c.z,bp=c.bp,br=c.br,red=[0.86,0.1,0.12];
+    const m=c.m,h=c.h,X=c.x,Y=c.y+c.hy,Z=c.z,bp=c.bp,br=c.br,red=AMB_RED;
     const B=(lx,ly,lz,sx,sy,sz,cc,mat)=>{const r=rotP(lx,ly,lz,h,bp,br);BO.push(X+r[0],Y+r[1],Z+r[2],h,sx,sy,sz,bp,cc[0],cc[1],cc[2],mat,br);};
     for(const s of [-1,1]){B(s*(m.w/2+0.012),1.05,0,0.02,0.26,m.l*0.96,red,M.PLAIN);B(s*(m.w/2+0.015),1.65,-m.l*0.22,0.02,0.62,0.2,red,M.PLAIN);B(s*(m.w/2+0.015),1.65,-m.l*0.22,0.02,0.2,0.62,red,M.PLAIN);}
     B(0,1.6,-m.l/2-0.012,0.62,0.2,0.02,red,M.PLAIN);B(0,1.6,-m.l/2-0.012,0.2,0.62,0.02,red,M.PLAIN);
     const on=ACT.k==='amb'&&c===MS.ents.car&&c.driver,f=(t*6)%2<1;
-    B(0.36,2.42,m.l*0.3,0.6,0.16,0.3,on&&f?[1,0.12,0.1]:[0.45,0.08,0.08],on&&f?M.EMIS:M.PLAIN);B(-0.36,2.42,m.l*0.3,0.6,0.16,0.3,on&&!f?[0.2,0.4,1]:[0.08,0.12,0.4],on&&!f?M.EMIS:M.PLAIN);
-    if(on){const r=rotP(f?0.36:-0.36,2.7,m.l*0.3,h,bp,br),gc=f?[1,0.15,0.1]:[0.15,0.35,1];BG.push(X+r[0],Y+r[1],Z+r[2],0,4.5,4.5,4.5,0,gc[0]*0.9,gc[1]*0.9,gc[2]*0.9,M.GLOW);}}
+    B(0.36,2.42,m.l*0.3,0.6,0.16,0.3,on&&f?AMB_R1:AMB_R0,on&&f?M.EMIS:M.PLAIN);B(-0.36,2.42,m.l*0.3,0.6,0.16,0.3,on&&!f?AMB_B1:AMB_B0,on&&!f?M.EMIS:M.PLAIN);
+    if(on){const r=rotP(f?0.36:-0.36,2.7,m.l*0.3,h,bp,br),gc=f?AMB_R1:AMB_B1;BG.push(X+r[0],Y+r[1],Z+r[2],0,4.5,4.5,4.5,0,gc[0]*0.9,gc[1]*0.9,gc[2]*0.9,M.GLOW);}}
 }
 function actMap(c,to,dpr,big){
   if(G.story<1)return;const R2=c.canvas.width/2,ir=(big?10:7)*dpr;
