@@ -19,7 +19,8 @@ function drawModelExtras(c,dm,near,tY,zBack,zFront,top){
     cB(0,(yb+wt)/2,z0+0.06,w-0.02,wt-yb,0.12,dm&&dm.r>0.12?DENTC:col,M.PLAIN);cB(0,fl,zc,w-0.22,0.06,L-0.1,BEDF,M.PLAIN);
     cB(0,yb+0.15,zc,w-0.2,0.3,L-0.1,DARK,M.PLAIN);
     const y0=fl+0.03,iw=w-0.3;
-    if(c.cargo===1){cB(-iw*0.24,y0+0.24,zc+L*0.22,iw*0.46,0.48,L*0.4,WOOD,M.PLAIN);cB(iw*0.25,y0+0.2,zc+L*0.2,iw*0.44,0.4,L*0.36,WOODD,M.PLAIN);cB(0,y0+0.22,zc-L*0.24,iw*0.6,0.44,L*0.38,WOOD,M.PLAIN);
+    if(c.dead){}
+    else if(c.cargo===1){cB(-iw*0.24,y0+0.24,zc+L*0.22,iw*0.46,0.48,L*0.4,WOOD,M.PLAIN);cB(iw*0.25,y0+0.2,zc+L*0.2,iw*0.44,0.4,L*0.36,WOODD,M.PLAIN);cB(0,y0+0.22,zc-L*0.24,iw*0.6,0.44,L*0.38,WOOD,M.PLAIN);
       if(near)cB(-iw*0.24,y0+0.49,zc+L*0.22,iw*0.47,0.03,0.06,WOODD,M.PLAIN);}
     else if(c.cargo===2){for(let i=0;i<6;i++){const a=i%3,b=i/3|0;cB((a-1)*iw*0.32,y0+0.17,zc+(b-0.5)*L*0.42,0.36,0.34,0.44,(a+b)%2?MELOND:MELON,M.PLAIN);}
       cB(-iw*0.15,y0+0.5,zc,0.36,0.32,0.44,MELON,M.PLAIN);cB(iw*0.17,y0+0.48,zc+0.1,0.36,0.3,0.44,MELOND,M.PLAIN);}
@@ -31,7 +32,7 @@ function drawModelExtras(c,dm,near,tY,zBack,zFront,top){
     const cab=m.cab,zf=cab[1],zr=cab[0],ws=cab[2],rs=cab[3],caved=dm&&dm.f>0.08;
     if(!caved)cB(0,tY+0.07,zf+0.8,0.56,0.14,0.78,mulC(col,0.75),M.PLAIN);   // bonnet scoop
     if(!caved)cB(0,tY+0.08,zf+1.19,0.5,0.1,0.02,DARK,M.PLAIN);
-    if(c.stripe){const sc=c.stripe;for(let s=-1;s<=1;s+=2){const x=s*0.17;
+    if(c.stripe&&!c.dead){const sc=c.stripe;for(let s=-1;s<=1;s+=2){const x=s*0.17;
       if(!caved)cB(x,tY+0.004,(zf+zFront)/2,0.17,0.01,zFront-zf-0.02,sc,M.PLAIN);
       cB(x,top-0.001,(zr+rs+zf-ws)/2,0.17,0.01,zf-ws-(zr+rs)+0.05,sc,M.PLAIN);
       cB(x,tY+0.004,(zBack+zr)/2,0.17,0.01,zr-zBack-0.02,sc,M.PLAIN);}}

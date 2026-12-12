@@ -65,7 +65,7 @@ function sfx(k,v=1){
 const ENGS={
  car:{f0:34,f1:98,r:[0.2,0.38,0.58,0.8],w1:'sawtooth',w2:'square',m2:0.45,m3:0,o2:0.5,lp:[420,1800],v:1,lope:0},
  sport:{f0:42,f1:132,r:[0.22,0.4,0.6,0.82],w1:'sawtooth',w2:'square',m2:0.32,m3:0,o2:0.5,lp:[520,2600],v:1.05,lope:0},
- muscle:{f0:27,f1:86,r:[0.26,0.48,0.74],w1:'sawtooth',w2:'square',m2:0.75,m3:0.6,o2:0.5,lp:[280,1250],v:1.45,lope:0.6},
+ muscle:{f0:27,f1:86,r:[0.26,0.48,0.74],w1:'sawtooth',w2:'square',m2:0.75,m3:0.6,o2:0.5,lp:[280,1250],v:1.3,lope:0.6},
  diesel:{f0:24,f1:64,r:[0.14,0.27,0.42,0.6,0.8],w1:'square',w2:'sawtooth',m2:0.5,m3:0.4,o2:0.5,lp:[240,850],v:1.15,lope:0.15},
  moto:{f0:56,f1:196,r:[0.18,0.34,0.52,0.72],w1:'sawtooth',w2:'square',m2:0.3,m3:0,o2:0.5,lp:[650,3000],v:0.9,lope:0},
  scoot:{elec:1,f0:150,f1:880,w1:'triangle',w2:'sine',m2:0.35,m3:0,o2:2.01,lp:[2400,3600],v:0.45,lope:0}};
