@@ -76,6 +76,8 @@ function stuntStep(dt){
   if(J){
     J.t+=dt;if(c===J.car&&c.y>J.top)J.top=c.y;
     if(!c||c!==J.car||J.car.dead){stuntEnd(false,J.car&&J.car.sunk?'掉进水里了':'翻车了');return;}
+    // on a bike the rider soaks up the landing (onLand throws riders off above 11 m/s)
+    if(c.air&&c.m.k==='moto'&&c.vy<-10.4&&c.y-ground(c.x,c.z)<2.5)c.vy=-10.4;
     if(!c.air){const z=inZone(J.s,c.x,c.z);if(z)stuntEnd(true);else stuntEnd(false,overWater(c.x,c.z)?'掉进水里了':'没落在终点区');}
     else if(J.t>7)stuntEnd(false,'飞太久了');
     SJ.wasAir=true;return;}
@@ -90,7 +92,7 @@ function stuntStart(s,c){
   const range=vh*T,ux=c.vx/vh,uz=c.vz/vh,px=-r.dz*s.cs,pz=r.dx*s.cs,apex=c.y+c.vy*c.vy/44;
   // the camera waits beside the middle of the flight, a little towards the landing, and pans with the car
   const D=clamp(range*0.42,13,24),mx=c.x+ux*range*0.6,mz=c.z+uz*range*0.6;
-  SJ.cur={s,car:c,t:0,x0:c.x,z0:c.z,top:c.y,v:vh};
+  SJ.cur={s,car:c,t:0,x0:c.x,z0:c.z,top:c.y,v:vh,hp0:c.hp};
   SJ.shot=s.cam?{x:s.cam[0],y:s.cam[1],z:s.cam[2]}:{x:mx+px*D,y:clamp(lerp(c.y,apex,0.55)+1.2,2.5,10),z:mz+pz*D};Object.assign(SJ.shot,{tx:c.x,ty:c.y+0.8,tz:c.z,t:0,end:0,car:c});
   SJ.slowT=0.35;cam.shot=stuntCam;sfx('jump');
 }
@@ -98,6 +100,8 @@ function stuntEnd(ok,why){
   const J=SJ.cur;SJ.cur=null;SJ.slowT=1;if(SJ.shot)SJ.shot.end=ok?0.9:1.3;
   const s=J.s,dist=Math.round(Math.hypot(J.car.x-s.lx,J.car.z-s.lz));
   if(!ok){toast('特技飞跃失败：'+why,'r');return;}
+  // a landing inside the zone is a clean one: it costs the car at most a few points, not the full hard-landing damage
+  const c=J.car;if(c&&!c.dead&&c.hp<J.hp0-8){c.hp=J.hp0-8;if(c.hp>20)c.burnT=0;}
   const first=!SJ.done[s.id],rec=dist>(SJ.best[s.id]||0);SJ.done[s.id]=1;if(rec)SJ.best[s.id]=dist;stuntSave();
   const cash=first?s.cash:100;G.money+=cash;sfx('ok');
   const n=stuntCount();banner('特技飞跃 '+n+'/'+STUNTS.length,s.name+' · '+dist+' 米 · +$'+fmt(cash)+(!first&&rec?' · 新纪录':''),'y');
