@@ -54,7 +54,7 @@ python3 soak.py 6      # 随机乱玩 6 分钟游戏时间，查报错和坐标�
 
 ## 发布
 
-推送到 `main` 后，`.github/workflows/pages.yml` 会用 GitHub Actions 构建并发布到 GitHub Pages（仓库 Settings → Pages 的 Source 是 **GitHub Actions**），一两分钟后上面的试玩链接就是新版本。免费账号的 Pages 要求仓库公开。
+推送到 `main` 后，`.github/workflows/pages.yml` 会用 GitHub Actions 构建并发布到 GitHub Pages（仓库 Settings → Pages 的 Source 是 **GitHub Actions**），一两分钟后上面的试玩链接就是新版本。从 Claude 会话推送不会自动触发，要在 Actions 页面手动运行一次（或调用 workflow dispatch，见 `CLAUDE.md`）。免费账号的 Pages 要求仓库公开。
 
 ## 版本
 
