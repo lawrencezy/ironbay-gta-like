@@ -13,7 +13,7 @@ function marketWalk(p,dt){
   if(p.z<M.zin0&&p.mdir<0||p.z>M.zin1&&p.mdir>0){if(p.leave||rnd()<0.3){p.lfm=0;toWalk(p);}else{p.mdir=-p.mdir;p.mx=laneX();}}
 }
 function laneX(){const M=MARKET;return rnd()<0.5?M.lx0+0.9+(rnd()-0.5)*0.5:M.lx1-0.9+(rnd()-0.5)*0.5;}
-function marketPed(x,z){const p=new Ped(MARKET.b&&AREAS.find(a=>a.b===MARKET.b)||nearestArea(x,z),0);p.x=x;p.z=z;p.lfm=1;lifeRole(p);peds.push(p);return p;}
+function marketPed(x,z){const p=new Ped(MARKET.b&&AREAS.find(a=>a.b===MARKET.b)||nearestArea(x,z),0);p.x=x;p.z=z;p.lfm=1;p.lfv=1;lifeRole(p);peds.push(p);return p;}
 function marketCrowd(pp){
   const M=MARKET,d=Math.hypot(pp.x-M.x,pp.z-M.z),open=marketOpen()&&G.rainK<0.6;
   let n=0,nv=0;for(const p of peds)if(p.lfm){if(!open&&p.state!=='flee'&&p.state!=='cower'){p.lfm=0;p.leave=true;if(p.state!=='mwalk')toWalk(p);continue;}n++;if(p.state==='vend')nv++;}
@@ -42,7 +42,7 @@ function danceCrew(pp){
   if(!want){D.on=false;return;}
   if(D.mem.length||!hiddenSpot(pp,D.x,D.z,40,140))return;
   D.on=true;const rows=G.qi>=2?3:G.qi===1?3:2,cols=G.qi>=2?4:3,a=AREAS.find(q=>q.b===D.b)||nearestArea(D.x,D.z);
-  const mk=(x,z,face,lead)=>{const p=new Ped(a,0);p.x=p.hx=x;p.z=p.hz=z;p.face=face;p.h=face;p.state='dance';p.lfx=0;p.lfd=1;lifeRole(p);
+  const mk=(x,z,face,lead)=>{const p=new Ped(a,0);p.x=p.hx=x;p.z=p.hz=z;p.face=face;p.h=face;p.state='dance';p.lfx=0;p.lfd=1;p.lfv=1;lifeRole(p);
     if(!lead&&rnd()<0.75){p.fem=true;p.skirt=rnd()<0.3;p.hs=pick([1,2,0]);}if(rnd()<0.5)makeOld(p);p.state='dance';p.lean=0.04;p.umbC=null;p.phone=false;
     p.shirt=pick([0xd83a5a,0xe8a83a,0x3ab8a8,0xf4f4ee,0xa83ad8].map(C3));p.jk=null;D.mem.push(p);peds.push(p);};
   for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)mk(D.x+1.8+r*1.7,D.z+(c-(cols-1)/2)*1.6,D.face,false);

@@ -224,6 +224,8 @@ function genBeachfront(b){
     roofStuff(x0,z0,x1,z1,top+0.5,false,0);COL(x0,z0,x1,z1+0.7,top,'b');FOOT.push([x0,z0,x1,z1,top]);BLDS.push({x0,z0,x1,z1,h,top:top+0.5,m:M.BLD2,d:'beach',face:0,col});
   }
 }
+// the night market (22_market.js) replaces an old-town block, but draws the same random numbers, so the rest of the city stays as it was
+function genMarketLot(b){const n=[ST.length,GLW.length,COLS.length,FOOT.length,BLDS.length];genSouth(b);ST.length=n[0];GLW.length=n[1];COLS.length=n[2];FOOT.length=n[3];BLDS.length=n[4];}
 function genSouth(b){
   SB(b.ix0,0.15,b.iz0,b.ix1,0.17,b.iz1,PL.plaza,M.CONC);
   for(const L of splitLots(b.ix0,b.iz0,b.ix1,b.iz1,pick([[3,2],[2,2],[3,3]],R0))){
@@ -298,7 +300,7 @@ for(let i=0;i<N;i++){BLK.push([]);for(let j=0;j<N;j++){
   SB(x0,-0.36,z0,x1,0.15,z1,PL.walk,M.CONC);
   const cx=(x0+x1)/2,cz=(z0+z1)/2;
   KEEP.push([cx+4,z1-0.7,1.5]);if(b.d!=='safe')KEEP.push([x1-0.7,cz-4,1.5]);
-  ({down:genDown,land:genLand,mid:genMid,res:genRes,safe:genSafe,beach:genBeachfront,south:genSouth,docks:genDocks,park:genPark,lot:genLot,bao:genBao,police:genPolice,tv:genTV,site:genSite,market:()=>{}})[b.d](b);
+  ({down:genDown,land:genLand,mid:genMid,res:genRes,safe:genSafe,beach:genBeachfront,south:genSouth,docks:genDocks,park:genPark,lot:genLot,bao:genBao,police:genPolice,tv:genTV,site:genSite,market:genMarketLot})[b.d](b);
   AREAS.push({x0:x0+1.5,z0:z0+1.5,x1:x1-1.5,z1:z1-1.5,b});
   lamp(cx+4,z1-0.7,0,1);if(b.d!=='safe')lamp(x1-0.7,cz-4,1,0);
   if(i===0)lamp(x0+0.7,cz+4,-1,0);

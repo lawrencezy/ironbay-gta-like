@@ -107,7 +107,7 @@ function pedPose(p,st){
 function drawPed(p,seat){
   const st=p.state;if(!seat&&st==='sit')seat=SEAT0;
   const civ=!!p.lf&&!p.team&&!p.boss&&!p.mission,lying=st==='down'||st==='getup';
-  if(civ)pedPose(p,st);else POSE.m=0;
+  if(civ)pedPose(p,st);else{POSE.m=0;POSE.phone=0;POSE.umb=null;POSE.cane=0;POSE.nod=0;POSE.lk=0;}
   const cr=st==='cower'?clamp(p.crk||0,0,1):0,drop=cr*0.4,lean=lying?0:(p.lean||0)+cr*0.42,cl=Math.cos(lean),sl=Math.sin(lean);
   const k=p.sc||1,bp=(p.bp||0)+(p.run||0)*0.16*(p.amp||0),cb=Math.cos(bp),sb=Math.sin(bp),h=p.h,cs=Math.cos(h),sn=Math.sin(h);
   const bob=Math.abs(Math.sin(p.ph))*0.045*(p.amp||0);

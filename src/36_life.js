@@ -90,7 +90,7 @@ function nearAreas(pp,r){const o=[];for(const a of AREAS)if(Math.hypot(clamp(pp.
 function makeGroup(a,s,cx,cz,m){
   const R=0.5+0.1*m,a0=rnd()*TAU,g={x:cx,z:cz,mem:[],t:35+rnd()*55,spk:null,spkT:0,laugh:-5,gone:false};
   for(let i=0;i<m;i++){const an=a0+i*TAU/m+(rnd()-0.5)*0.35,p=new Ped(a,s);p.x=cx+Math.sin(an)*R;p.z=cz+Math.cos(an)*R;p.h=an+PI;
-    p.state='chat';p.grp=g;p.lfx=1;lifeRole(p);g.mem.push(p);peds.push(p);}
+    p.state='chat';p.grp=g;p.lfx=1;p.lfv=1;lifeRole(p);g.mem.push(p);peds.push(p);}
   LIFE.groups.push(g);return g;}
 function spawnGroup(pp,near){
   for(let t=0;t<10;t++){const a=pick(near),w=a.x1-a.x0,d=a.z1-a.z0,s=rnd()*2*(w+d),q=areaPos(a,s),side=q[2];
@@ -108,13 +108,13 @@ function groupsStep(dt){
 // ---- bus stops and benches ----
 const seatFree=s=>!s.by||s.by.state!=='sit'||s.by.seatO!==s||peds.indexOf(s.by)<0;
 function sitOn(p,seat,t){p.x=seat.x;p.z=seat.z;p.h=seat.h;p.state='sit';p.seatO=seat;seat.by=p;p.t=t;}
-function spawnWaiter(st){const a=st.area;if(!a)return null;const p=new Ped(a,0);p.lfx=1;p.stop=st;
+function spawnWaiter(st){const a=st.area;if(!a)return null;const p=new Ped(a,0);p.lfx=1;p.lfv=1;p.stop=st;
   const seat=st.seats.find(seatFree);
   if(seat&&rnd()<0.5)sitOn(p,seat,40+rnd()*80);
   else{const o=(rnd()-0.5)*2.8;p.x=st.wx+st.tx*o;p.z=st.wz+st.tz*o;p.state='bus';p.face=st.h+(rnd()-0.5)*0.7;p.h=p.face;p.t=35+rnd()*90;}
   lifeRole(p);peds.push(p);return p;}
 function benchSeat(bn){if(!bn.seats){const cs=Math.cos(bn.h),sn=Math.sin(bn.h);bn.seats=[-0.45,0.45].map(o=>({x:bn.x+cs*o+sn*0.06,z:bn.z-sn*o+cs*0.06,h:bn.h,by:null}));}return bn.seats.find(seatFree);}
-function spawnSitter(bn,seat){const p=new Ped(nearestArea(bn.x,bn.z),0);p.lfx=1;sitOn(p,seat,50+rnd()*100);p.state='walk';lifeRole(p);
+function spawnSitter(bn,seat){const p=new Ped(nearestArea(bn.x,bn.z),0);p.lfx=1;p.lfv=1;sitOn(p,seat,50+rnd()*100);p.state='walk';lifeRole(p);
   if(!p.old&&rnd()<0.45)makeOld(p);p.state='sit';p.eat=false;peds.push(p);return p;}
 // ---- keeping it lively: roles for new people, extra people where they belong, the street's reactions ----
 function lifeScan(){
@@ -130,6 +130,10 @@ function lifeScan(){
       const along=(dx*c.vx+dz*c.vz)/sp;if(along<0)continue;const lat=Math.abs(dx*c.vz-dz*c.vx)/sp;if(lat<3.2){toWalk(p);scare(p,c.x,c.z,c.vx,c.vz);p.reA=1;break;}}
   }
   if(Math.hypot(pp.x-(LIFE.px??pp.x),pp.z-(LIFE.pz??pp.z))>150)for(const bn of BENCHES)bn.roll=undefined;LIFE.px=pp.x;LIFE.pz=pp.z;
+  // visitors who are back to plain walking leave once nobody sees them, so the crowd does not grow while the player stays put
+  const most=Q.peds+Math.round(lifeCap()*0.5);
+  for(let i=peds.length-1;i>=0&&peds.length>most;i--){const p=peds[i];if(!p.lfv||p.state!=='walk'||!isCiv(p))continue;
+    const d=Math.hypot(p.x-pp.x,p.z-pp.z);if(d>35&&(d>80||!inView(p.x,p.z)))peds.splice(i,1);}
 }
 // inside the night market, people leave along the lane instead of through the walls
 function inLane(x,z){const M=MARKET;return x>M.lx0-2.9&&x<M.lx1+2.9&&z>M.zin0+0.5&&z<M.zin1-0.5;}
