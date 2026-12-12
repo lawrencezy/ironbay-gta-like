@@ -16,7 +16,8 @@ def fight(idx, label, armor):
     g.js("()=>{const I=__ib;if(I.player.car)I.exitCar(true);if(!I.G.arms.pistol)I.giveGun('pistol',48);if(I.G.arms.smg)I.G.wi='smg';}")
     t = 0; side = 1
     while t < 90:
-        g.js("(s)=>{const I=__ib;I.keys.KeyA=s<0;I.keys.KeyD=s>0;I.keys.KeyQ=true;I.playerShoot();}", side)
+        # like a player: turn the camera towards the nearest gang member still up, strafe, keep firing
+        g.js("(s)=>{const I=__ib,M=I.getMS(),p=I.player;let b=null,bd=1e9;if(M&&M.ents.gang)for(const q of M.ents.gang)if(!q.ko&&!q.fled){const d=Math.hypot(q.x-p.x,q.z-p.z);if(d<bd){bd=d;b=q;}}if(b)I.cam.yaw=Math.atan2(b.x-p.x,b.z-p.z);I.cam.dragT=1;I.keys.KeyA=s<0;I.keys.KeyD=s>0;I.keys.KeyQ=true;I.playerShoot();}", side)
         g.adv(0.35); t += 0.35
         if int(t / 2) % 2 == 0: side = 1
         else: side = -1
