@@ -26,7 +26,7 @@ class Car{
     this.x=x;this.z=z;this.y=ground(x,z);this.h=h;this.vx=0;this.vz=0;this.vy=0;this.av=0;this.yr=0;
     this.mode=mode;this.driver=mode!=='parked';
     this.col=model==='taxi'?C3(0xf2c230):model==='police'?C3(0xf1f3f6):model==='bus'?C3(0x2b8a5a):model==='armored'?C3(0x3d4650):model==='sports'?pick(SPORTCOL):pick(CARCOL);
-    this.hp=model==='armored'?260:100;this.dead=false;this.deadT=0;
+    this.hp=model==='armored'?260:100;this.hpMax=this.hp;this.dead=false;this.deadT=0;
     this.steer=0;this.steerIn=0;this.gas=0;this.brake=0;this.hb=false;this.nitroOn=false;this.thrIn=0;
     this.v=0;this.s=0;this.piece=null;this.nextDi=0;this.blocked=0;this.cruise=10.5+rnd()*4.5;
     this.brk=false;this.stuckT=0;this.revT=0;this.exitT=0;this.flash=rnd()*10;this.slip=0;this.vfs=0;

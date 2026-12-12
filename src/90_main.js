@@ -1,6 +1,6 @@
 // ================= main: rules, simulation step, rendering, boot =================
 const HOUR_SEC=25,SAVE_KEY='ironbay.save.v2';
-function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({v:2,money:G.money,stats:G.stats,qi:G.qi,sound:G.sound,music:G.music,drive:G.drive,camSens:G.camSens,showFps:G.showFps,tips:G.tips,story:G.story,camMode:G.camMode,radio:RADIO.st}));}catch(e){}}
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({v:2,money:G.money,stats:G.stats,qi:G.qi,sound:G.sound,music:G.music,drive:G.drive,camSens:G.camSens,showFps:G.showFps,tips:G.tips,story:G.story,camMode:G.camMode,radio:RADIO.st,up:G.up,photos:G.photos,paint:G.paint}));}catch(e){}}
 function load(){try{let s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');
   if(!s){const o=JSON.parse(localStorage.getItem('ironbay.save.v1')||'null');if(o)s={money:o.money,stats:o.stats,qi:o.qi,sound:o.sound};}
   if(!s)return false;
@@ -8,14 +8,17 @@ function load(){try{let s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');
   if(s.qi>=0&&s.qi<=2)G.qi=s.qi;if(s.sound!=null)G.sound=!!s.sound;if(typeof s.music==='number')G.music=clamp(s.music,0,1);
   if(s.drive==='pedal'||s.drive==='stick')G.drive=s.drive;if(typeof s.camSens==='number')G.camSens=clamp(s.camSens,0.3,2);G.showFps=!!s.showFps;
   if(s.tips&&typeof s.tips==='object')G.tips=s.tips;if(s.story>=0&&s.story<=STORY.length)G.story=s.story|0;if(s.camMode>=0&&s.camMode<4)G.camMode=s.camMode|0;
-  if(s.radio>=0&&s.radio<=STATIONS.length)RADIO.st=s.radio|0;return true;}catch(e){return false;}}
+  if(s.radio>=0&&s.radio<=STATIONS.length)RADIO.st=s.radio|0;
+  if(s.up&&typeof s.up==='object')for(const k in G.up)G.up[k]=clamp((s.up[k]|0),0,3);
+  if(s.photos&&typeof s.photos==='object')for(const k in s.photos)if(+k>=0&&+k<PHOTOS.length)G.photos[k]=1;
+  if(s.paint>=0&&s.paint<PAINTS.length)G.paint=s.paint|0;return true;}catch(e){return false;}}
 
 // ---------- impacts, damage, heat ----------
 function onImpact(c,sp,x,z,other){
   if(sp<2.5)return;
   if(sp>4)fxp('spark',x,c.y+0.6,z,c.vx,c.vz);
   if(c.hitCd<=0){c.hitCd=0.25;if(c===player.car||other===player.car||distTo(x,z)<40)sfx(sp>9?'crash':'thud',Math.min(1,sp/18));}
-  const dmg=Math.max(0,sp-3.5)*(c.mode==='police'?1.1:1.5);
+  const dmg=Math.max(0,sp-3.5)*(c.mode==='police'?1.1:1.5)*(c.mine?1-0.12*G.up.arm:1);
   if(dmg>0&&!c.dead){c.hp-=dmg;if(c.hp<=0&&!c.boomT)c.boomT=0.05;}
   if(other===player.car)c.byPlayer=G.simT;
   if(c===player.car){
@@ -200,7 +203,7 @@ function scoring(dt){
   if(sp>16)for(const o of cars){if(o===c||o.dead||o.mode==='parked')continue;const dx=o.x-c.x,dz=o.z-c.z,d2=dx*dx+dz*dz;if(d2>40)continue;
     const d=Math.sqrt(d2)-(c.m.w+o.m.w)*0.5;if(d<1.3&&d>0.15&&(o.nm||0)<G.simT){o.nm=G.simT+4;if(Math.hypot(c.vx-o.vx,c.vz-o.vz)>14){G.money+=20;toast('擦肩而过 +$20','y');sfx('coin');}}}
   G.stats.top=Math.max(G.stats.top,Math.round(sp*3.6));
-  if(c.nitroOn){G.nitro=Math.max(0,G.nitro-dt*0.26);if(G.nitro<=0)c.nitroOn=false;}else G.nitro=Math.min(1,G.nitro+dt*0.06);
+  const nu=c.mine?G.up.nit:0;if(c.nitroOn){G.nitro=Math.max(0,G.nitro-dt*0.26/(1+0.35*nu));if(G.nitro<=0)c.nitroOn=false;}else G.nitro=Math.min(1,G.nitro+dt*0.06*(1+0.5*nu));
   for(const r of RAMPS)if(Math.hypot(r.x-c.x,r.z-c.z)<30){tip('jump');break;}
 }
 
@@ -216,7 +219,7 @@ function respawnAtSafe(){
   Object.assign(player,{state:'foot',hp:100,bp:0,yo:0,vy:0,car:null,vx:0,vz:0,x:SAFE.sx,z:SAFE.sz,h:PI,air:false});player.y=ground(player.x,player.z);
   if(!cars.some(c=>c.mine&&!c.dead&&Math.hypot(c.x-SAFE.carX,c.z-SAFE.carZ)<40)){
     for(let i=cars.length-1;i>=0;i--)if(cars[i].mine||Math.hypot(cars[i].x-SAFE.carX,cars[i].z-SAFE.carZ)<3)cars.splice(i,1);
-    const c=new Car('sports',SAFE.carX,SAFE.carZ,SAFE.carH,'parked');c.col=C3(0xe2391c);c.mine=true;cars.push(c);}
+    const c=new Car('sports',SAFE.carX,SAFE.carZ,SAFE.carH,'parked');c.mine=true;c.paintI=G.paint??0;c.col=C3(PAINTS[c.paintI]);applyUpgrades(c);c.hp=c.hpMax;cars.push(c);}
   cam.yaw=PI-0.35;cam.ptch=0.05;cam.occ=1;cam.dragT=0;
 }
 let fading=false;
@@ -241,7 +244,8 @@ function step(dt){
   carHitsPeople();
   for(const p of peds)pedUpdate(p,dt);
   partsStep(dt);propsStep(dt);
-  if(playing){policeTick(dt);heliStep(dt);roadblockStep(dt);missionTick(dt);scoring(dt);weatherStep(dt);}
+  if(playing){policeTick(dt);heliStep(dt);roadblockStep(dt);missionTick(dt);scoring(dt);weatherStep(dt);photosStep();wpStep();}
+  punchStep(dt);
   dlgStep(dt);
   if(player.hurtT>0)player.hurtT-=dt;
   if(G.state==='busted'||G.state==='downed'){G.overT-=dt;if(G.overT<=0){G.overT=1e9;fadeTo(()=>{respawnAtSafe();G.state='play';$('banner').className='';});}}
@@ -259,10 +263,12 @@ function drawWorldExtras(){
     if(!MS&&G.story>=1)for(const s of SITES)if(t>=s.cd)marker(s.x,s.z,s.c3);
     if(player.car)for(const r of REPAIRS)marker(r.x,r.z,[0.45,0.95,0.6],false);
     BG.push(SAFE.x,0.24,SAFE.z,0,3.6,0.02,3.6,0,0.55,0.55,0.55,M.RING);
+    if(!MS&&G.wp)beam(G.wp.x,G.wp.z,[0.77,0.55,1]);
     if(MS){
       if(MS.cps&&MS.ci<MS.cps.length){for(let i=MS.ci;i<Math.min(MS.ci+2,MS.cps.length);i++){const cp=MS.cps[i],k=i===MS.ci?1:0.35;beam(cp.x,cp.z,mulC(MS.c3,k),12);
         for(const [a,b] of [[-7,-7],[7,7],[-7,7],[7,-7]])BO.push(cp.x+a,2.2,cp.z+b,0,0.5,4.4,0.5,0,MS.c3[0]*k,MS.c3[1]*k,MS.c3[2]*k,M.EMIS);}}
       else if(MS.target)beam(MS.target.x,MS.target.z,MS.c3);
+      else if(G.wp)beam(G.wp.x,G.wp.z,[0.77,0.55,1]);
       for(const k in MS.ents){for(const o of [].concat(MS.ents[k]||[])){if(!(o instanceof Car)||o===player.car||o.dead)continue;const c=o.name?[0.35,0.82,1]:[1,0.36,0.32];
         BO.push(o.x,o.y+o.m.h+1.4+Math.sin(t*4)*0.15,o.z,t*2,0.55,0.55,0.55,0.785,c[0],c[1],c[2],M.EMIS);}}
     }
@@ -281,7 +287,7 @@ function drawWorldExtras(){
       BO.push(FW.x+ca*r,FW.y+sa*r-1.5,FW.z,0,2.1,1.8,2.3,0,gc[0],gc[1],gc[2],M.PLAIN);}}}
   if(LANDMARK&&Math.sin(t*3)>0.2){BO.push(LANDMARK.x,LANDMARK.y,LANDMARK.z,0,0.8,0.8,0.8,0,1,0.15,0.1,M.EMIS);BG.push(LANDMARK.x,LANDMARK.y,LANDMARK.z,0,7,7,7,0,0.9,0.12,0.08,M.GLOW);}
   if(nt>0.15){const a=t*0.9,L=LIGHTHOUSE,k=nt;BG.push(L.x+Math.sin(a)*36,L.y,L.z+Math.cos(a)*36,a,2.4,2.4,72,0,k*0.6,k*0.55,k*0.4,M.CONE);BG.push(L.x,L.y,L.z,0,6,6,6,0,k*0.7,k*0.6,k*0.4,M.GLOW);}
-  propsDraw();partsDraw();skidsDraw();heliDraw();
+  photosDraw();propsDraw();partsDraw();skidsDraw();heliDraw();
 }
 const VP=new Float32Array(16),PR=new Float32Array(16),VW=new Float32Array(16),IVP=new Float32Array(16),FR=new Float32Array(24);
 function render(dt){
@@ -379,7 +385,7 @@ function start(data){
   player.x=SAFE.sx;player.z=SAFE.sz;
   for(let i=0;i<8;i++)spawner();
   for(let i=0;i<30;i++)step(1/30);
-  window.__ib={G,cars,peds,player,cam,keys,btn,inp,joy,tick,render,step,startGame,act,enterCar,exitCar,nearestCar,startJob:k=>startJob(SITES.find(s=>s.k===k)),startStory,addHeat,getMS:()=>MS,setPaused,openMap,closeMap,heatLevel,SITES,SAFE,explode,STORY,HELI,RT,SH,Q:()=>Q,setQ:i=>{G.qi=i;Q=QUAL[i];},DLG,RADIO,radioNext,RAMPS,BAO,TVST,Car,MODELS,ENV,updateCamera,respawnAtSafe,dlgSkip,contextAction,storyDef,setCallWait:v=>{callWait=v;},AU,spawnCarNear:(m,x,z,h)=>{const c=new Car(m,x,z,h||0,'parked');cars.push(c);return c;}};
+  window.__ib={G,cars,peds,player,cam,keys,btn,inp,joy,tick,render,step,startGame,act,enterCar,exitCar,nearestCar,startJob:k=>startJob(SITES.find(s=>s.k===k)),startStory,addHeat,getMS:()=>MS,setPaused,openMap,closeMap,heatLevel,SITES,SAFE,explode,STORY,HELI,RT,SH,Q:()=>Q,setQ:i=>{G.qi=i;Q=QUAL[i];},DLG,RADIO,radioNext,RAMPS,BAO,TVST,Car,MODELS,ENV,updateCamera,respawnAtSafe,dlgSkip,openShop,closeShop,PHOTOS,REPAIRS,punch,setWaypointAt,applyUpgrades,BMV,UPGRADES,contextAction,storyDef,setCallWait:v=>{callWait=v;},AU,spawnCarNear:(m,x,z,h)=>{const c=new Car(m,x,z,h||0,'parked');cars.push(c);return c;}};
   if(!window.__NOLOOP)requestAnimationFrame(frame);else render();
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});

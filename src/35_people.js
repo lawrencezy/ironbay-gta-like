@@ -75,6 +75,7 @@ function drawPed(p,seat){
   // arms + hands
   for(const s of [-1,1]){let a=-sw*s*0.85*(1+run*0.5);if(seat)a=-1.0;
     const phone=p.phone&&(p.state==='idle'||p.state==='wait')&&s===1;if(phone)a=-2.3;
+    if(s===-1&&p.punchT>0)a=-1.65*Math.sin(clamp(1-p.punchT/0.34,0,1)*PI);
     part(0.33*s,1.44-0.27*Math.cos(a),-0.27*Math.sin(a),0.14,0.54,0.16,tc,a);
     part(0.33*s,1.44-0.6*Math.cos(a),-0.6*Math.sin(a),0.12,0.13,0.13,p.skin,a);
     if(phone)part(0.3,1.44-0.66*Math.cos(a),-0.66*Math.sin(a),0.05,0.16,0.09,C3(0x111111),a);}

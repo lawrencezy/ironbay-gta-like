@@ -39,7 +39,8 @@ function drawMinimap(){
   c.fillStyle='#173b4a';c.fillRect(0,0,px,px);
   c.save();c.translate(R2,R2);c.rotate(rot);c.scale(zoom,zoom);c.translate(-pp.x,-pp.z);c.drawImage(mapImg,-MAPO,-MAPO,MAPW/MAPS,MAPW/MAPS);
   if(heatLevel()>0&&G.lastSeen&&G.seenT>0.5){c.beginPath();c.arc(G.lastSeen.x,G.lastSeen.z,G.searchR,0,TAU);c.fillStyle=(G.simT*2|0)%2?'rgba(255,59,48,.22)':'rgba(61,139,255,.22)';c.fill();c.lineWidth=2*dpr/zoom;c.strokeStyle='rgba(255,90,80,.8)';c.stroke();}
-  if(MS&&MS.target){const tg=MS.target,pts=gpsRoute(pp.x,pp.z,tg.x,tg.z);c.strokeStyle=css(MS.c3);c.lineWidth=4*dpr/zoom;c.lineJoin='round';c.globalAlpha=0.85;c.beginPath();pts.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.stroke();c.globalAlpha=1;}
+  const goal=MS&&MS.target?MS.target:(!MS||!MS.target)&&G.wp?G.wp:null,goalCol=MS&&MS.target?css(MS.c3):'#c58cff';
+  if(goal){const tg=goal,pts=gpsRoute(pp.x,pp.z,tg.x,tg.z);c.strokeStyle=goalCol;c.lineWidth=4*dpr/zoom;c.lineJoin='round';c.globalAlpha=0.85;c.beginPath();pts.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.stroke();c.globalAlpha=1;}
   c.restore();
   const ir=7*dpr;
   const icon=(x,z,ch,fill,edge)=>{let [sx,sy]=to(x,z);const dx=sx-R2,dy=sy-R2,d=Math.hypot(dx,dy),lim=R2-ir-2;if(d>lim){if(!edge)return;sx=R2+dx/d*lim;sy=R2+dy/d*lim;}iconChar(c,sx,sy,ir,ch,fill);};
@@ -51,18 +52,19 @@ function drawMinimap(){
     else if(o.mine&&!o.dead&&o!==player.car){const [sx,sy]=to(o.x,o.z);if(Math.hypot(sx-R2,sy-R2)<R2-3){c.fillStyle='#ff6a3d';c.fillRect(sx-3*dpr,sy-3*dpr,6*dpr,6*dpr);}}
     else if(o.mission&&o!==player.car&&!o.dead)dot(o.x,o.z,o.name?'#5ad1ff':'#ff5d52',4.2);}
   if(HELI.on){const [sx,sy]=to(HELI.x,HELI.z);if(Math.hypot(sx-R2,sy-R2)<R2-3){c.fillStyle='#ff3b30';c.fillRect(sx-4*dpr,sy-1*dpr,8*dpr,2*dpr);c.fillRect(sx-1*dpr,sy-4*dpr,2*dpr,8*dpr);}}
-  if(MS&&MS.target){const [sx0,sy0]=to(MS.target.x,MS.target.z),dx=sx0-R2,dy=sy0-R2,d=Math.hypot(dx,dy),lim=R2-ir-2,k=d>lim?lim/d:1;
-    c.beginPath();c.arc(R2+dx*k,R2+dy*k,ir*(0.8+0.15*Math.sin(G.simT*6)),0,TAU);c.fillStyle=css(MS.c3);c.fill();c.lineWidth=2*dpr;c.strokeStyle='#111';c.stroke();}
+  if(goal){const [sx0,sy0]=to(goal.x,goal.z),dx=sx0-R2,dy=sy0-R2,d=Math.hypot(dx,dy),lim=R2-ir-2,k=d>lim?lim/d:1;
+    c.beginPath();c.arc(R2+dx*k,R2+dy*k,ir*(0.8+0.15*Math.sin(G.simT*6)),0,TAU);c.fillStyle=goalCol;c.fill();c.lineWidth=2*dpr;c.strokeStyle='#111';c.stroke();}
   const hh=player.car?player.car.h:player.h,a=Math.atan2(Math.cos(hh),Math.sin(hh))+rot;
   c.save();c.translate(R2,R2);c.rotate(a+HPI);c.beginPath();c.moveTo(0,-8*dpr);c.lineTo(6*dpr,7*dpr);c.lineTo(0,4*dpr);c.lineTo(-6*dpr,7*dpr);c.closePath();c.fillStyle='#fff';c.fill();c.lineWidth=1.5*dpr;c.strokeStyle='#111';c.stroke();c.restore();
   const [nx,ny]=to(pp.x,pp.z-1000),nd=Math.hypot(nx-R2,ny-R2)||1;
   c.fillStyle='#fff';c.font=`800 ${11*dpr}px sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText('N',R2+(nx-R2)/nd*(R2-9*dpr),R2+(ny-R2)/nd*(R2-9*dpr));
   c.restore();
 }
-const LABELS=[['市中心',308,250],['中城',150,150],['港口区',650,390],['运河',330,476],['海滨',460,700],['南岸',330,560],['北山',330,30],['西岭',44,330],['东坡',596,250],['灯塔',-14,-52]];
+const LABELS=[['市中心',330,232],['中城',150,150],['港口区',650,390],['运河',330,476],['海滨',460,700],['南岸',330,560],['北山',330,30],['西岭',44,330],['东坡',596,250],['灯塔',-14,-52]];
 function drawBigMap(){
   const cvs=$('bm'),r=cvs.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);cvs.width=Math.max(2,r.width*dpr|0);cvs.height=Math.max(2,r.height*dpr|0);
   const c=cvs.getContext('2d'),x0=-72,z0=-78,ww=820,wh=820,s=Math.min(cvs.width/ww,cvs.height/wh),ox=(cvs.width-ww*s)/2,oz=(cvs.height-wh*s)/2,to=(x,z)=>[ox+(x-x0)*s,oz+(z-z0)*s];
+  Object.assign(BMV,{s:s/dpr,ox:ox/dpr,oz:oz/dpr,x0,z0});
   c.fillStyle='#173b4a';c.fillRect(0,0,cvs.width,cvs.height);
   c.save();c.translate(ox,oz);c.scale(s,s);c.translate(-x0,-z0);c.drawImage(mapImg,-MAPO,-MAPO,MAPW/MAPS,MAPW/MAPS);
   const pp=player.car||player;
@@ -77,6 +79,8 @@ function drawBigMap(){
   lab(DROP.x,DROP.z,'仓','#cfd6dd','码头仓库');lab(TVST.x,TVST.z,'台','#e8e8ec','电视台');lab(PSTATION.x,PSTATION.z,'警','#9db8ff','警察局');
   for(const rp of RAMPS){const [sx,sy]=to(rp.x,rp.z);c.fillStyle='#e0b25a';c.beginPath();c.moveTo(sx,sy-6*dpr);c.lineTo(sx+6*dpr,sy+5*dpr);c.lineTo(sx-6*dpr,sy+5*dpr);c.fill();}
   if(MS&&MS.target){const [sx,sy]=to(MS.target.x,MS.target.z);c.beginPath();c.arc(sx,sy,ir*0.9,0,TAU);c.fillStyle=css(MS.c3);c.fill();c.lineWidth=2*dpr;c.strokeStyle='#111';c.stroke();}
+  if(G.wp&&!(MS&&MS.target)){const pts=gpsRoute(pp.x,pp.z,G.wp.x,G.wp.z);c.save();c.strokeStyle='#c58cff';c.lineWidth=3*dpr;c.lineJoin='round';c.beginPath();pts.forEach((q,i)=>{const [a,b]=to(q[0],q[1]);i?c.lineTo(a,b):c.moveTo(a,b);});c.stroke();c.restore();}
+  if(G.wp){const [sx,sy]=to(G.wp.x,G.wp.z);c.fillStyle='#c58cff';c.strokeStyle='#111';c.lineWidth=2*dpr;c.beginPath();c.moveTo(sx,sy);c.lineTo(sx-8*dpr,sy-16*dpr);c.arc(sx,sy-18*dpr,8*dpr,PI*0.85,PI*2.15);c.closePath();c.fill();c.stroke();}
   for(const o of cars)if(o.mode==='police'&&o.chase&&!o.dead){const [sx,sy]=to(o.x,o.z);c.beginPath();c.arc(sx,sy,4*dpr,0,TAU);c.fillStyle='#ff3b30';c.fill();}
   const [px,py]=to(pp.x,pp.z),hh=player.car?player.car.h:player.h;c.save();c.translate(px,py);c.rotate(Math.atan2(Math.cos(hh),Math.sin(hh))+HPI);
   c.beginPath();c.moveTo(0,-11*dpr);c.lineTo(8*dpr,9*dpr);c.lineTo(0,5*dpr);c.lineTo(-8*dpr,9*dpr);c.closePath();c.fillStyle='#fff';c.fill();c.lineWidth=2*dpr;c.strokeStyle='#111';c.stroke();c.restore();
@@ -97,10 +101,11 @@ function updateHUD(dt){
   const chasing=lvl>0&&G.seenT<0.5;if($('heat')._c!==chasing){$('heat')._c=chasing;$('heat').className=chasing?'chase':'';}
   setW($('hp').firstElementChild,player.hp/100);
   const car=player.car,app=$('app'),ic=!!car;if(app._ic!==ic){app._ic=ic;app.classList.toggle('incar',ic);setText($('joyHint'),ic&&G.drive==='pedal'?'左右拖动\n转向':'按住拖动\n移动');}
-  show($('chp'),!!car);if(car)setW($('chp').firstElementChild,car.hp/(car.model==='armored'?260:100));
+  show($('chp'),!!car);if(car)setW($('chp').firstElementChild,car.hp/car.hpMax);
   show($('speedo'),!!car);if(car){setText($('spd'),String(Math.round(car.spd*3.6)));setW($('nit').firstElementChild,G.nitro);}
   if(MS){show($('obj'),true);const pp=player.car||player,d=MS.target?Math.hypot(MS.target.x-pp.x,MS.target.z-pp.z):0;
     setText($('objT'),(MS.story?'「'+MS.title+'」':MS.title)+(MS.timed?'  '+Math.ceil(MS.t)+'s':''));setText($('objS'),MS.text+(MS.target&&d>12?' · '+Math.round(d)+'m':''));$('objT').classList.toggle('low',MS.timed&&MS.t<10);}
+  else if(G.wp){show($('obj'),true);const pp=player.car||player;setText($('objT'),'标记点');setText($('objS'),Math.round(Math.hypot(G.wp.x-pp.x,G.wp.z-pp.z))+'m · 再点一下地图上的标记可以取消');$('objT').classList.remove('low');}
   else show($('obj'),false);
   const tail=MS&&MS.story&&MS.tailD!=null&&MS.step&&MS.step.t==='tail';show($('mbar'),!!tail);
   if(tail){const s=MS.step,f=clamp((MS.tailD-s.near)/(s.far-s.near),0,1);$('mbarK').style.left=(f*100).toFixed(1)+'%';}
@@ -109,7 +114,7 @@ function updateHUD(dt){
   const ca=contextAction(),nc=!car&&player.state==='foot'?nearestCar():null;
   if(useTouch){const pedal=G.drive==='pedal';
     show($('tGas'),!!car&&pedal);show($('tBrk'),!!car&&pedal);show($('tHb'),!!car);show($('tNit'),!!car);show($('tRad'),!!car);show($('tHorn'),!!car);
-    show($('tJump'),!car);show($('tSpr'),!car);show($('tEnter'),!!car||!!nc);setText($('tEnter'),car?'下车':'上车');
+    show($('tJump'),!car);show($('tSpr'),!car);show($('tPunch'),!car);show($('tEnter'),!!car||!!nc);setText($('tEnter'),car?'下车':'上车');
     show($('tAct'),!!ca);if(ca)setText($('tAct'),ca.label);show($('prompt'),false);
   }else{let t='';if(ca)t='E|'+ca.label;else if(nc)t='F|上车';
     show($('prompt'),!!t);if(t){const [k,l]=t.split('|');setText($('pk'),k);setText($('pl'),l);}}
@@ -120,7 +125,7 @@ function updateHUD(dt){
 function enableTouch(){if(useTouch&&$('app').classList.contains('touch'))return;useTouch=true;$('app').classList.add('touch');if(G.state!=='title')$('touch').hidden=false;}
 function setPaused(on){
   if(on&&G.state==='play'){G.state='pause';$('pause').hidden=false;
-    const d=storyDef();$('stats').textContent=`剧情：${d?CH_NAMES[d.ch]+' · 「'+d.title+'」':'已通关'} · 完成任务 ${G.stats.missions} · 抢车 ${G.stats.stolen} 次 · 甩掉警察 ${G.stats.escaped} 次 · 飞跃 ${G.stats.jumps} 次 · 最高时速 ${G.stats.top} km/h`;
+    const d=storyDef();$('stats').textContent=`剧情：${d?CH_NAMES[d.ch]+' · 「'+d.title+'」':'已通关'} · 完成任务 ${G.stats.missions} · 抢车 ${G.stats.stolen} 次 · 甩掉警察 ${G.stats.escaped} 次 · 飞跃 ${G.stats.jumps} 次 · 最高时速 ${G.stats.top} km/h · 老照片 ${Object.keys(G.photos).length}/${PHOTOS.length}`;
     syncSeg();if(AU.ctx)AU.ctx.suspend().catch(()=>{});}
   else if(!on&&G.state==='pause'){G.state='play';$('pause').hidden=true;if(AU.ctx)AU.ctx.resume().catch(()=>{});}
 }
@@ -139,6 +144,7 @@ function act(k){
   else if(k==='use'){const a=contextAction();if(a)a.fn();else if(DLG.cur)dlgSkip();}
   else if(k==='horn'&&player.car){sfx('horn');const c=player.car;for(const p of peds)if(Math.hypot(p.x-c.x,p.z-c.z)<12)scare(p,c.x,c.z,Math.sin(c.h),Math.cos(c.h));}
   else if(k==='jump'&&!player.car)playerJump();
+  else if(k==='punch'&&!player.car)punch();
   else if(k==='cam')cycleCam();
   else if(k==='radio'&&player.car)radioNext();
 }
@@ -157,11 +163,13 @@ function setupUI(){
   $('giveup').onclick=()=>{$('fail').hidden=true;G.state='play';callWait=40;};
   $('dlg').addEventListener('pointerdown',e=>{e.stopPropagation();dlgSkip();});
   mm.addEventListener('pointerdown',e=>{e.stopPropagation();openMap();});$('bmX').onclick=closeMap;
+  $('bm').addEventListener('pointerdown',e=>{const r=$('bm').getBoundingClientRect();setWaypointAt(e.clientX-r.left,e.clientY-r.top);});
+  $('shopX').onclick=closeShop;$('shopFix').onclick=fixCar;$('shopPaint').onclick=paintCar;
   const hold=(id,k)=>{const el=$(id);el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();btn[k]=true;el.classList.add('on');try{el.setPointerCapture(e.pointerId);}catch(_){}});
     const rel=()=>{btn[k]=false;el.classList.remove('on');};for(const ev of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(ev,rel);};
   const tap=(id,fn)=>{const el=$(id);el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();fn();el.classList.add('on');setTimeout(()=>el.classList.remove('on'),140);});};
   hold('tGas','gas');hold('tBrk','brk');hold('tHb','hb');hold('tNit','nit');hold('tSpr','spr');
-  tap('tEnter',()=>act('enter'));tap('tJump',()=>act('jump'));tap('tHorn',()=>act('horn'));tap('tAct',()=>act('use'));tap('tCam',()=>act('cam'));tap('tRad',()=>act('radio'));
+  tap('tEnter',()=>act('enter'));tap('tJump',()=>act('jump'));tap('tPunch',()=>act('punch'));tap('tHorn',()=>act('horn'));tap('tAct',()=>act('use'));tap('tCam',()=>act('cam'));tap('tRad',()=>act('radio'));
   const app=$('app'),knob=$('knob'),jb=$('joy');
   app.addEventListener('pointerdown',e=>{
     if(G.state!=='play'||e.target.closest('button,canvas#mm,.modal,#dlg'))return;
@@ -181,10 +189,11 @@ function setupUI(){
     if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(e.code)&&G.state!=='title')e.preventDefault();
     if(e.repeat){keys[e.code]=true;return;}keys[e.code]=true;
     if(G.state==='title'){if(e.code==='Enter')startGame();return;}
+    if(G.state==='shop'){if(e.code==='Escape'||e.code==='KeyE')closeShop();return;}
     if(e.code==='Escape'||e.code==='KeyP'){if(G.state==='map')closeMap();else if(!$('help').hidden)$('help').hidden=true;else setPaused(G.state==='play');return;}
     if(e.code==='KeyM'){if(G.state==='map')closeMap();else openMap();return;}
     if(e.code==='KeyF')act('enter');else if(e.code==='KeyE'||e.code==='Enter')act('use');else if(e.code==='KeyH')act('horn');
-    else if(e.code==='Space'&&!player.car)act('jump');else if(e.code==='KeyC')act('cam');else if(e.code==='KeyR')act('radio');
+    else if(e.code==='Space'&&!player.car)act('jump');else if(e.code==='KeyQ')act('punch');else if(e.code==='KeyC')act('cam');else if(e.code==='KeyR')act('radio');
   });
   addEventListener('keyup',e=>{keys[e.code]=false;});
   addEventListener('blur',()=>{for(const k in keys)keys[k]=false;for(const k in btn)btn[k]=false;});

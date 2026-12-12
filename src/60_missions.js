@@ -279,9 +279,9 @@ function contextAction(){
   if(G.state!=='play'||player.state!=='foot')return null;const pp=player.car||player;
   if(!MS){const d=storyDef();if(d&&d.at&&Math.hypot(pp.x-d.at.x,pp.z-d.at.z)<5.5)return {label:'开始剧情：'+d.title,fn:()=>startStory(false),story:true};}
   if(!MS&&G.story>=1)for(const s of SITES)if(G.simT>=s.cd&&Math.hypot(pp.x-s.x,pp.z-s.z)<5)return {label:'接零活：'+s.name,fn:()=>startJob(s)};
-  if(player.car)for(const r of REPAIRS)if(Math.hypot(pp.x-r.x,pp.z-r.z)<7)return {label:'修车 $'+REPAIR_COST,fn:repairCar};
+  if(player.car)for(const r of REPAIRS)if(Math.hypot(pp.x-r.x,pp.z-r.z)<7)return player.car.mine&&heatLevel()===0?{label:'改装车间',fn:()=>openShop(r)}:{label:'修车 $'+REPAIR_COST,fn:repairCar};
   if(Math.hypot(pp.x-SAFE.x,pp.z-SAFE.z)<5)return {label:'存档并休息',fn:()=>{save();player.hp=100;toast('已存档，体力已恢复','y');sfx('coin');}};
   return null;
 }
-function repairCar(){const c=player.car;if(!c)return;if(c.hp>=99){toast('车况良好，不用修');return;}if(G.money<REPAIR_COST){toast('钱不够修车');return;}
-  G.money-=REPAIR_COST;c.hp=100;c.burnT=0;G.nitro=1;toast('修好了，氮气也加满了','y');sfx('coin');}
+function repairCar(){const c=player.car;if(!c)return;if(c.hp>=c.hpMax-1){toast('车况良好，不用修');return;}if(G.money<REPAIR_COST){toast('钱不够修车');return;}
+  G.money-=REPAIR_COST;c.hp=c.hpMax;c.burnT=0;G.nitro=1;toast('修好了，氮气也加满了','y');sfx('coin');}

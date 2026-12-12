@@ -135,6 +135,7 @@ button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 .incar #tEnter{background:rgba(12,14,18,.5);color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.38)}
 #tJump{right:calc(18px + var(--sr));bottom:calc(20px + var(--sb));width:86px;height:86px;font-size:17px}
 #tSpr{right:calc(116px + var(--sr));bottom:calc(14px + var(--sb));width:70px;height:70px}
+#tPunch{right:calc(110px + var(--sr));bottom:calc(98px + var(--sb));width:62px;height:62px}
 #tAct{right:calc(18px + var(--sr));bottom:calc(206px + var(--sb));border-radius:999px;padding:0 18px;height:46px;background:var(--y);color:#111;box-shadow:none;white-space:nowrap;text-shadow:none}
 .incar #tAct{right:calc(92px + var(--sr))}
 #tCam{right:calc(12px + var(--sr));top:62px}
@@ -152,6 +153,7 @@ button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 <button class="tb" id="tNit" hidden>氮气</button>
 <button class="tb" id="tJump">跳</button>
 <button class="tb" id="tSpr">冲刺</button>
+<button class="tb" id="tPunch">打</button>
 <button class="tb" id="tEnter" hidden>上车</button>
 <button class="tb" id="tAct" hidden>开始</button>
 <button class="tb sm" id="tCam" aria-label="切换视角">视角</button>
@@ -213,10 +215,10 @@ input[type=range]{width:150px;accent-color:var(--y);touch-action:pan-x}
 <div class="card">
 <h2>操作说明</h2>
 <div class="cols">
-<div><h3>手机（横屏）</h3><ul><li>左半屏按住拖动：走路；开车时左右拖动转向</li><li>右手「油门」「刹车」，按住刹车会倒车</li><li>「手刹」甩尾漂移，「氮气」加速</li><li>右半屏拖动：转视角；「视角」切换远近</li><li>「跳」「冲刺」「上车」「下车」随场景出现</li><li>点小地图：打开全图</li></ul></div>
-<div><h3>键盘</h3><ul><li><span class="k">W</span> 油门，<span class="k">S</span> 刹车 / 倒车，<span class="k">A</span><span class="k">D</span> 转向</li><li><span class="k">空格</span> 手刹（步行时跳）</li><li><span class="k">Shift</span> 氮气 / 冲刺</li><li><span class="k">F</span> 上下车，<span class="k">E</span> 开始任务、跳过对话</li><li><span class="k">C</span> 视角，<span class="k">R</span> 电台，<span class="k">H</span> 喇叭</li><li><span class="k">M</span> 地图，<span class="k">Esc</span> 暂停，鼠标拖动转视角</li></ul></div>
+<div><h3>手机（横屏）</h3><ul><li>左半屏按住拖动：走路；开车时左右拖动转向</li><li>右手「油门」「刹车」，按住刹车会倒车</li><li>「手刹」甩尾漂移，「氮气」加速</li><li>右半屏拖动：转视角；「视角」切换远近</li><li>「跳」「冲刺」「打」「上车」「下车」随场景出现</li><li>点小地图：打开全图</li></ul></div>
+<div><h3>键盘</h3><ul><li><span class="k">W</span> 油门，<span class="k">S</span> 刹车 / 倒车，<span class="k">A</span><span class="k">D</span> 转向</li><li><span class="k">空格</span> 手刹（步行时跳），<span class="k">Q</span> 打人</li><li><span class="k">Shift</span> 氮气 / 冲刺</li><li><span class="k">F</span> 上下车，<span class="k">E</span> 开始任务、跳过对话</li><li><span class="k">C</span> 视角，<span class="k">R</span> 电台，<span class="k">H</span> 喇叭</li><li><span class="k">M</span> 地图，<span class="k">Esc</span> 暂停，鼠标拖动转视角</li></ul></div>
 </div>
-<p class="note">金色「剧」是下一个剧情任务；有些任务会直接打电话给你。通关第一个任务后，地图上会出现支线（送 / 客 / 赛 / 夺）。抢车、撞人、撞警车会提高警戒：警察只会去最后看到你的地方搜，离开红色搜索圈再躲一会儿就能甩掉。「家」是安全屋，可以存档回血；「修」能修车换色。</p>
+<p class="note">金色「剧」是下一个剧情任务；有些任务会直接打电话给你。通关第一个任务后，地图上会出现支线（送 / 客 / 赛 / 夺）。抢车、撞人、撞警车会提高警戒：警察只会去最后看到你的地方搜，离开红色搜索圈再躲一会儿就能甩掉。「家」是安全屋，可以存档回血；开着自己的红色跑车去「修」能改装（发动机、轮胎刹车、氮气、车身）和换颜色。点开地图再点一下能设标记点。城里藏着 24 张老照片，找到一张给 $250。</p>
 <button class="btn" id="helpX">知道了</button>
 </div>
 </div>
@@ -229,13 +231,22 @@ input[type=range]{width:150px;accent-color:var(--y);touch-action:pan-x}
 </div>
 </div>
 
+<div id="shop" class="modal" hidden>
+<div class="card wide">
+<h2 id="shopT">改装</h2>
+<p id="shopM" style="margin:-6px 0 8px;opacity:.8"></p>
+<div id="shopList"></div>
+<div class="row" style="margin-top:14px"><button class="btn o" id="shopPaint">换个颜色 $100</button><button class="btn o" id="shopFix">修车</button><button class="btn" id="shopX">开走</button></div>
+</div>
+</div>
+
 <div id="bigmap" class="modal" hidden>
 <style>
 #bigmap{grid-template-rows:minmax(0,1fr) auto;gap:12px;background:rgba(5,7,10,.88)}
 #bm{width:min(94vw,80vh);height:min(94vw,80vh);border-radius:14px}
 </style>
-<canvas id="bm" aria-label="全城地图"></canvas>
-<button class="btn o" id="bmX">关闭地图</button>
+<canvas id="bm" aria-label="全城地图，点一下设置标记点"></canvas>
+<div class="row" style="align-items:center"><span style="opacity:.75;font-size:14px">点地图设标记点</span><button class="btn o" id="bmX">关闭地图</button></div>
 </div>
 
 <div id="nogl" class="modal" hidden><div class="card"><h2>没法启动 3D 画面</h2><p>这个浏览器没有开启 WebGL2。换用最新版的 Chrome、Safari 或 Edge 再试试。</p></div></div>
