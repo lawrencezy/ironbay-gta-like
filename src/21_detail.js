@@ -43,3 +43,44 @@ for(const row of BLK)for(const b of row){
     let ok=true;for(let c=-3.5;c<=3.5;c+=1.75)if(keepAway(fpx(F,1.5,off+c),fpz(F,1.5,off+c),1.3)||pointBlocked(fpx(F,1.8,off+c),fpz(F,1.8,off+c),0.9)){ok=false;break;}
     if(ok){busStop(b,side,off);break;}}
 }
+
+// ---- parked e-bikes and shared bicycles in rows on the pavement, angled toward the street ----
+const BIKES={rows:0,n:0};
+function bikeAt(x,z,yw,kind,c){const cs=Math.cos(yw),sn=Math.sin(yw),P_=(lx,ly,lz,sx,sy,sz,col,pt=0)=>SD(x+lx*cs+lz*sn,ly,z-lx*sn+lz*cs,yw,sx,sy,sz,pt,col,M.PLAIN,2);
+  const y=0.15,tire=C3(0x18191b);
+  if(kind===0){P_(0,y+0.25,-0.5,0.09,0.46,0.46,tire);P_(0,y+0.25,0.55,0.09,0.46,0.46,tire);P_(0,y+0.56,-0.12,0.32,0.4,1.05,c);P_(0,y+0.86,0.45,0.3,0.62,0.16,c,-0.2);P_(0,y+1.14,0.52,0.62,0.06,0.06,tire);}
+  else{P_(0,y+0.31,-0.48,0.05,0.6,0.6,tire);P_(0,y+0.31,0.5,0.05,0.6,0.6,tire);P_(0,y+0.62,0,0.06,0.14,0.92,c);P_(0,y+0.9,-0.3,0.16,0.06,0.26,tire);P_(0,y+0.92,0.52,0.5,0.05,0.05,tire);}
+  BIKES.n++;}
+{const EB=[0xf0f0ec,0xd83a2a,0x2a5ad8,0x1a1a1e,0xf28ab8,0x3ab8a8,0x8a8e94].map(C3),SH=[0xf2c230,0xf28a2e,0x2a8ad8,0x3ac85a].map(C3);
+ for(const row of BLK)for(const b of row){
+  const p=b.d==='down'||b.d==='mid'||b.d==='market'?0.55:b.d==='south'?0.45:b.d==='res'||b.d==='beach'?0.15:0;if(!p||DT()>p)continue;
+  for(let t=0;t<4;t++){const side=Math.floor(DT()*4),F=sideFrame(b,side),n=4+Math.floor(DT()*4),c0=(DT()-0.5)*24,len=n*0.72;
+    if(b.d==='market'&&(side===2||side===3)||b.d==='beach'&&side===3)continue;
+    let ok=true;for(let c=c0-len/2;c<=c0+len/2;c+=0.9)if(keepAway(fpx(F,2.4,c),fpz(F,2.4,c),0.9)||pointBlocked(fpx(F,2.45,c),fpz(F,2.45,c),0.5)){ok=false;break;}
+    if(!ok)continue;
+    const kind=DT()<0.45?1:0,sc=pick(SH,DT),dirx=-F.nx*0.71+F.tx*0.71,dirz=-F.nz*0.71+F.tz*0.71,yw=Math.atan2(dirx,dirz);
+    for(let k=0;k<n;k++){if(DT()<0.12)continue;const c=c0-len/2+k*0.72+0.36;bikeAt(fpx(F,2.45,c),fpz(F,2.45,c),yw+(DT()-0.5)*0.12,kind,kind?sc:pick(EB,DT));}
+    KEEP.push([fpx(F,2.4,c0),fpz(F,2.4,c0),len/2+0.4]);BIKES.rows++;break;}
+ }}
+// ---- trees: street trees in tree pits along some pavements, and banyans with hanging roots in parks and gardens ----
+const TREES={street:0,banyan:0};
+function treeD(x,z,s){const y=0.17,th=2.1*s,c=pick(PL.leaf,DT);
+  SB(x-0.17*s,y,z-0.17*s,x+0.17*s,y+th,z+0.17*s,PL.trunk,M.PLAIN);
+  S(x,y+th+1.0*s,z,DT()*TAU,2.4*s,2.0*s,2.4*s,0,c,M.PLAIN);S(x+0.4*s,y+th+1.9*s,z-0.2*s,DT()*TAU,1.7*s,1.4*s,1.7*s,0,mulC(c,1.12),M.PLAIN);
+  COL(x-0.3,z-0.3,x+0.3,z+0.3,y+th+3*s,'t');TREES.street++;}
+function banyan(x,z,s){const y=0.17,th=2.6*s,c=C3(0x2f5a2a),bark=C3(0x6a5a4a);
+  SB(x-0.42*s,y,z-0.42*s,x+0.42*s,y+th,z+0.42*s,bark,M.PLAIN);S(x,y+0.5*s,z,0.6,1.2*s,1.0*s,1.2*s,0,bark,M.PLAIN);
+  S(x,y+th+0.8*s,z,DT()*TAU,5.6*s,1.5*s,5.6*s,0,c,M.PLAIN);S(x+0.8*s,y+th+1.7*s,z-0.5*s,DT()*TAU,4.0*s,1.3*s,4.0*s,0,mulC(c,1.15),M.PLAIN);
+  S(x-1.2*s,y+th+0.4*s,z+0.9*s,DT()*TAU,3.4*s,1.0*s,3.4*s,0,mulC(c,0.9),M.PLAIN);
+  for(let k=0;k<4;k++){const a=k/4*TAU+DT()*0.5,r=(1.2+DT()*1.3)*s,L=(1.2+DT()*1.1)*s;SD(x+Math.sin(a)*r,y+th+0.1*s-L/2,z+Math.cos(a)*r,0,0.05,L,0.05,0,bark,M.PLAIN,1);}
+  COL(x-0.5*s,z-0.5*s,x+0.5*s,z+0.5*s,y+th+2*s,'t');TREES.banyan++;}
+{for(const row of BLK)for(const b of row){
+  // street trees
+  const p=b.d==='res'||b.d==='safe'?0.27:b.d==='south'||b.d==='mid'?0.18:b.d==='beach'||b.d==='down'?0.13:0;
+  if(p)for(let side=0;side<4;side++){if(DT()>p)continue;const F=sideFrame(b,side),bn=b.d==='south'&&DT()<0.5;
+    for(let c=-16;c<=16;c+=10.5){const x=fpx(F,0.95,c),z=fpz(F,0.95,c);if(keepAway(x,z,1.5)||pointBlocked(x,z,0.8))continue;
+      if(bn)banyan(x,z,0.55);else treeD(x,z,0.8+DT()*0.25);KEEP.push([x,z,1.2]);}}
+  // banyans in parks and some gardens
+  if(b.d==='park'||b.d==='res'&&DT()<0.25)for(let t=0,n=0;t<14&&n<(b.d==='park'?3:1);t++){const x=lerp(b.ix0+4,b.ix1-4,DT()),z=lerp(b.iz0+4,b.iz1-4,DT()),s=b.d==='park'?0.95+DT()*0.25:0.75;
+    if(pointBlocked(x,z,3.2*s))continue;banyan(x,z,s);n++;}
+}}

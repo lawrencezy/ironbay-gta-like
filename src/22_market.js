@@ -52,7 +52,7 @@ const MARKET=(()=>{
   for(let s=0;s<8;s++){const za=b.iz0+2.6+s*4.6,zb=za+2.3,xa=lx0-2.4,xb=lx1+2.4,L=Math.hypot(xb-xa,zb-za),yw=Math.atan2(xb-xa,zb-za),n=13;
     SD((xa+xb)/2,y+4.85,(za+zb)/2,yw,0.025,0.025,L,0,PL.dark,M.PLAIN,2);
     for(let k=1;k<n;k++){const t=k/n,bx=lerp(xa,xb,t),bz=lerp(za,zb,t),by=y+4.85-Math.sin(t*PI)*0.35-0.08,c=bulb[(k+s)%bulb.length];
-      SD(bx,by,bz,0,0.13,0.15,0.13,0,c,M.NLAMP,2);GW(bx,by,bz,0.8,0.8,0.8,mulC(c,0.5));M0.bulbs.push([bx,by,bz]);}}
+      SD(bx,by,bz,0,0.13,0.15,0.13,0,c,M.NLAMP,2);if(k%4===2)GW(bx,by,bz,1.1,1.1,1.1,mulC(c,0.45));M0.bulbs.push([bx,by,bz]);}}
   // on the map: the lane and the new shophouses
   {const c=mapImg.getContext('2d');c.setTransform(MAPS,0,0,MAPS,MAPO*MAPS,MAPO*MAPS);c.fillStyle='#c0704e';c.fillRect(lx0,b.iz0,lx1-lx0,b.iz1-b.iz0);
     c.fillStyle='rgba(30,32,36,.55)';for(const [hx0,hx1] of sides)c.fillRect(hx0,b.iz0+0.6,hx1-hx0,b.iz1-b.iz0-1.2);c.setTransform(1,0,0,1,0,0);}

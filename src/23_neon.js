@@ -17,9 +17,8 @@ for(const B of BLDS){
   const h=B.h,d=B.d,y=0.17;
   // shopfronts on the ground floor: open by day, most shuttered at night (M.SHOP, 10_gl.js)
   if((d==='south'||d==='market'||d==='beach'||d==='mid'&&B.m===M.BLD2)&&h>4)for(const F of faces){
-    const Lf=F.a1-F.a0-1,n=Math.max(1,Math.round(Lf/5.5)),uw=Lf/n,top=d==='south'&&B.awn!=null?2.78:2.9,fc=mulC(B.col,0.5);
-    if(Lf<2.5)continue;
-    for(let k=0;k<n;k++){const a=F.a0+0.5+uw*(k+0.5),[x,z]=onFace(F,a,0.06);SD(x,y+top/2,z,F.yaw,uw-0.45,top,0.12,0,fc,M.SHOP,1);NEON.shops++;}}
+    const Lf=F.a1-F.a0-1,top=d==='south'&&B.awn!=null?2.78:2.9,fc=mulC(B.col,0.5);if(Lf<2.5)continue;
+    const [x,z]=onFace(F,(F.a0+F.a1)/2,0.06);SD(x,y+top/2,z,F.yaw,Lf,top,0.12,0,fc,M.SHOP,1);NEON.shops+=Math.max(1,Math.round(Lf/5));} // one box, split into shops by the shader
   // vertical neon signs at a corner, sticking out over the pavement, readable from both ways along the street
   const pv=d==='tower'?0.35:d==='south'||d==='market'?0.55:d==='mid'?0.45:0;
   if(pv&&h>=6.5&&DT()<pv){const F=pick(faces,DT),key=pick(NEONV,DT),L=d==='tower'?7.5:clamp(h-4.6,2.6,6),w=L/4,yc=(d==='tower'?5.2:3.9)+L/2;

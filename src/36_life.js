@@ -26,7 +26,7 @@ function makeOld(p){p.old=1;p.spd=p.spd0=0.55+rnd()*0.3;p.gait=0.3;p.lean=0.13;p
   p.cane=rnd()<0.3;p.sty=p.cane?0:3;p.phone=false;p.phw=0;p.skirt=false;if(rnd()<0.5)p.jk=pick(OLDJK);}
 function toWalk(p){if(p.seatO&&p.seatO.by===p)p.seatO.by=null;p.seatO=null;p.state='ret';p.look=0;p.ges=0;p.nod=0;p.hop=0;p.grp=null;p.crk=0;p.stop=null;}
 function fleeFrom(p,x,z,t){if(p.seatO&&p.seatO.by===p)p.seatO.by=null;p.seatO=null;const a=Math.atan2(p.x-x,p.z-z)+(rnd()-0.5)*0.9;p.fx=Math.sin(a);p.fz=Math.cos(a);
-  p.state='flee';p.t=t;p.look=0;p.crk=0;p.hop=0;p.grp=null;p.reA=1;}
+  p.state='flee';p.t=t;p.look=0;p.crk=0;p.hop=0;p.grp=null;p.reA=1;p.lflee=LIFE.t;}
 // the states added by this module; pedUpdate (35_people.js) calls this for any state it does not know
 function lifeState(p,dt){
   if(!LSTAND[p.state])return;
@@ -67,7 +67,7 @@ function lifeEvent(kind,x,z){
     // gunfire and explosions
     if(st==='cower'){p.t=Math.max(p.t,1.2+rnd()*2);p.ex=x;p.ez=z;continue;}
     if(st==='film'){if(d<16)fleeFrom(p,x,z,3+rnd()*3);else{p.t=Math.max(p.t,3);p.ex=x;p.ez=z;}continue;}
-    if(st==='flee'){if(p.t<2.5)fleeFrom(p,x,z,2.5+rnd()*3);continue;}
+    if(st==='flee'&&LIFE.t-(p.lflee??-99)<4){if(p.t<2.5)fleeFrom(p,x,z,2.5+rnd()*3);continue;} // a plain scare() (the shooter's own) still gets a reaction
     const r=p.tmp;p.ex=x;p.ez=z;
     if(r<0.5||d<8&&r<0.8||p.jog)fleeFrom(p,x,z,3+rnd()*3.5);
     else if(r<0.8){toWalk(p);p.state='cower';p.t=2.5+rnd()*3;p.crk=0;p.ex=x;p.ez=z;}
