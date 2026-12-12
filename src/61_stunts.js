@@ -12,7 +12,7 @@ const XBOX=[];
 function xbox(list,x,z,rad){const g={x,z,rad,list};XBOX.push(g);return g;}
 function drawXBoxes(){const dd=Q.dist+30;
   for(const g of XBOX){const dx=g.x-cam.x,dz=g.z-cam.z;if(dx*dx+dz*dz>dd*dd||!sphereIn(FR,g.x,2,g.z,g.rad))continue;
-    for(const b of g.list)BO.push(b[0],b[1],b[2],b[3],b[4],b[5],b[6],b[7],b[8],b[9],b[10],b[11]);}}
+    for(const b of g.list)BO.push(b[0],b[1],b[2],b[3],b[4],b[5],b[6],b[7],b[8],b[9],b[10],b[11],b[12]||0,b[13]||0);}}
 HOOKS.draw.push(drawXBoxes);
 function mapPaint(fn){const c=mapImg.getContext('2d');c.save();c.setTransform(MAPS,0,0,MAPS,MAPO*MAPS,MAPO*MAPS);fn(c);c.restore();}
 

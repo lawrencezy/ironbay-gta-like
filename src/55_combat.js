@@ -96,7 +96,7 @@ function npcShoot(p,tgt,d){
   const W=WEAPONS[p.gun],[gx,gy,gz]=gunTip(p),ps=player.car?player.car.spd:Math.hypot(player.vx,player.vz);
   const hit=rnd()<clamp((p.team==='thug'?0.5:0.45)-d*0.013-ps*0.03,0.05,0.5);
   const hy=(tgt.y||0)+(player.car?0.9:1.2);let hx=tgt.x,hz=tgt.z;
-  if(hit){if(player.car){player.car.hp-=W.dmg*0.2;player.car.byShot=G.simT;if(rnd()<0.15)hurtPlayer(4);if(player.car.hp<=0&&!player.car.boomT)player.car.boomT=0.05;}else hurtPlayer(W.dmg*0.2);}
+  if(hit){if(player.car){player.car.hp-=W.dmg*0.15;player.car.byShot=G.simT;if(rnd()<0.15)hurtPlayer(4);if(player.car.hp<=0&&!player.car.boomT)player.car.boomT=0.05;}else hurtPlayer(W.dmg*0.2);}
   else{hx+=(rnd()-0.5)*3;hz+=(rnd()-0.5)*3;}
   tracer(gx,gy,gz,hx,hy+(hit?0:(rnd()-0.3)),hz,[1,0.7,0.45]);sfx(W.snd,clamp(1.2-d/45,0.15,0.9));p.flashT=0.05;
 }
@@ -130,7 +130,7 @@ function combatStep(dt){
   // police cars at 3 stars and up shoot from the window
   const lvl=heatLevel();if(lvl>=3&&G.state==='play'){const pp=player.car||player;
     for(const c of cars){if(c.mode!=='police'||!c.chase||c.dead||c.empty)continue;const d=Math.hypot(c.x-pp.x,c.z-pp.z);if(d>26||!c.losOK)continue;
-      c.shootT=(c.shootT??1.5)-dt;if(c.shootT<=0){c.shootT=1.1+rnd()*0.8;npcShoot({x:c.x,y:c.y+0.4,z:c.z,h:Math.atan2(pp.x-c.x,pp.z-c.z),gun:'pistol',team:'cop',sc:1},pp,d);}}}
+      c.shootT=(c.shootT??1.5)-dt;if(c.shootT<=0){c.shootT=(lvl>=4?1.1:1.7)+rnd()*0.9;npcShoot({x:c.x,y:c.y+0.4,z:c.z,h:Math.atan2(pp.x-c.x,pp.z-c.z),gun:'pistol',team:'cop',sc:1},pp,d);}}}
 }
 function combatDraw(){
   for(const t of TRACERS){const dx=t.x1-t.x0,dy=t.y1-t.y0,dz=t.z1-t.z0,hz=Math.hypot(dx,dz),L=Math.hypot(hz,dy);if(L<0.2)continue;

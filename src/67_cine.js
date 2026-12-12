@@ -36,7 +36,7 @@ function cineHud(dt){
   const c=player.car,lb=$('tLook');if(lb){const want=useTouch&&!!c&&!c.dead&&(heatLevel()>0||!!(MS&&(MS.cps||(MS.ents&&MS.ents.rivals))));if(lb._s!==want){lb._s=want;lb.hidden=!want;if(!want){btn.lb=false;lb.classList.remove('on');}}}
 }
 {const b=document.createElement('button');b.className='tb';b.id='tLook';b.hidden=true;b.textContent='后视';b.setAttribute('aria-label','按住看后面');($('touch')||$('app')).appendChild(b);
-  const st=document.createElement('style');st.textContent='#tLook{right:calc(216px + var(--sr));bottom:calc(84px + var(--sb));width:52px;height:52px;font-size:13px}';document.head.appendChild(st);
+  const st=document.createElement('style');st.textContent='#tLook{right:calc(300px + var(--sr));bottom:calc(96px + var(--sb));width:52px;height:52px;font-size:13px}';document.head.appendChild(st);
   b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();btn.lb=true;b.classList.add('on');try{b.setPointerCapture(e.pointerId);}catch(_){}});
   for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>{btn.lb=false;b.classList.remove('on');});}
 // pause menu: a switch for the dialogue camera; the help card learns about B

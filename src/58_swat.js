@@ -55,7 +55,7 @@ function swatDraw(){
     swPart(c,-0.45,top+0.1,m.l*0.24,0.66,0.18,0.34,on&&!f?SW_B:SW_B0,on&&!f?M.EMIS:M.PLAIN);
     swPart(c,0,0.62,m.l/2+0.14,m.w*0.92,0.46,0.14,DARK,M.PLAIN);
     for(let s=-1;s<=1;s+=2){swPart(c,s*(m.w/2+0.006),0.9,0,0.02,0.18,m.l*0.94,SW_WH,M.PLAIN);
-      const r=rotP(s*(m.w/2+0.035),1.42,-m.l*0.1,c.h,c.bp,c.br);BO.push(c.x+r[0],c.y+(c.hy||0)+r[1],c.z+r[2],c.h+s*HPI,2.7,0.64,0.04,0,0.2,0.2,0.2,M.SIGN,0,ATLAS.cells.police);}
+      const r=rotP(s*(m.w/2+0.035),1.42,-m.l*0.1,c.h,c.bp,c.br);BO.push(c.x+r[0],c.y+(c.hy||0)+r[1],c.z+r[2],c.h+s*HPI,2.7,0.64,0.04,0,0.2,0.2,0.2,M.SIGN,0,ATLAS.cells.swat??ATLAS.cells.police);}
     if(on){const gc=f?SW_R:SW_B,r=rotP(f?0.45:-0.45,top+0.4,m.l*0.24,c.h,c.bp,c.br);BG.push(c.x+r[0],c.y+(c.hy||0)+r[1],c.z+r[2],0,5,5,5,0,gc[0]*0.9,gc[1]*0.9,gc[2]*0.9,M.GLOW);}}
 }
 HOOKS.step.push(swatStep);HOOKS.draw.push(swatDraw);

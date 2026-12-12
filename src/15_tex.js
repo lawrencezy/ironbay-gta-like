@@ -17,7 +17,7 @@ NS_NAMES.forEach((n,i)=>SIGN_DEFS.push(['ns'+i,n,'','#1d4fa3','#ffffff']));
 EW_NAMES.forEach((n,i)=>SIGN_DEFS.push(['ew'+i,n,'','#1d4fa3','#ffffff']));
 SIGN_DEFS.push(['police','铁湾警察局','','#123a7a','#ffffff'],['tv','铁湾电视台','','#e8e8ec','#c4161c'],['warehouse','码头仓库','','#3a4a5a','#ffd000'],
  ['club','海滨车会','','#0a6aa8','#ffffff'],['depot','快递站','','#f28a2e','#ffffff'],['taxi','出租车调度','','#f2c230','#1a1a1a'],['garage','修车厂','','#2c2f33','#7fe0a0'],
- ['site','金湾地产 · 施工重地','','#f2b705','#141414']);
+ ['site','金湾地产 · 施工重地','','#f2b705','#141414'],['hosp','铁湾中心医院','急诊 · 24 小时','#d81f2a','#ffffff'],['swat','特警','铁湾警察局','#0e1626','#ffffff']);
 // life (21-23): neon shop signs (style n), vertical signs (v), night market stalls, bus stops; all names made up
 SIGN_DEFS.push(['n_ktv','星海 KTV','','#0b0a14','#ff4fd8','n'],['n_bar','夜猫酒吧','','#0a0c14','#38e8ff','n'],['n_hotpot','老街火锅','','#120808','#ff5a3a','n'],
  ['n_hotel','海景宾馆','','#0a0e12','#7dff9a','n'],['n_game','电玩城','','#0c0816','#ffd23a','n'],['n_bbq','深夜烧烤','','#120a06','#ffae3a','n'],

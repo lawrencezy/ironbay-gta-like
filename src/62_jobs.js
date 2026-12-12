@@ -24,7 +24,7 @@ HOSP.spot={x:HOSP.x,z:HOSP.z,h:HPI,model:'ambulance'};SPOTS.push(HOSP.spot);
   const fz=f?f[3]+0.15:HOSP.z-3,fx=f?clamp(HOSP.x,f[0]+2.5,f[2]-2.5):HOSP.x,red=C3(0xe8202a),wh=C3(0xf6f6f2);
   HOSP.cross={x:fx,z:fz};
   xbox([[fx,7.2,fz+0.1,0,3.6,3.6,0.2,0,...wh,M.EMIS],[fx,7.2,fz+0.25,0,1.1,2.8,0.12,0,...red,M.EMIS],[fx,7.2,fz+0.25,0,2.8,1.1,0.12,0,...red,M.EMIS],
-    [fx,3.5,fz+1.3,0,7,0.25,2.6,0,...wh,M.PLAIN],[fx,4.2,fz+2.5,0,7,1.2,0.2,0,...red,M.PLAIN]],fx,fz,8);}
+    [fx,3.5,fz+1.3,0,7,0.25,2.6,0,...wh,M.PLAIN],[fx,4.2,fz+2.5,0,7,1.2,0.2,0,...red,M.PLAIN],[fx,4.2,fz+2.62,0,6.6,1.0,0.04,0,0.16,0.16,0.18,M.SIGN,0,ATLAS.cells.hosp??0]],fx,fz,8);}
 mapPaint(c=>{c.fillStyle='#d85a64';c.fillRect(HOSP.cross.x-6,HOSP.cross.z-9,12,8);});
 
 // ---- running an activity ----
