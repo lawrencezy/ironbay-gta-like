@@ -57,5 +57,9 @@ function hornPress(){
   else{sfx('horn');c.flashT=0.3;}
   for(const p of peds)if(Math.hypot(p.x-c.x,p.z-c.z)<12)scare(p,c.x,c.z,Math.sin(c.h),Math.cos(c.h));
 }
-HOOKS.step.push(dt=>{const c=player.car;if(c&&c.flashT>0)c.flashT-=dt;});
+HOOKS.step.push(dt=>{const c=player.car;if(c&&c.flashT>0)c.flashT-=dt;
+  if(c&&c.model==='police'&&!c.dead){const k=kv('cars')||{};if(!k.siren){k.siren=1;kvSet('cars',k);toast(useTouch?'警车里按「警笛」开警笛，车流会让路':'警车里按 H 开警笛，车流会让路','y');}}});
+// on phones the horn button says what it does: in a police car it is the siren
+let hornBtn=null;
+HOOKS.hud.push(()=>{if(!useTouch)return;const b=hornBtn||(hornBtn=$('tHorn'));if(!b)return;const t=player.car&&player.car.model==='police'?(player.car.siren?'关警笛':'警笛'):'喇叭';if(b.textContent!==t)b.textContent=t;});
 HOOKS.ib.sirensNow=sirensNow;HOOKS.ib.addPed=(x,z)=>spawnPedAt(x,z,false);HOOKS.ib.hornPress=hornPress;HOOKS.ib.trafficInit=trafficInit;HOOKS.ib.edgePiece=edgePiece;
