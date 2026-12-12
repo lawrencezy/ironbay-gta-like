@@ -112,6 +112,7 @@ function auUpdate(){
       lf=f1*0.25;ld=E.lope*(1-0.7*rpm);}
     ENGST.rpm=rpm;
   }else ENGST.car=null;
+  if(c.state!=='running')return;   // paused / not started: scheduling would only pile up automation events
   const e=AU.eng,E=ENGST.E,o2r=E?E.o2:0.5;
   e.o1.frequency.setTargetAtTime(f1,t,0.035);e.o2.frequency.setTargetAtTime(f1*o2r,t,0.035);e.o3.frequency.setTargetAtTime(f1*0.5,t,0.035);
   e.g.gain.setTargetAtTime(eg,t,0.06);e.f.frequency.setTargetAtTime(ef,t,0.06);e.lfo.frequency.setTargetAtTime(lf,t,0.05);e.lg.gain.setTargetAtTime(ld,t,0.08);
