@@ -150,5 +150,8 @@ function actMap(c,to,dpr,big){
   if(ACT.k==='amb'&&ACT.pats)for(const p of ACT.pats){if(p.gone)continue;const [sx,sy]=to(p.x,p.z);if(!big&&Math.hypot(sx-R2,sy-R2)>R2-4*dpr)continue;
     c.fillStyle='#ff3b45';c.fillRect(sx-4*dpr,sy-1.3*dpr,8*dpr,2.6*dpr);c.fillRect(sx-1.3*dpr,sy-4*dpr,2.6*dpr,8*dpr);}
 }
-HOOKS.step.push(actStep);HOOKS.ctx.push(actCtx);HOOKS.draw.push(actDraw);HOOKS.map.push(actMap);HOOKS.reset.push(()=>{if(ACT.ms&&MS===ACT.ms)MS=null;actStop();});
+// startGame() drops every parked car the title screen spawned but left their spots marked as taken, so those spots
+// (these two, the lot by downtown...) stayed empty for good; respawnAtSafe() runs right after, and so does this
+function spotsFree(){for(const s of SPOTS)if(s.car&&cars.indexOf(s.car)<0){s.car=null;s.tried=false;}}
+HOOKS.step.push(actStep);HOOKS.ctx.push(actCtx);HOOKS.draw.push(actDraw);HOOKS.map.push(actMap);HOOKS.reset.push(()=>{if(ACT.ms&&MS===ACT.ms)MS=null;actStop();spotsFree();});
 HOOKS.ib.ACTS=ACTS;HOOKS.ib.ACT=ACT;HOOKS.ib.FOOD=FOOD;HOOKS.ib.HOSP=HOSP;HOOKS.ib.startFood=startFood;HOOKS.ib.startAmb=startAmb;

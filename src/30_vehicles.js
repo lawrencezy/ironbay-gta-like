@@ -111,7 +111,7 @@ function carDyn(c,dt){
   if(!air){
     let a=0;
     if(gas>0){if(vf<-0.5)a+=m.brk*gas;else a+=m.acc*gas*Math.max(0,1-(Math.max(0,vf)/vmax)**3)*(1+0.6*boost)+boost*3;}
-    if(brk>0){if(vf>0.5)a-=m.brk*brk;else if(vf>-m.rev)a-=m.acc*0.6*brk;}
+    if(brk>0){if(vf>0.5)a-=m.brk*brk;else if(driven){if(vf>-m.rev)a-=m.acc*0.6*brk;}else if(vf<-0.5)a+=m.brk*brk;}  /* fun: cars nobody drives (parked, wrecked) used to reverse on their own brake */
     a-=vf*(0.01+Math.abs(vf)*0.0006);
     let v2=vf+a*dt;
     const coast=gas<0.01&&brk<0.01;
