@@ -21,7 +21,7 @@ function onImpact(c,sp,x,z,other){
   if(sp>4)fxp('spark',x,c.y+0.6,z,c.vx,c.vz);
   if(c.hitCd<=0){c.hitCd=0.25;if(c===player.car||other===player.car||distTo(x,z)<40)sfx(sp>9?'crash':'thud',Math.min(1,sp/18));}
   const dmg=Math.max(0,sp-3.5)*(c.mode==='police'?1.1:1.5)*(c.mine?1-0.12*G.up.arm:1);
-  if(dmg>0&&!c.dead){c.hp-=dmg;if(c.hp<=0&&!c.boomT)c.boomT=0.05;}
+  if(dmg>0&&!c.dead){carDent(c,dmg,x,z);/* cars */c.hp-=dmg;if(c.hp<=0&&!c.boomT)c.boomT=0.05;}
   if(other===player.car)c.byPlayer=G.simT;
   if(c===player.car){
     cam.shake=Math.min(0.8,cam.shake+sp*0.03);
@@ -153,7 +153,7 @@ function spawnTraffic(pp){
   for(let t=0;t<10;t++){const k=clamp(pk+ri(-4,4),0,N),m=clamp(pm+ri(-4,4),0,N),di=ri(0,3);if(!inGrid(k+DIRS[di][0],m+DIRS[di][1]))continue;
     const s=rnd()*(P-R),q=piecePos(edgePiece(k,m,di),s),x=q[0],z=q[1],h=q[2],d=Math.hypot(x-pp.x,z-pp.z);
     if(d<60||d>185)continue;if(d<135&&inView(x,z)&&G.state!=='title')continue;if(carNear(x,z,10))continue;
-    const c=new Car(pick(TRAFFIC_MIX),x,z,h,'traffic');trafficInit(c,k,m,di,s);cars.push(c);return c;}
+    const c=new Car(trafficModelAt(x,z)/* cars */,x,z,h,'traffic');trafficInit(c,k,m,di,s);cars.push(c);return c;}
   return null;
 }
 function spawnPed(pp,near){
@@ -171,7 +171,7 @@ function spawner(){
   let nt=0;for(const c of cars)if(c.mode==='traffic')nt++;
   for(let n=0;n<2&&nt<Q.traffic;n++)if(spawnTraffic(pp))nt++;
   for(const s of SPOTS){const d=Math.hypot(s.x-pp.x,s.z-pp.z);
-    if(d<150){if(!s.tried){s.tried=true;if(!s.used&&!s.car&&(s.model||rnd()<0.6)&&!carNear(s.x,s.z,3)){const c=new Car(s.model||pick(PARK_MIX),s.x,s.z,s.h,'parked');c.spot=s;s.car=c;cars.push(c);}}}
+    if(d<150){if(!s.tried){s.tried=true;if(!s.used&&!s.car&&(s.model||rnd()<0.6)&&!carNear(s.x,s.z,3)){const c=new Car(s.model||parkModelAt(s.x,s.z)/* cars */,s.x,s.z,s.h,'parked');c.spot=s;s.car=c;cars.push(c);}}}
     else if(d>240){s.tried=false;s.used=false;}}
   for(let i=peds.length-1;i>=0;i--){const p=peds[i];if(!p.mission&&Math.hypot(p.x-pp.x,p.z-pp.z)>150)peds.splice(i,1);}
   if(peds.length<Q.peds){const near=AREAS.filter(a=>Math.hypot(clamp(pp.x,a.x0,a.x1)-pp.x,clamp(pp.z,a.z0,a.z1)-pp.z)<120);if(near.length)for(let n=0;n<3&&peds.length<Q.peds;n++)spawnPed(pp,near);}
@@ -308,8 +308,8 @@ function render(dt){
   const hood=!!(player.car&&CAM_MODES[G.camMode].hood&&!player.car.dead);
   for(const c of cars){if(hood&&c===player.car)continue;const dx=c.x-cam.x,dz=c.z-cam.z,d2=dx*dx+dz*dz;if(d2<dd*dd&&sphereIn(FR,c.x,1.5,c.z,c.m.l))drawCar(c,d2<3600);}
   for(const p of peds){const dx=p.x-cam.x,dz=p.z-cam.z;if(dx*dx+dz*dz<dd*dd*0.5&&sphereIn(FR,p.x,1,p.z,1.5))drawPed(p);}
-  if(!title){if(!player.car)drawPed(player);else if(player.car.m.k==='moto'){const c=player.car;drawPed({...player,x:c.x,z:c.z,y:c.y+0.35,h:c.h,amp:0,run:0,bp:0},{roll:c.br});}}
-  for(const c of cars)if(c.m.k==='moto'&&c!==player.car&&c.driver&&!c.dead){const dx=c.x-cam.x,dz=c.z-cam.z;if(dx*dx+dz*dz<6400){if(!c.rider){c.rider={};dressUp(c.rider);}drawPed({...c.rider,x:c.x,z:c.z,y:c.y+0.35,h:c.h,amp:0,run:0,bp:0,ph:0},{roll:c.br});}}
+  if(!title){if(!player.car)drawPed(player);else if(player.car.m.k==='moto')drawRider(player.car,player);/* cars */}
+  for(const c of cars)if(c.m.k==='moto'&&c!==player.car&&c.driver&&!c.dead){const dx=c.x-cam.x,dz=c.z-cam.z;if(dx*dx+dz*dz<6400){if(!c.rider){c.rider={};dressUp(c.rider);}drawRider(c,c.rider);}}
   drawWorldExtras();rainDraw(dt||0.016);
   // shadow map from the sun
   const post=Q.post&&setupRT(W2,H2);setupShadow(Q.shadow);
