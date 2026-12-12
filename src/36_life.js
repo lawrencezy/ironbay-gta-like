@@ -40,7 +40,7 @@ function lifeState(p,dt){
       p.hop=g.laugh>0?Math.abs(Math.sin(G.simT*15+p.tmp*5))*0.035:0;break;}
     case 'bus':case 'gawk':case 'browse':
       p.h=dampAng(p.h,p.face??p.h,4,dt);p.look=p.state==='gawk'?0:Math.sin(G.simT*0.55+p.tmp*9)*0.5;
-      if(p.t!==undefined){p.t-=dt;if(p.t<=0)toWalk(p);}break;
+      if(p.t!==undefined){p.t-=dt;if(p.t<=0){if(p.lfm&&p.state==='browse'){p.state='mwalk';p.mT=4+rnd()*6;}else toWalk(p);}}break;
     case 'film':p.h=dampAng(p.h,Math.atan2(p.ex-p.x,p.ez-p.z),5,dt);p.look=0;p.t-=dt;if(p.t<=0)toWalk(p);break;
     case 'sit':p.t-=dt;if(p.t<=0)toWalk(p);break;
     case 'cower':p.crk=Math.min(1,(p.crk||0)+dt*5);p.t-=dt;if(p.t<=0)fleeFrom(p,p.ex,p.ez,2+rnd()*2.5);break;
@@ -84,7 +84,8 @@ function lifeEvents(){
     const sp=c.spd;if(c.lfV!==undefined&&c.lfV-sp>6.5&&Math.abs(c.x-pp.x)+Math.abs(c.z-pp.z)<150)lifeEvent('crash',c.x,c.z);c.lfV=sp;}
 }
 // ---- groups chatting on the pavement ----
-function hiddenSpot(pp,x,z,dmin,dmax){const d=Math.hypot(x-pp.x,z-pp.z);return d>=dmin&&d<=dmax&&(d>78||!inView(x,z));}
+// where someone can appear without popping up in front of the player: far enough, out of view, or behind a building
+function hiddenSpot(pp,x,z,dmin,dmax){const d=Math.hypot(x-pp.x,z-pp.z);return d>=dmin&&d<=dmax&&(d>78||!inView(x,z)||!los(cam.x,cam.z,x,z));}
 function nearAreas(pp,r){const o=[];for(const a of AREAS)if(Math.hypot(clamp(pp.x,a.x0,a.x1)-pp.x,clamp(pp.z,a.z0,a.z1)-pp.z)<r)o.push(a);return o;}
 function makeGroup(a,s,cx,cz,m){
   const R=0.5+0.1*m,a0=rnd()*TAU,g={x:cx,z:cz,mem:[],t:35+rnd()*55,spk:null,spkT:0,laugh:-5,gone:false};
@@ -120,6 +121,7 @@ function lifeScan(){
   const pp=refPoint(),wet=G.rainK>0.4;
   for(const p of peds){if(!p.lf||!isCiv(p))continue;const st=p.state;
     if(st==='ret'&&p.reA){p.area=nearestArea(p.x,p.z);p.reA=0;}
+    if(st==='ret'&&inLane(p.x,p.z)){const M=MARKET;p.state='mwalk';p.leave=true;p.mdir=p.z<M.z?-1:1;p.mT=1e9;p.mx=p.x<M.lx0-0.6||p.x>M.lx1+0.6?p.x:p.x<M.cx?M.lx0+0.9:M.lx1-0.9;}
     if(st==='walk'&&p.spd0&&!p.jog)p.spd=p.spd0*(wet?(p.umbC?1.12:1.45):1);
     if(st==='sit'&&G.rainK>0.3&&!p.stop&&!p.lfm)toWalk(p);
     if(!LSTAND[st]||st==='cower')continue;
@@ -129,6 +131,8 @@ function lifeScan(){
   }
   if(Math.hypot(pp.x-(LIFE.px??pp.x),pp.z-(LIFE.pz??pp.z))>150)for(const bn of BENCHES)bn.roll=undefined;LIFE.px=pp.x;LIFE.pz=pp.z;
 }
+// inside the night market, people leave along the lane instead of through the walls
+function inLane(x,z){const M=MARKET;return x>M.lx0-2.9&&x<M.lx1+2.9&&z>M.zin0+0.5&&z<M.zin1-0.5;}
 function lifeCap(){return Math.round(Q.peds*0.4);}
 function lifePopulate(){
   const pp=refPoint(),h=G.hour,late=h>=1&&h<5;

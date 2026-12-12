@@ -26,9 +26,9 @@ SIGN_DEFS.push(['n_ktv','星海 KTV','','#0b0a14','#ff4fd8','n'],['n_bar','夜�
  ['v_hotel','海景旅馆','','#0a0e12','#7dff9a','nv'],['v_ktv','歌舞厅','','#12061a','#ff4fd8','nv'],['v_gold','金银首饰','','#140c04','#ffd23a','nv'],
  ['v_dent','牙科诊所','','#06101a','#7fd8ff','nv'],['v_chess','棋牌室','','#120606','#ff5a3a','nv'],['v_teah','老字号茶楼','','#100c06','#ffc46a','nv'],
  ['v_pharm','大药房','','#04140c','#5aff9a','nv'],['v_photo','照相馆','','#0c0c14','#ffffff','nv'],
- ['s_skewer','烤串','','#d8401c','#fff4d8'],['s_tofu','臭豆腐','','#2a2a2a','#ffd23a'],['s_fried','炒粉','','#e8a020','#2a1406'],['s_sweet','糖水','','#f28ab8','#ffffff'],
- ['s_oyster','生蚝','','#1d6fbf','#ffffff'],['s_milk','奶茶','','#f0dcc0','#6b3e1f'],['s_chick','炸鸡','','#f2c230','#7a1f0c'],['s_noodle','凉皮','','#c43a2a','#ffffff'],
- ['s_pancake','煎饼','','#f0e6c8','#a0281a'],['s_squid','铁板鱿鱼','','#2a5a9a','#ffe14a'],['s_ice','冰粉','','#3ac8c8','#ffffff'],['s_potato','烤红薯','','#7a3a1a','#ffd8a0'],
+ ['s_skewer','烤串','','#7a1a0c','#ffe0a0'],['s_tofu','臭豆腐','','#1c1c1c','#ffd23a'],['s_fried','炒粉','','#6a3a08','#ffe14a'],['s_sweet','糖水','','#6a1a3a','#ffc0dc'],
+ ['s_oyster','生蚝','','#0c2a5a','#bfe8ff'],['s_milk','奶茶','','#4a2a14','#f6e3c4'],['s_chick','炸鸡','','#6a4a08','#ffe14a'],['s_noodle','凉皮','','#6a140c','#ffffff'],
+ ['s_pancake','煎饼','','#3a2a10','#ffd8a0'],['s_squid','铁板鱿鱼','','#0c2a4a','#ffe14a'],['s_ice','冰粉','','#0a3a3a','#c8ffff'],['s_potato','烤红薯','','#3a1a0a','#ffb870'],
  ['market','铁湾夜市','南岸 · 每晚六点开市','#b8141c','#ffe08a'],['bus','公交站','南岸夜市 · 海滨大道 · 码头','#1d6fbf','#ffffff'],
  ['ad_market','南岸夜市','每晚六点 · 不见不散','#b8141c','#ffe08a'],['ad_phone','新手机','夜景随手拍 越拍越清楚','#16161c','#9fe8ff']);
 const ATLAS={cells:{},tex:null};

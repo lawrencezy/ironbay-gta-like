@@ -5,7 +5,8 @@ const BLDS=[],BENCHES=[];
 const S=(x,y,z,yw,sx,sy,sz,pt,c,m,tag,rl=0,p1=0)=>{ST.push([x,y,z,yw,sx,sy,sz,pt,c[0],c[1],c[2],m,rl,p1,0,0,tag]);};
 const SB=(x0,y0,z0,x1,y1,z1,c,m,tag)=>{ST.push([(x0+x1)/2,(y0+y1)/2,(z0+z1)/2,0,x1-x0,y1-y0,z1-z0,0,c[0],c[1],c[2],m,0,0,0,0,tag]);};
 const GW=(x,y,z,sx,sy,sz,c,tag)=>{GLW.push([x,y,z,0,sx,sy,sz,0,c[0],c[1],c[2],M.GLOW,0,0,0,0,tag]);};
-const COL=(x0,z0,x1,z1,top,k,ref)=>{const o={x0,z0,x1,z1,top,k,ref,on:true,q:0};COLS.push(o);return o;};
+let HASHED=false; // colliders made after the spatial hash is built (detail modules) go straight into it
+const COL=(x0,z0,x1,z1,top,k,ref)=>{const o={x0,z0,x1,z1,top,k,ref,on:true,q:0};COLS.push(o);if(HASHED)hashCol(o);return o;};
 // a sign: front face (local +z) faces yaw direction; cell from the atlas
 const SIGN=(x,y,z,yw,w,h,key,frame)=>{S(x,y,z,yw,w,h,0.22,0,frame||C3(0x202226),M.SIGN,undefined,0,ATLAS.cells[key]??0);};
 const PL={
@@ -302,6 +303,7 @@ for(let i=0;i<N;i++){BLK.push([]);for(let j=0;j<N;j++){
   lamp(cx+4,z1-0.7,0,1);if(b.d!=='safe')lamp(x1-0.7,cz-4,1,0);
   if(i===0)lamp(x0+0.7,cz+4,-1,0);
   if(j===0||j===CANAL_J+1)lamp(cx-4,z0+0.7,0,-1);
+  if(b.d==='market')KEEP.push([308,z0+1,6.5],[308,z1-1,6.5]); // the lane's ends (22_market.js)
   if(b.d!=='docks'&&b.d!=='site')furnish(b);
 }}
 
@@ -415,8 +417,9 @@ SB(-1600,-3,-1600,2200,-1.2,2200,C3(0x1a4f5e),M.WATER);
 
 // ---- spatial hash of colliders ----
 const HO=120,HS=16,HD=64,HG=Array.from({length:HD*HD},()=>[]);
-for(const c of COLS){const i0=clamp(Math.floor((c.x0+HO)/HS),0,HD-1),i1=clamp(Math.floor((c.x1+HO)/HS),0,HD-1),j0=clamp(Math.floor((c.z0+HO)/HS),0,HD-1),j1=clamp(Math.floor((c.z1+HO)/HS),0,HD-1);
+function hashCol(c){const i0=clamp(Math.floor((c.x0+HO)/HS),0,HD-1),i1=clamp(Math.floor((c.x1+HO)/HS),0,HD-1),j0=clamp(Math.floor((c.z0+HO)/HS),0,HD-1),j1=clamp(Math.floor((c.z1+HO)/HS),0,HD-1);
   for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)HG[j*HD+i].push(c);}
+for(const c of COLS)hashCol(c);HASHED=true;
 let QSTAMP=0;
 function query(x,z,r,out){QSTAMP++;out.length=0;
   const i0=clamp(Math.floor((x-r+HO)/HS),0,HD-1),i1=clamp(Math.floor((x+r+HO)/HS),0,HD-1),j0=clamp(Math.floor((z-r+HO)/HS),0,HD-1),j1=clamp(Math.floor((z+r+HO)/HS),0,HD-1);

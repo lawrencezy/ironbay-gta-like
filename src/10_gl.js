@@ -127,11 +127,13 @@ void main(){
  else if(m==24){
   if(vLN.z>0.5){vec2 f=vec2(vL.x/vS.x+0.5,vL.y/vS.y+0.5);float hs=h21(vec2(vSd*71.3,vSd*13.1));
    if(vD.y<0.5){float shut=uNt*step(0.42,hs),fr=min(step(f.x,0.035)+step(0.965,f.x)+step(0.9,f.y),1.);
-    vec3 ins=mix(vec3(0.13,0.12,0.11),vec3(0.45,0.38,0.28),step(0.6,h21(floor(f*vec2(9.,4.))+vSd*7.)))*(0.55+0.45*step(0.3,f.y));
+    float dr=step(abs(f.x-0.3-0.4*fract(hs*7.)),0.1)*step(f.y,0.86),sh=step(0.84,fract(f.y*3.6))*step(0.12,f.y)*(1.-dr),frs=pow(1.-max(dot(N,V),0.),3.);
+    vec3 gls=mix(vec3(0.05,0.07,0.09),vec3(0.45,0.4,0.33),sh*0.6)*(1.-dr*0.5);
     vec3 rol=vec3(0.5,0.52,0.54)*(0.8+0.2*step(0.5,fract(f.y*vS.y*6.)));
-    col=mix(mix(ins,rol,shut),col*0.75,fr);em=(1.-shut)*(1.-fr)*uNt*vec3(1.,0.8,0.52)*(0.45+0.35*h21(vec2(hs,3.1)));sp=0.4*(1.-shut)*(1.-fr);}
+    col=mix(mix(gls,rol,shut),col*0.75,fr);
+    em=(1.-fr)*(1.-shut)*(uHor*(0.08+0.5*frs)*(1.-uNt)+uNt*vec3(1.,0.8,0.55)*(0.2+0.3*sh)*(0.7+0.5*h21(vec2(hs,3.1))));sp=(1.-shut)*(1.-fr)*1.2;}
    else{float op=smoothstep(0.3,0.7,uNt);vec3 tarp=mix(vec3(0.16,0.3,0.6),vec3(0.86,0.87,0.88),step(0.5,fract(f.x*7.)));
-    col=mix(tarp,col,op);em=col*op*0.45;}}
+    col=mix(tarp,col,op);em=col*op*0.16;}}
   else col*=0.72;
  }
  float wt=uWet*step(0.5,N.y)*((m>=3&&m<=5)||m==19||m==20||m==0||m==14?1.:0.);
