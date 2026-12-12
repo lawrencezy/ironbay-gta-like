@@ -34,8 +34,8 @@ function pedUpdate(p,dt){
   if(p.hitCd>0)p.hitCd-=dt;
   switch(p.state){
     case 'walk':{p.s+=p.dir*p.spd*dt;const q=areaPos(p.area,p.s);const h=SIDEH[q[2]]+(p.dir<0?PI:0);
-      p.h+=angDiff(p.h,h)*Math.min(1,dt*8);p.x=q[0];p.z=q[1];p.ph+=p.spd*dt*4.2;p.amp=0.5;p.run=0;
-      if(rnd()<dt*0.04){p.state='idle';p.t=1.5+rnd()*4;}break;}
+      p.h+=angDiff(p.h,h)*Math.min(1,dt*8);p.x=q[0];p.z=q[1];p.ph+=p.spd*dt*(p.jog?2.8:4.2);p.amp=p.jog?0.95:p.gait||0.5;p.run=p.jog?1:0;
+      if(!p.jog&&rnd()<dt*0.04){p.state='idle';p.t=1.5+rnd()*4;}break;}
     case 'idle':p.amp*=0.9;p.t-=dt;p.look=Math.sin(G.simT*0.7+p.s)*0.5;if(p.t<=0){p.state='walk';p.look=0;}break;
     case 'wait':p.amp*=0.9;p.look=Math.sin(G.simT*0.9+p.s)*0.6;break;
     case 'flee':{p.t-=dt;const sp=5.4;p.x+=p.fx*sp*dt;p.z+=p.fz*sp*dt;p.h=Math.atan2(p.fx,p.fz);p.ph+=sp*dt*2.9;p.amp=0.95;p.run=1;pushOut(p,0.35);
@@ -50,6 +50,7 @@ function pedUpdate(p,dt){
     case 'board':boardUpdate(p,dt);break;
     case 'escape':escapeUpdate(p,dt);break;
     case 'getup':p.bp*=Math.exp(-8*dt);p.t-=dt;if(p.t<=0&&(p.team||p.boss)){p.bp=0;p.state=p.boss?'escape':'fight';break;}if(p.t<=0){p.bp=0;p.state='flee';p.t=2.5;const a=rnd()*TAU;p.fx=Math.sin(a);p.fz=Math.cos(a);}break;
+    default:lifeState(p,dt); // the city's own states (36_life.js): chat, bus, sit, cower, film, gawk, browse, dance, mwalk, vend
   }
   p.y=ground(p.x,p.z)+(p.yo||0);
 }
@@ -60,39 +61,115 @@ function scare(p,ax,az,vx,vz){
   p.fx=px;p.fz=pz;p.state='flee';p.t=1.2+rnd()*0.8;
 }
 // ---- drawing ----
+const PHONEC=C3(0x111111),TEEW=C3(0xf4f4f0),UMBS=C3(0x2a2b30),CANEC=C3(0x6a4a2c),SEAT0={roll:0};
+// life poses (set by pedPose for the city's own people): elbow and hand of the right arm (0..5) and the left arm (6..11), body space
+const ARM=new Float32Array(12),POSE={m:0,phone:0,umb:null,cane:0,nod:0,lk:0};
+function armSet(o,s,ex,ey,ez,hx,hy,hz){ARM[o]=ex*s;ARM[o+1]=ey;ARM[o+2]=ez;ARM[o+3]=hx*s;ARM[o+4]=hy;ARM[o+5]=hz;}
+const armL=(ex,ey,ez,hx,hy,hz)=>{armSet(6,1,ex,ey,ez,hx,hy,hz);POSE.m|=2;},armR=(ex,ey,ez,hx,hy,hz)=>{armSet(0,-1,ex,ey,ez,hx,hy,hz);POSE.m|=1;};
+function standStyle(p,free){ // free: bit 1 right arm free, bit 2 left arm free
+  const sy=p.sty|0;
+  if(sy===1&&free===3){armL(0.37,1.12,0.12,-0.1,1.2,0.22);armR(0.37,1.1,0.12,-0.1,1.17,0.24);}
+  else if(sy===2){if(free&2)armL(0.5,1.2,-0.02,0.29,0.98,0.03);if(free&1)armR(0.5,1.2,-0.02,0.29,0.98,0.03);}
+  else if(sy===3&&free===3){armL(0.37,1.12,-0.12,0.09,0.98,-0.22);armR(0.37,1.12,-0.12,0.09,0.96,-0.23);}
+}
+function pedPose(p,st){
+  POSE.m=0;POSE.phone=0;POSE.umb=null;POSE.cane=0;POSE.nod=0;POSE.lk=0;
+  const t=G.simT,ph=p.ph||0,sw=Math.sin(ph)*(p.amp||0);
+  if(st==='down'||st==='getup'||st==='sit'&&!p.eat)return;
+  if(st==='sit'){const e=0.5+0.5*Math.sin(t*1.7+(p.tmp||0)*9);armR(0.36,1.1,0.24,0.14,1.12+0.38*e,0.42-0.18*e);return;}
+  if(st==='cower'){armL(0.42,1.7,0.22,0.12,1.86,0.08);armR(0.42,1.7,0.22,0.12,1.86,0.08);POSE.nod=0.45;return;}
+  // umbrella in the rain (right hand), or a hand over the head; a walking stick
+  const wet=G.rainK>0.25+0.25*(p.tmp||0)&&st!=='dance'&&st!=='vend';
+  if(wet&&p.umbC){armR(0.36,1.14,0.1,0.18,1.3,0.32);POSE.umb=p.umbC;}
+  else if(p.cane&&(st==='walk'||st==='idle')){armR(0.36,1.12,0.06,0.3,0.93,0.27);POSE.cane=1;}
+  const run=(p.run||0)>0.5;
+  if(run){for(const s of [-1,1]){if(s<0&&POSE.m&1)continue;const a=-sw*s*1.25,ex=0.36,ey=1.44-0.28*Math.cos(a),ez=-0.28*Math.sin(a);
+    armSet(s<0?0:6,s,ex,ey,ez,ex-0.07,ey+0.12+0.05*Math.sin(a),ez+0.24);POSE.m|=s<0?1:2;}
+    if(wet&&!p.umbC&&!(POSE.m&2))armL(0.4,1.62,0.18,0.12,1.88,0.05);return;}
+  switch(st){
+    case 'film':if(p.call){armL(0.47,1.4,0.16,0.2,1.64,0.06);POSE.phone=3;}else{armL(0.36,1.37,0.27,0.15,1.56,0.5);POSE.phone=2;POSE.nod=-0.05;}break;
+    case 'chat':if(p.ges>0){const g=p.gph||0,k=p.ges;armL(0.42,1.14,0.16,0.24+0.09*Math.sin(g)*k,1.16+0.14*Math.max(0,Math.sin(g*1.7))*k,0.44);
+        if(!(POSE.m&1))armR(0.42,1.14,0.16,0.24+0.09*Math.sin(g+2)*k,1.12+0.12*Math.max(0,Math.sin(g*1.3+1))*k,0.4);}
+      else if(p.phone&&p.sty===0){armL(0.36,1.18,0.08,0.18,1.2,0.34);POSE.phone=1;POSE.nod=0.4;}
+      else standStyle(p,POSE.m&1?2:3);
+      POSE.nod+=p.nod||0;break;
+    case 'dance':{const b=G.simT*2.2+(p.dph||0),u=Math.sin(b),v=Math.cos(b*0.5);
+      armL(0.52,1.42+0.12*u,0.06,0.62,1.58+0.32*u,0.12+0.22*v);armR(0.52,1.42-0.12*u,0.06,0.62,1.58-0.32*u,0.12-0.22*v);POSE.lk=0.25*v;break;}
+    case 'vend':{const b=t*3.1+(p.tmp||0)*7;armL(0.36,1.16,0.2,0.2,1.05,0.46+0.05*Math.sin(b));armR(0.36,1.16,0.2,0.2,1.07+0.06*Math.max(0,Math.sin(b*1.3)),0.44);POSE.nod=0.3;break;}
+    case 'gawk':if(p.sty===3||p.sty===1)standStyle(p,POSE.m&1?2:3);else if(p.sty===2)standStyle(p,POSE.m&1?2:3);break;
+    default:
+      if(p.phone&&(st==='bus'||st==='browse'||st==='idle'||st==='mwalk'&&p.phw||st==='walk'&&p.phw)){armL(0.36,1.18,0.08,0.18,1.2,0.34);POSE.phone=1;POSE.nod=0.4;}
+      else if(st==='walk'||st==='mwalk'||st==='ret'){if(p.old&&!POSE.cane&&!(POSE.m&1))standStyle({sty:3},3);}
+      else standStyle(p,POSE.m&1?2:3);
+  }
+  if(wet&&!p.umbC&&!(POSE.m&2)&&st!=='chat')armL(0.4,1.62,0.18,0.12,1.88,0.05);
+}
 function drawPed(p,seat){
+  const st=p.state;if(!seat&&st==='sit')seat=SEAT0;
+  const civ=!!p.lf&&!p.team&&!p.boss&&!p.mission,lying=st==='down'||st==='getup';
+  if(civ)pedPose(p,st);else{POSE.m=0;POSE.phone=0;POSE.umb=null;POSE.cane=0;POSE.nod=0;POSE.lk=0;}
+  const cr=st==='cower'?clamp(p.crk||0,0,1):0,drop=cr*0.4,lean=lying?0:(p.lean||0)+cr*0.42,cl=Math.cos(lean),sl=Math.sin(lean);
   const k=p.sc||1,bp=(p.bp||0)+(p.run||0)*0.16*(p.amp||0),cb=Math.cos(bp),sb=Math.sin(bp),h=p.h,cs=Math.cos(h),sn=Math.sin(h);
   const bob=Math.abs(Math.sin(p.ph))*0.045*(p.amp||0);
-  const X=p.x,Y=p.y+0.16*Math.abs(Math.sin(p.bp||0))+bob-(seat?0.25:0),Z=p.z,rl=seat?seat.roll:0;
-  // part centre in body space -> world; body pitch about the feet, then yaw
-  const part=(lx,ly,lz,sx,sy,sz,cc,pt)=>{lx*=k;ly*=k;lz*=k;
+  const X=p.x,Y=p.y+0.16*Math.abs(Math.sin(p.bp||0))+bob-(seat?(st==='sit'?0.32:0.25):0)+(p.hop||0),Z=p.z,rl=seat?seat.roll:0;
+  // part centre in body space -> world: the upper body drops and leans about the hips, then body pitch about the feet, then yaw
+  const part=(lx,ly,lz,sx,sy,sz,cc,pt,r2=0,yo=0)=>{
+    if((lean||drop)&&ly>0.83){const dy=ly-0.88;ly=0.88-drop+dy*cl-lz*sl;lz=dy*sl+lz*cl;pt+=lean;}
+    lx*=k;ly*=k;lz*=k;
     if(rl){const c2=Math.cos(rl),s2=Math.sin(rl),x2=lx*c2-ly*s2;ly=lx*s2+ly*c2;lx=x2;}
-    const y2=ly*cb-lz*sb,z2=ly*sb+lz*cb;BO.push(X+lx*cs+z2*sn,Y+y2,Z-lx*sn+z2*cs,h,sx*k,sy*k,sz*k,pt+bp,cc[0],cc[1],cc[2],M.PLAIN,rl);};
-  const sw=Math.sin(p.ph)*(p.amp||0),run=p.run||0;
+    const y2=ly*cb-lz*sb,z2=ly*sb+lz*cb;BO.push(X+lx*cs+z2*sn,Y+y2,Z-lx*sn+z2*cs,h+yo,sx*k,sy*k,sz*k,pt+bp,cc[0],cc[1],cc[2],M.PLAIN,rl+r2);};
+  // a box from point a to point b (body space)
+  const limb=(ax,ay,az,bx,by,bz,w,d,cc)=>{const ux=bx-ax,uy=by-ay,uz=bz-az,L=Math.hypot(ux,uy,uz)||1e-4;
+    part((ax+bx)/2,(ay+by)/2,(az+bz)/2,w,L,d,cc,Math.atan2(-uz,-uy),Math.asin(clamp(ux/L,-1,1)));};
+  const sw=Math.sin(p.ph)*(p.amp||0),run=p.run||0,lc=p.skirt?p.skin:p.pants;
   // legs + shoes
-  for(const s of [-1,1]){let a=sw*s*(1+run*0.4);if(seat)a=-1.25;
-    const cy=0.88-0.42*Math.cos(a),cz=-0.42*Math.sin(a);part(0.12*s,cy,cz,0.2,0.84,0.22,p.skirt?p.skin:p.pants,a);
-    part(0.12*s,0.88-0.82*Math.cos(a)-0.06*Math.sin(a),-0.82*Math.sin(a)+0.06*Math.cos(a),0.21,0.1,0.32,p.shoe||SHOE[0],a);}
-  if(p.skirt)part(0,0.78,0,0.52,0.36,0.34,p.pants,0);
+  if(cr>0.01){for(const s of [-1,1]){const hy=0.88-drop,kx=(0.12+0.04*cr)*s,ky=0.46+0.04*cr,kz=0.34*cr,fz=0.12*cr;
+      limb(0.12*s,hy,0,kx,ky,kz,0.2,0.22,lc);limb(kx,ky,kz,0.13*s,0.1,fz,0.19,0.21,lc);part(0.13*s,0.05,fz+0.06,0.21,0.1,0.32,p.shoe||SHOE[0],0);}
+    if(p.skirt)part(0,0.78-drop,0.1*cr,0.52,0.36,0.34,p.pants,0);}
+  else if(civ&&run>0.5&&!seat){const am=p.amp||0;
+    for(const s of [-1,1]){const u=p.ph+(s>0?0:PI),a=Math.sin(u)*am*1.15,kb=(0.2+1.05*Math.max(0,-Math.cos(u)))*am,
+      kx=0.12*s,ky=0.88-0.44*Math.cos(a),kz=-0.44*Math.sin(a),fy=ky-0.44*Math.cos(a+kb),fz=kz-0.44*Math.sin(a+kb);
+      limb(kx,0.88,0,kx,ky,kz,0.2,0.22,p.jog?p.pants:lc);limb(kx,ky,kz,kx,fy,fz,0.18,0.2,p.jog||p.skirt?p.skin:p.pants);
+      part(kx,fy-0.02,fz+0.06,0.21,0.1,0.32,p.shoe||SHOE[0],a+kb);}
+    if(p.skirt)part(0,0.78,0,0.52,0.36,0.34,p.pants,0);}
+  else{for(const s of [-1,1]){let a=sw*s*(1+run*0.4);if(seat)a=-1.25;
+      const cy=0.88-0.42*Math.cos(a),cz=-0.42*Math.sin(a);part(0.12*s,cy,cz,0.2,0.84,0.22,lc,a);
+      part(0.12*s,0.88-0.82*Math.cos(a)-0.06*Math.sin(a),-0.82*Math.sin(a)+0.06*Math.cos(a),0.21,0.1,0.32,p.shoe||SHOE[0],a);}
+    if(p.skirt)part(0,0.78,0,0.52,0.36,0.34,p.pants,0);}
   // torso
   const tc=p.jk||p.shirt;part(0,1.17,0,0.5,0.62,0.28,tc,0);
-  if(p.jk&&p.tee!==false)part(0,1.2,0.142,0.2,0.5,0.02,p.shirt===p.jk?C3(0xf4f4f0):p.shirt,0);
+  if(p.jk&&p.tee!==false)part(0,1.2,0.142,0.2,0.5,0.02,p.shirt===p.jk?TEEW:p.shirt,0);
   // arms + hands
-  for(const s of [-1,1]){let a=-sw*s*0.85*(1+run*0.5);if(seat)a=-1.0;
-    const phone=p.phone&&(p.state==='idle'||p.state==='wait')&&s===1;if(phone)a=-2.3;
+  for(const s of [-1,1]){
+    if(POSE.m&(s<0?1:2)){const o=s<0?0:6;limb(0.33*s,1.44,0,ARM[o],ARM[o+1],ARM[o+2],0.14,0.16,tc);limb(ARM[o],ARM[o+1],ARM[o+2],ARM[o+3],ARM[o+4],ARM[o+5],0.13,0.15,tc);
+      part(ARM[o+3],ARM[o+4],ARM[o+5],0.12,0.13,0.13,p.skin,0);continue;}
+    let a=-sw*s*0.85*(1+run*0.5);if(seat)a=-1.0;
+    const phone=!civ&&p.phone&&(p.state==='idle'||p.state==='wait')&&s===1;if(phone)a=-2.3;
     if(s===-1&&p.punchT>0)a=-1.65*Math.sin(clamp(1-p.punchT/0.34,0,1)*PI);
     const gun=s===-1&&!seat&&(p.gunOut||(p===player&&p.aimT>0&&G.wi!=='fist'));if(gun)a=-1.5;
     part(0.33*s,1.44-0.27*Math.cos(a),-0.27*Math.sin(a),0.14,0.54,0.16,tc,a);
     part(0.33*s,1.44-0.6*Math.cos(a),-0.6*Math.sin(a),0.12,0.13,0.13,p.skin,a);
-    if(phone)part(0.3,1.44-0.66*Math.cos(a),-0.66*Math.sin(a),0.05,0.16,0.09,C3(0x111111),a);
+    if(phone)part(0.3,1.44-0.66*Math.cos(a),-0.66*Math.sin(a),0.05,0.16,0.09,PHONEC,a);
     if(gun)part(0.33*s,1.44-0.74*Math.cos(a),-0.74*Math.sin(a),0.07,0.3,0.13,GUNC,a);}
-  // head + hair
-  const lk=p.look||0,hy=1.64;
-  part(0,hy,0,0.27,0.29,0.27,p.skin,0);
+  // things in hand: phone, umbrella, walking stick
+  if(POSE.phone){const hx=ARM[9],hy=ARM[10],hz=ARM[11];
+    if(POSE.phone===1)part(hx-0.02,hy+0.05,hz+0.03,0.09,0.02,0.16,PHONEC,-0.5);
+    else if(POSE.phone===2)part(hx-0.02,hy+0.07,hz+0.04,0.17,0.09,0.02,PHONEC,0);
+    else part(hx-0.05,hy+0.02,hz,0.02,0.15,0.08,PHONEC,0);
+    if(ENV.nt>0.3&&POSE.phone>1)BG.push(X+(hx*cs+hz*sn)*k,Y+(hy+0.07-drop)*k,Z+(-hx*sn+hz*cs)*k,0,0.3,0.3,0.3,0,0.25,0.3,0.4,M.GLOW);}
+  if(POSE.umb){const c=POSE.umb,hx=ARM[3],hy=ARM[4],hz=ARM[5],ux=-0.08,uy=2.16,uz=0.1;
+    limb(hx,hy-0.1,hz,ux,uy,uz,0.035,0.035,UMBS);
+    part(ux,uy,uz,1.14,0.06,1.14,c,0);part(ux,uy+0.03,uz,1.12,0.06,1.12,c,0,0,0.785);part(ux,uy+0.1,uz,0.4,0.1,0.4,c,0);part(ux,uy+0.2,uz,0.04,0.14,0.04,UMBS,0);}
+  if(POSE.cane){const f=Math.sin(p.ph)*0.12;limb(ARM[3],ARM[4]+0.05,ARM[5],-0.32,0.02,0.36+f,0.045,0.045,CANEC);}
+  // head + hair: nod, then turn
+  const lk=(st==='flee'||st==='ret'||lying||st==='board'||st==='escape')?0:(p.look||0)+POSE.lk,nod=POSE.nod,hy=1.64;
+  const cl2=Math.cos(lk),sl2=Math.sin(lk),cn=Math.cos(nod),snd=Math.sin(nod);
+  const head=(ox,oy,oz,sx,sy,sz,cc)=>{const y1=oy*cn-oz*snd,z0=oy*snd+oz*cn,x1=ox*cl2+z0*sl2,z1=-ox*sl2+z0*cl2;part(x1,hy+y1,z1,sx,sy,sz,cc,nod,0,lk);};
+  head(0,0,0,0.27,0.29,0.27,p.skin);
   const hc=p.hair;
-  if(p.hs===0)part(0,1.8,-0.02,0.29,0.08,0.3,hc,0);
-  else if(p.hs===1){part(0,1.8,-0.02,0.3,0.09,0.31,hc,0);part(0,1.6,-0.15,0.3,0.42,0.06,hc,0);}
-  else if(p.hs===2){part(0,1.8,-0.02,0.3,0.09,0.31,hc,0);part(0,1.66,-0.2,0.1,0.22,0.1,hc,0);}
-  else if(p.hs===4){part(0,1.82,0,0.3,0.08,0.31,p.cap,0);part(0,1.79,0.2,0.28,0.03,0.16,p.cap,0);}
+  if(p.hs===0)head(0,0.16,-0.02,0.29,0.08,0.3,hc);
+  else if(p.hs===1){head(0,0.16,-0.02,0.3,0.09,0.31,hc);head(0,-0.04,-0.15,0.3,0.42,0.06,hc);}
+  else if(p.hs===2){head(0,0.16,-0.02,0.3,0.09,0.31,hc);head(0,0.02,-0.2,0.1,0.22,0.1,hc);}
+  else if(p.hs===4){head(0,0.18,0,0.3,0.08,0.31,p.cap);head(0,0.15,0.2,0.28,0.03,0.16,p.cap);}
   if(!seat)BA.push(X,ground(X,Z)+0.04,Z,0,0.85,0.02,0.85,0,0.3,0,0,M.SHADOW);
 }
