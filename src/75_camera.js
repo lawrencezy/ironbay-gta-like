@@ -6,14 +6,16 @@ function refPoint(){return G.state==='title'?{x:330,z:310,y:0}:(player.car||play
 function inView(x,z){const fx=cam.tx-cam.x,fz=cam.tz-cam.z,l=Math.hypot(fx,fz)||1,dx=x-cam.x,dz=z-cam.z,d=Math.hypot(dx,dz)||1;return (dx*fx+dz*fz)/(d*l)>0.3;}
 function carNear(x,z,r){for(const c of cars)if((c.x-x)**2+(c.z-z)**2<r*r)return true;return false;}
 const distTo=(x,z)=>{const p=refPoint();return Math.hypot(x-p.x,z-p.z);};
+function lookBack(){return !!(player.car&&G.state==='play'&&(keys.KeyB||btn.lb));}  /* fun: hold B or the 后视 button */
 function updateCamera(dt){
   const asp=cv.clientWidth/Math.max(1,cv.clientHeight);
   if(G.state==='title'){const a=G.simT*0.04,cx=330,cz=310;cam.x=cx+Math.sin(a)*300;cam.z=cz+Math.cos(a)*300;cam.y=125;cam.tx=cx;cam.ty=22;cam.tz=cz;cam.fov=clamp(2*Math.atan(Math.tan(0.86)/asp),0.95,1.42);return;}
-  const car=player.car,tgt=car||player,mode=CAM_MODES[G.camMode];
+  if(cam.shot){if(cam.shot(dt))return;cam.shot=null;}  /* fun: a scripted shot (stunt jump, dialogue) owns the camera while it returns true */
+  const car=player.car,tgt=car||player,mode=CAM_MODES[G.camMode],lb=lookBack();
   if(cam.dx||cam.dy){const k=0.006*G.camSens;cam.yaw-=cam.dx*k;cam.ptch=clamp(cam.ptch+cam.dy*k*0.7,-0.22,0.8);cam.dx=cam.dy=0;cam.dragT=1.8;}
   cam.dragT-=dt;
   const sp=car?car.spd:0;
-  if(car&&mode.hood&&!car.dead){const m=car.m,fx=Math.sin(car.h),fz=Math.cos(car.h),off=m.k==='moto'?0.2:m.l/2-0.5,hy=m.k==='moto'?1.45:(m.bh||m.h*0.5)+0.62;
+  if(car&&mode.hood&&!car.dead&&!lb){const m=car.m,fx=Math.sin(car.h),fz=Math.cos(car.h),off=m.k==='moto'?0.2:m.l/2-0.5,hy=m.k==='moto'?1.45:(m.bh||m.h*0.5)+0.62;
     cam.x=car.x+fx*off;cam.z=car.z+fz*off;cam.y=car.y+car.hy+hy+Math.sin(car.bp)*off;cam.yaw=car.h;cam.ptch=0;cam.dragT=0;cam.inCar=true;cam.occ=1;
     const la=30;cam.tx=cam.x+fx*la;cam.tz=cam.z+fz*la;cam.ty=cam.y-0.9-Math.tan(car.bp)*la;
     let fov=clamp(2*Math.atan(Math.tan(0.8)/asp),0.85,1.35)+clamp((sp-8)/42,0,1)*0.16+(car.nitroOn?0.1:0);cam.fov=damp(cam.fov,fov,4,dt);
@@ -28,6 +30,7 @@ function updateCamera(dt){
     const v=car.vfs||0;let want=car.h;
     if(sp>4&&v>0){const va=Math.atan2(car.vx,car.vz);want=car.h+angDiff(car.h,va)*0.65;}
     if(cam.dragT<=0){cam.yaw=dampAng(cam.yaw,want,2.2+Math.min(sp,40)*0.06,dt);cam.ptch=damp(cam.ptch,0,1.6,dt);}
+    if(lb){cam.lbOn=true;cam.yaw=want+PI;cam.dragT=0;cam.ptch=0;}else if(cam.lbOn){cam.lbOn=false;cam.yaw=want;}  /* fun: look back while held, snap back on release */
   }else if(cam.dragT<=0&&Math.hypot(player.vx,player.vz)>1.2)cam.yaw=dampAng(cam.yaw,player.h,1.1,dt);
   const fx=Math.sin(cam.yaw),fz=Math.cos(cam.yaw),rx=-fz,rz=fx;
   // the camera hangs off a pivot on the car/player; it looks a little ahead of it, so the car sits below the middle of the screen

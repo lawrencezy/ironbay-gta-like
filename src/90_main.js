@@ -374,7 +374,7 @@ function startGame(){
 const PERF={avg:1/60,acc:0,n:0};
 let last=0;
 function tick(dt){
-  if(G.state==='play'||G.state==='title'||G.state==='busted'||G.state==='downed'){readInput();const n=Math.ceil(dt/0.02),h=dt/n;for(let i=0;i<n;i++)step(h);}
+  if(G.state==='play'||G.state==='title'||G.state==='busted'||G.state==='downed'){readInput();const sd=dt*(G.slow||1)/* fun: slow motion */,n=Math.ceil(sd/0.02),h=sd/n;for(let i=0;i<n;i++)step(h);}
   else dlgStep(dt);
   updateCamera(dt);updateHUD(dt);auUpdate();
   PERF.acc+=dt;PERF.n++;if(PERF.acc>2){PERF.avg=PERF.acc/PERF.n;if(PERF.avg>0.026&&G.rs>0.6)G.rs=Math.max(0.6,G.rs-0.1);else if(PERF.avg<0.018&&G.rs<1)G.rs=Math.min(1,G.rs+0.05);PERF.acc=0;PERF.n=0;}
