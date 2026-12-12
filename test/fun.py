@@ -80,4 +80,75 @@ if 'acts' in parts:
            'ctx "%s", rounds %s, +$%d, saved %s' % (a, [(r['n'], r['lv'], r['after']) for r in lv if r], end['money'] - m0, end['saved'].get('amb')))
     bad = g.close(); ok = ok and not any('pageerror' in e for e in bad)
 
+CHEAT = r"""()=>{const I=__ib,MS=I.getMS(),pc=I.player.car;if(!MS)return 'none';const s=MS.step;if(!s)return 'nostep';
+ const tp=(c,x,z)=>{c.x=x;c.z=z;c.vx=c.vz=0;c.yr=0;c.vfs=0;};
+ const needCar=()=>{if(I.player.car)return I.player.car;const c=I.spawnCarNear('sports',I.player.x+3,I.player.z,0);I.player.x=c.x-2.5;I.enterCar(c);return c;};
+ if(I.DLG.cur||I.DLG.callT>0)I.dlgSkip();
+ switch(s.t){
+  case 'enter':{let want=s.which==='mine'?I.cars.find(o=>o.mine):s.which==='any'?null:MS.ents[s.which];
+    if(!want){needCar();break;}if(pc&&pc!==want)I.exitCar(true);I.player.x=want.x+Math.cos(want.h)*2.4;I.player.z=want.z-Math.sin(want.h)*2.4;I.player.y=want.y;I.enterCar(want);break;}
+  case 'goto':{let c=I.player.car;if(s.car)c=needCar();const tg=MS.target;if(!tg)break;if(c)tp(c,tg.x,tg.z);else{I.player.x=tg.x;I.player.z=tg.z;}break;}
+  case 'deliver':{const mc=MS.ents.car;if(I.player.car!==mc)break;tp(mc,s.x,s.z);break;}
+  case 'race':{if(MS.countdown>0)break;const cp=MS.cps[MS.ci];if(pc)tp(pc,cp.x,cp.z);break;}
+ }
+ return s.t;}"""
+
+# ---- the phone: from the pause menu, records, and a story mission replayed (and retried after a failure) ----
+if 'phone' in parts:
+    g = Game(844, 390, touch=True, mobile=True, scale=2); g.start(); g.js(QUIET)
+    g.js("()=>{const I=__ib;I.G.story=3;I.G.money=4321;I.SJ.done.beachE=1;I.SJ.best.beachE=41;}")
+    g.p.click('#pz'); g.p.wait_for_timeout(150); g.p.click('#phoneBtn'); g.p.wait_for_timeout(150)
+    rows = g.js("()=>[...document.querySelectorAll('#phL .phR')].map(r=>[r.querySelector('span').firstChild.textContent,!!r.querySelector('button:not([disabled])')])")
+    g.shot('fun_phone_story')
+    g.p.click('.phNav button[data-t=rec]'); g.p.wait_for_timeout(100); g.shot('fun_phone_rec')
+    rec = g.js("()=>document.getElementById('phL').textContent")
+    g.p.click('.phNav button[data-t=go]'); g.p.wait_for_timeout(100); g.shot('fun_phone_go')
+    report('phone', g.js("()=>__ib.G.state") == 'pause' and len(rows) == 11 and sum(1 for r in rows if r[1]) == 3 and '特技飞跃 1/10' in rec,
+           'replay rows %d (playable %d), records show "%s"' % (len(rows), sum(1 for r in rows if r[1]), rec[:40]))
+    # replay 「家人们」 (the race) from the phone, play it through with teleports
+    g.p.click('.phNav button[data-t=story]'); g.p.wait_for_timeout(100)
+    g.js("()=>{for(const r of document.querySelectorAll('#phL .phR'))if(r.querySelector('span').firstChild.textContent==='「家人们」')r.querySelector('button').click()}"); g.p.wait_for_timeout(600)
+    st = g.js("()=>{const M=__ib.getMS();return {state:__ib.G.state,replay:!!(M&&M.replay),title:M&&M.title,phone:document.getElementById('phone').hidden}}")
+    for k in range(200):
+        g.js(CHEAT); g.adv(0.4)
+        if g.js("()=>!__ib.getMS()") and k > 2: break
+    res = g.js("()=>({story:__ib.G.story,best:__ib.REPLAY.best,banner:document.getElementById('bS').textContent,saved:localStorage.getItem('ironbay.replays')})")
+    report('replay', st['replay'] and st['title'] == '家人们' and st['phone'] and res['story'] == 3 and '2' in res['best'] and '用时' in res['banner'],
+           'replayed 「%s」, story still %d, %s, saved %s' % (st['title'], res['story'], res['banner'], res['saved']))
+    # a replay that fails offers 重试, which replays the same mission again
+    g.js("()=>{__ib.replayStory(1)}"); g.p.wait_for_timeout(600); g.adv(0.5)
+    for k in range(20):
+        if g.js("()=>{const M=__ib.getMS();return M&&M.step&&M.step.t}") == 'deliver': break
+        g.js(CHEAT); g.adv(0.3)
+    g.js("()=>{const M=__ib.getMS();M.ents.car.hp=10;}"); g.adv(0.5)
+    f = g.js("()=>({state:__ib.G.state,why:document.getElementById('failS').textContent})")
+    g.p.click('#retry'); g.p.wait_for_timeout(600); g.adv(0.3)
+    again = g.js("()=>{const M=__ib.getMS();return M&&M.replay&&M.ri}")
+    report('replay retry', f['state'] == 'failed' and again == 1, 'failed (%s), retry replays mission %s' % (f['why'], again))
+    bad = g.close(); ok = ok and not any('pageerror' in e for e in bad)
+
+# ---- camera: the dialogue shot when standing still, the look-back ----
+if 'cam' in parts:
+    g = Game(844, 390, touch=True, mobile=True, scale=2); g.start()
+    for k in range(30):   # the first mission's call rings, then its lines come up
+        g.adv(0.5)
+        if g.js("()=>!!__ib.DLG.cur"): break
+    d = g.js("()=>{const I=__ib;return {dlg:!!I.DLG.cur,story:!!(I.getMS()&&I.getMS().story)}}")
+    g.adv(1.3)
+    c1 = g.js("()=>({shot:__ib.cam.shot===__ib.dialogueCam,x:__ib.cam.x,z:__ib.cam.z})")
+    g.shot('fun_dialogue_cam')
+    g.js("()=>{__ib.keys.KeyW=true}"); g.adv(0.3); g.js("()=>{__ib.keys.KeyW=false}")
+    c2 = g.js("()=>({shot:!!__ib.cam.shot})")
+    g.js("()=>{__ib.FUNSET.cine=false}"); g.adv(2)
+    c3 = g.js("()=>({shot:!!__ib.cam.shot})")
+    report('dialogue cam', d['dlg'] and d['story'] and c1['shot'] and not c2['shot'] and not c3['shot'], 'on while standing during the call, off on input and when switched off')
+    g.js(QUIET)
+    lb = g.js("""()=>{const I=__ib,c=I.spawnCarNear('sports',I.player.x+3,I.player.z,0);I.player.x=c.x-2.5;I.enterCar(c);for(let i=0;i<30;i++)I.tick(1/30);
+      const y0=I.cam.yaw;I.keys.KeyB=true;I.tick(1/30);const y1=I.cam.yaw;I.addHeat(1.2);I.tick(1/30);const btnShown=!document.getElementById('tLook').hidden;
+      I.keys.KeyB=false;I.tick(1/30);const y2=I.cam.yaw;const d=(a,b)=>Math.abs(((b-a)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI);
+      return {back:+d(c.h+Math.PI,y1).toFixed(2),front:+d(c.h,y2).toFixed(2),btn:btnShown}}""")
+    g.js("()=>{__ib.keys.KeyB=true}"); g.adv(0.1); g.shot('fun_lookback'); g.js("()=>{__ib.keys.KeyB=false}")
+    report('look back', lb['back'] < 0.3 and lb['front'] < 0.5 and lb['btn'], 'yaw off from straight back %.2f, after release off from forward %.2f, 后视 shown when wanted' % (lb['back'], lb['front']))
+    bad = g.close(); ok = ok and not any('pageerror' in e for e in bad)
+
 sys.exit(0 if ok else 1)

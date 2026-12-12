@@ -180,6 +180,7 @@ const CH_NAMES=['','第一章 · 落脚','第二章 · 码头','第三章 · 铁
 function storyDef(){return G.story<STORY.length?STORY[G.story]:null;}
 let callWait=0;
 function startStory(retry){
+  if(retry&&REPLAY.i!=null&&!MS){replayStory(REPLAY.i);return;}REPLAY.i=null;  /* fun: retry after a failed replay replays it */
   const d=storyDef();if(!d||MS)return;
   MS={story:true,def:d,si:-1,ents:{},c3:C3(0xffd36a),title:d.title,text:'',t:0,timed:false};
   if(retry&&d.retry){fadeTo(()=>{placeForRetry(d);beginStory(d,true);});return;}
@@ -297,11 +298,26 @@ function storyTick(dt){
   }
 }
 function storyDone(){
+  if(MS.replay){replayDone();return;}  /* fun: a replay from the phone does not move the story on */
   const d=MS.def;G.money+=d.reward;G.stats.missions++;G.stats.story=G.story+1;
   if(d.last){banner('全剧终','铁湾还在，你的故事也还在 · 奖励 $'+fmt(d.reward),'y');setTimeout(()=>toast('自由模式：零活、电台、飞跃坡道都在等你','y'),3600);}
   else banner('任务完成','+$'+fmt(d.reward),'y');
   sfx('ok');MS.keep=new Set([player.car].filter(Boolean));clearMissionEnts();MS=null;G.story++;callWait=12;save();
   if(G.story===1)setTimeout(()=>toast('地图上的彩色圆点是零活，金色「剧」是下一段剧情','y'),3800);
+}
+// ---- replays from the phone: a finished mission played again from its retry point, timed; best times in kv('replays') ----
+const REPLAY={i:null,best:{}};
+{const s=kv('replays');if(s&&s.best)for(const k in s.best)if(typeof s.best[k]==='number')REPLAY.best[k]=s.best[k];}
+function replayStory(i){
+  const d=STORY[i];if(!d||MS||i>=G.story||fading)return false;REPLAY.i=i;
+  MS={story:true,replay:true,ri:i,def:d,si:-1,ents:{},c3:C3(0xffd36a),title:d.title,text:'',t:0,timed:false};
+  fadeTo(()=>{if(!MS||!MS.replay)return;placeForRetry(d);beginStory(d,true);MS.t0=G.simT;});return true;
+}
+function replayDone(){
+  const i=MS.ri,d=MS.def,tm=G.simT-(MS.t0??G.simT),old=REPLAY.best[i],rec=!old||tm<old,ts=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+  if(rec){REPLAY.best[i]=Math.round(tm*10)/10;kvSet('replays',{best:REPLAY.best});}
+  banner('回放完成','「'+d.title+'」用时 '+ts(tm)+(rec?' · 新纪录':' · 最快 '+ts(old)),'y');sfx('ok');
+  MS.keep=new Set([player.car].filter(Boolean));clearMissionEnts();MS=null;REPLAY.i=null;callWait=Math.max(callWait,12);
 }
 function failStory(why){
   if(!MS)return;sfx('fail');banner('任务失败',why,'bad');
