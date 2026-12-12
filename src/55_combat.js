@@ -14,15 +14,15 @@ function armed(){return G.wi!=='fist'&&!!G.arms[G.wi];}
 // ---- who can be shot: people (not yet down) and cars, in front of the camera, in sight ----
 function aimTargets(){
   const p=player,W=WEAPONS[G.wi],fx=Math.sin(cam.yaw),fz=Math.cos(cam.yaw),R=W.range||30,lvl=heatLevel();let best=null,bs=1e9;
-  for(const q of peds){if(q.state==='down'||q.state==='getup'||q.ko||q.hidden)continue;const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);if(d>R||d<0.6)continue;
+  for(const q of peds){if(q.state==='down'||q.state==='getup'||q.ko||q.hidden||q.hid)continue;const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);if(d>R||d<0.6)continue;
     const ang=Math.acos(clamp((dx*fx+dz*fz)/d,-1,1));if(ang>0.95)continue;if(d>4&&!los(p.x,p.z,q.x,q.z))continue;
-    const sc=d+ang*22-(q.team==='thug'?18:q.team==='cop'&&lvl>0?14:0);if(sc<bs){bs=sc;best={ped:q,x:q.x,y:q.y+1.25,z:q.z};}}
+    const sc=d+ang*22-(q.team==='thug'?18:q.team==='cop'&&lvl>0?14:0)+(q.ck>0.5?8:0);if(sc<bs){bs=sc;best={ped:q,x:q.x,y:q.y+1.25,z:q.z};}}
   for(const c of cars){if(c.dead||c===p.car)continue;const hostile=(c.mode==='police'&&lvl>0)||c.mission;if(!hostile)continue;
     const dx=c.x-p.x,dz=c.z-p.z,d=Math.hypot(dx,dz);if(d>R)continue;const ang=Math.acos(clamp((dx*fx+dz*fz)/d,-1,1));if(ang>0.8)continue;if(!los(p.x,p.z,c.x,c.z))continue;
     const sc=d+ang*22+6;if(sc<bs){bs=sc;best={car:c,x:c.x,y:c.y+0.9,z:c.z};}}
   return best;
 }
-function tracer(x0,y0,z0,x1,y1,z1,col){TRACERS.push({x0,y0,z0,x1,y1,z1,t:0.06,c:col||[1,0.86,0.5]});if(TRACERS.length>40)TRACERS.shift();}
+function tracer(x0,y0,z0,x1,y1,z1,col,life=0.06,w=0.035){TRACERS.push({x0,y0,z0,x1,y1,z1,t:life,l:life,w,c:col||[1,0.86,0.5]});if(TRACERS.length>60)TRACERS.shift();}
 function gunTip(o){const h=o.h,cs=Math.cos(h),sn=Math.sin(h),k=o.sc||1;return [o.x-0.33*k*cs+0.78*k*sn,(o.y||0)+1.42*k,o.z+0.33*k*sn+0.78*k*cs];}
 // ---- the player fires one shot ----
 function playerShoot(){
@@ -34,23 +34,28 @@ function playerShoot(){
   if(t)p.h=Math.atan2(t.x-p.x,t.z-p.z);else p.h=cam.yaw;p.aimT=0.9;
   const [gx,gy,gz]=gunTip(p);let hx,hy,hz;
   if(t){const d=Math.hypot(t.x-p.x,t.z-p.z),tv=t.ped?Math.hypot(t.ped.vx||0,t.ped.vz||0):t.car.spd,hit=rnd()<clamp(0.95-d*0.011-tv*0.02,0.3,0.96);
-    if(hit){hx=t.x;hy=t.y;hz=t.z;if(t.ped)shootPed(t.ped,W.dmg,p.x,p.z,true);else shootCar(t.car,W.dmg,true);}
+    const cv=hit&&t.ped?coverHit(t.ped,p.x,p.z,W.dmg):null;
+    if(cv){hx=cv[0];hy=cv[1];hz=cv[2];}
+    else if(hit){hx=t.x;hy=t.y;hz=t.z;if(t.ped)shootPed(t.ped,W.dmg,p.x,p.z,true);else shootCar(t.car,W.dmg,true);}
     else{hx=t.x+(rnd()-0.5)*2.2;hy=t.y+(rnd()-0.3)*1.5;hz=t.z+(rnd()-0.5)*2.2;}}
   else{const fx=Math.sin(p.h),fz=Math.cos(p.h);let d=2;for(;d<W.range;d+=1.5)if(pointBlocked(p.x+fx*d,p.z+fz*d,0.1))break;hx=p.x+fx*d;hy=gy+(rnd()-0.5)*0.3;hz=p.z+fz*d;if(d<W.range)fxp('spark',hx,hy,hz);}
-  tracer(gx,gy,gz,hx,hy,hz);
+  tracer(gx,gy,gz,hx,hy,hz);underFire(hx,hz);
   if(a.mag<=0&&a.ammo>0)GUNST.reload=W.reload;
-  // gunfire in public: the police hear it, or someone calls them
-  for(const q of peds)if(!q.team&&q.state!=='down'&&Math.hypot(q.x-p.x,q.z-p.z)<28)scare(q,p.x,p.z,q.x-p.x+0.01,q.z-p.z);
-  if(heatLevel()===0){let cop=false;for(const c of cars)if(c.mode==='police'&&!c.dead&&Math.hypot(c.x-p.x,c.z-p.z)<70)cop=true;for(const q of peds)if(q.team==='cop'&&!q.ko&&Math.hypot(q.x-p.x,q.z-p.z)<70)cop=true;
+  gunNoise(p.x,p.z);
+}
+// gunfire in public: people run, the police hear it, or someone calls them
+function gunNoise(x,z){
+  for(const q of peds)if(!q.team&&q.state!=='down'&&Math.hypot(q.x-x,q.z-z)<28)scare(q,x,z,q.x-x+0.01,q.z-z);
+  if(heatLevel()===0){let cop=false;for(const c of cars)if(c.mode==='police'&&!c.dead&&Math.hypot(c.x-x,c.z-z)<70)cop=true;for(const q of peds)if(q.team==='cop'&&!q.ko&&Math.hypot(q.x-x,q.z-z)<70)cop=true;
     if(cop)addHeat(1.2);else if(!(MS&&MS.story&&MS.step&&MS.step.t==='fight')&&GUNST.reportT<=0)GUNST.reportT=4;}
 }
 function shootPed(q,dmg,sx,sz,byPlayer){
-  if(q.ko||q.state==='down'&&q.ko)return;q.hp=(q.hp??40)-dmg;q.hurtT=0.25;
+  if(q.ko||q.state==='down'&&q.ko)return;q.hp=(q.hp??40)-dmg;q.hurtT=0.25;q.hitT=G.simT;
   if(q.team==='thug'&&MS&&MS.ents)for(const k in MS.ents)for(const o of [].concat(MS.ents[k]||[]))if(o&&o.team==='thug')o.alert=true;
-  if(q.hp<=0){const dx=q.x-sx,dz=q.z-sz,d=Math.hypot(dx,dz)||1;knock(q,{vx:dx/d*3.5,vz:dz/d*3.5,spd:3.5},false);q.ko=true;q.t=q.team||q.boss?1e9:40;q.gunOut=false;
+  if(q.hp<=0){const dx=q.x-sx,dz=q.z-sz,d=Math.hypot(dx,dz)||1;knock(q,{vx:dx/d*3.5,vz:dz/d*3.5,spd:3.5},false);q.ko=true;q.t=q.team||q.boss?1e9:40;q.gunOut=false;q.cov=null;q.flank=null;q.hid=false;q.ck=0;if(q.team)pickupDrop(q);
     if(byPlayer){if(q.team==='cop'){addHeat(heatLevel()<2?2-G.heat+0.2:0.8);G.stats.cops=(G.stats.cops||0)+1;}else if(!q.team&&!(MS&&MS.story))addHeat(0.4);}}
   else if(!q.team&&q.state!=='down')scare(q,sx,sz,q.x-sx+0.01,q.z-sz);
-  else if(q.team&&q.state==='walk')q.state='fight';
+  else if(q.team){if(q.state==='walk')q.state='fight';if(q.state==='fight')stagger(q,sx,sz);}
 }
 function shootCar(c,dmg,byPlayer){c.hp-=dmg*0.55;fxp('spark',c.x,c.y+0.9,c.z);if(c.hp<=0&&!c.boomT&&!c.dead)c.boomT=0.05;if(byPlayer){c.byPlayer=G.simT;if(c.mode==='police')addHeat(0.25);}}
 // ---- shooters: police officers on foot and gang members ----
@@ -62,13 +67,15 @@ function makeShooter(x,z,team,gun){
 }
 function fightUpdate(p,dt){
   const tgt=player.car||player,dx=tgt.x-p.x,dz=tgt.z-p.z,d=Math.hypot(dx,dz)||1,lvl=heatLevel();
-  if(p.team==='cop'&&lvl===0){p.state='ret';p.gunOut=false;return;}
+  if(p.team==='cop'&&lvl===0){p.state='ret';p.gunOut=false;endCover(p);return;}
   if(!p.alert){p.amp*=0.9;p.run=0;p.look=Math.sin(G.simT*0.8+p.x)*0.4;p.gunOut=false;if(MS&&MS.step&&MS.step.t==='fight'&&d<60)p.alert=true;return;}
+  if(p.stagT>0){staggerStep(p,dt);return;}
   // officers try to arrest an unarmed person on foot; they shoot from three stars, or from two at anyone armed or driving
   const shoots=p.team==='thug'||lvl>=3||(lvl>=2&&(armed()||!!player.car)),want=shoots?(p.team==='cop'?11:9):1.6;
   p.losT=(p.losT||0)-dt;if(p.losT<=0){p.losT=0.35;p.los=los(p.x,p.z,tgt.x,tgt.z);}
   p.noLosT=p.los&&d<40?0:(p.noLosT||0)+dt;
-  if(p.team==='thug'&&p.noLosT>15){p.fled=true;p.alert=false;p.gunOut=false;p.state='flee';p.t=30;const a=Math.atan2(-dx,-dz);p.fx=Math.sin(a);p.fz=Math.cos(a);return;}
+  if(p.team==='thug'&&p.noLosT>15&&!p.cov){p.fled=true;p.alert=false;p.gunOut=false;p.state='flee';p.t=30;endCover(p);const a=Math.atan2(-dx,-dz);p.fx=Math.sin(a);p.fz=Math.cos(a);return;}
+  if(shoots){if(tactics(p,dt,tgt,d))return;}else endCover(p);
   let mv=0;
   if(d>want+3||!p.los){mv=d>24?p.runV:p.runV*0.75;}else if(d<want-4&&shoots)mv=-1.6;
   if(mv!==0){const ux=dx/d,uz=dz/d,sx=-uz*(p.side||1)*0.35;p.x+=(ux*Math.sign(mv)+sx)*Math.abs(mv)*dt;p.z+=(uz*Math.sign(mv)-ux*(p.side||1)*0.35)*Math.abs(mv)*dt;
@@ -77,8 +84,12 @@ function fightUpdate(p,dt){
   else{p.amp*=0.85;p.run=0;}
   p.lx=p.x;p.lz=p.z;
   p.h=dampAng(p.h,Math.atan2(dx,dz),10,dt);p.gunOut=shoots&&d<30;
-  if(shoots&&p.los&&d<32&&G.state==='play'){p.fireT-=dt;if(p.fireT<=0){npcShoot(p,tgt,d);const W=WEAPONS[p.gun];p.fireT=(W.auto?1.1:1.5)+rnd()*1.0;if(W.auto)p.burst=1;}
-    else if(p.burst>0&&p.fireT<0.9-0.12*p.burst){p.burst--;npcShoot(p,tgt,d);}}
+  if(shoots)npcFire(p,dt,tgt,d);
+}
+function npcFire(p,dt,tgt,d){
+  if(!(p.los&&d<32&&G.state==='play'))return;
+  p.fireT-=dt;if(p.fireT<=0){npcShoot(p,tgt,d);const W=WEAPONS[p.gun];p.fireT=(W.auto?1.1:1.5)+rnd()*1.0;if(W.auto){p.burst=p.swat?2:1;p.burstT=0.11;}}
+  else if(p.burst>0){p.burstT-=dt;if(p.burstT<=0){p.burst--;p.burstT=0.11;npcShoot(p,tgt,d);}}
 }
 function npcShoot(p,tgt,d){
   const W=WEAPONS[p.gun],[gx,gy,gz]=gunTip(p),ps=player.car?player.car.spd:Math.hypot(player.vx,player.vz);
@@ -89,7 +100,7 @@ function npcShoot(p,tgt,d){
   tracer(gx,gy,gz,hx,hy+(hit?0:(rnd()-0.3)),hz,[1,0.7,0.45]);sfx(W.snd,clamp(1.2-d/45,0.15,0.9));p.flashT=0.05;
 }
 // police get out of their car when you stop near them, and get back in when you drive off
-function copsUnload(c){
+function copsUnload(c){if(c.swat){swatUnload(c);return;}
   const n=heatLevel()>=3?2:1+(rnd()<0.5?1:0),fx=Math.sin(c.h),fz=Math.cos(c.h);c.cops=[];
   for(let i=0;i<n;i++){const s=i?-1:1,k=c.m.w/2+0.7;const q=makeShooter(c.x+fz*k*s-fx*0.4,c.z-fx*k*s-fz*0.4,'cop','pistol');q.home=c;q.side=s;c.cops.push(q);}
   c.empty=true;c.driver=false;c.chase=false;c.gas=0;c.brake=1;c.unloadCd=10;sfx('door');
@@ -102,7 +113,7 @@ function copsReturn(c,dt){
   if(out===0&&ko<(c.cops||[]).length){c.empty=false;c.cops=[];if(heatLevel()>0){c.driver=true;c.chase=true;}else{c.driver=true;c.leave=[ri(0,N),ri(0,N)];}}
   else if(out===0){c.empty=false;c.cops=[];c.mode='parked';c.siren=false;}
 }
-function boardUpdate(p,dt){const dx=p.bx-p.x,dz=p.bz-p.z,d=Math.hypot(dx,dz)||1;p.x+=dx/d*5*dt;p.z+=dz/d*5*dt;p.h=Math.atan2(dx,dz);p.ph+=5*dt*2.8;p.amp=0.95;p.run=1;p.gunOut=false;
+function boardUpdate(p,dt){if(p.cov||p.ck)endCover(p);const dx=p.bx-p.x,dz=p.bz-p.z,d=Math.hypot(dx,dz)||1;p.x+=dx/d*5*dt;p.z+=dz/d*5*dt;p.h=Math.atan2(dx,dz);p.ph+=5*dt*2.8;p.amp=0.95;p.run=1;p.gunOut=false;
   const pp=player.car||player;if(!(player.car&&player.car.spd>6)&&heatLevel()>0&&Math.hypot(pp.x-p.x,pp.z-p.z)<30)p.state='fight';}
 // ---- per-frame upkeep ----
 function combatStep(dt){
@@ -111,10 +122,10 @@ function combatStep(dt){
   if(GUNST.reportT>0){GUNST.reportT-=dt;if(GUNST.reportT<=0&&heatLevel()===0&&G.state==='play'){toast('有人听到枪声报警了','r');addHeat(1);}}
   for(let i=TRACERS.length-1;i>=0;i--){TRACERS[i].t-=dt;if(TRACERS[i].t<=0)TRACERS.splice(i,1);}
   if(player.aimT>0)player.aimT-=dt;
-  // aim preview for the reticle while holding a gun on foot
-  if(G.state==='play'&&!player.car&&armed()&&player.state==='foot'){if(GUNST.lockT<=0){GUNST.scanT=(GUNST.scanT||0)-dt;if(GUNST.scanT<=0){GUNST.scanT=0.15;GUNST.lock=aimTargets();}}}else if(GUNST.lockT<=0)GUNST.lock=null;
+  // aim preview for the reticle while holding a gun, on foot or in a car (drive-by)
+  if(G.state==='play'&&armed()&&(player.car||player.state==='foot')){if(GUNST.lockT<=0){GUNST.scanT=(GUNST.scanT||0)-dt;if(GUNST.scanT<=0){GUNST.scanT=0.15;GUNST.lock=player.car?driveTargets():aimTargets();}}}else if(GUNST.lockT<=0)GUNST.lock=null;
   // held trigger
-  if(G.state==='play'&&!player.car&&player.state==='foot'&&inp.fire&&armed()){const W=WEAPONS[G.wi];if(W.auto||G.simT-GUNST.lastShot>W.rate*1.7)playerShoot();}
+  if(G.state==='play'&&inp.fire&&armed()&&(player.car||player.state==='foot')){const W=WEAPONS[G.wi];if(W.auto||G.simT-GUNST.lastShot>W.rate*1.7){if(player.car)driveShoot();else playerShoot();}}
   // police cars at 3 stars and up shoot from the window
   const lvl=heatLevel();if(lvl>=3&&G.state==='play'){const pp=player.car||player;
     for(const c of cars){if(c.mode!=='police'||!c.chase||c.dead||c.empty)continue;const d=Math.hypot(c.x-pp.x,c.z-pp.z);if(d>26||!c.losOK)continue;
@@ -122,7 +133,7 @@ function combatStep(dt){
 }
 function combatDraw(){
   for(const t of TRACERS){const dx=t.x1-t.x0,dy=t.y1-t.y0,dz=t.z1-t.z0,hz=Math.hypot(dx,dz),L=Math.hypot(hz,dy);if(L<0.2)continue;
-    const k=t.t/0.06;BO.push((t.x0+t.x1)/2,(t.y0+t.y1)/2,(t.z0+t.z1)/2,Math.atan2(dx,dz),0.035,0.035,L,-Math.atan2(dy,hz),t.c[0]*k,t.c[1]*k,t.c[2]*k,M.EMIS);}
+    const k=t.t/t.l;BO.push((t.x0+t.x1)/2,(t.y0+t.y1)/2,(t.z0+t.z1)/2,Math.atan2(dx,dz),t.w,t.w,L,-Math.atan2(dy,hz),t.c[0]*k,t.c[1]*k,t.c[2]*k,M.EMIS);}
   const flash=(o)=>{const [x,y,z]=gunTip(o);BG.push(x,y,z,0,0.9,0.9,0.9,0,1,0.75,0.35,M.GLOW);BO.push(x,y,z,o.h,0.16,0.16,0.16,0.6,1,0.9,0.55,M.EMIS);};
   if(GUNST.flash>0&&!player.car)flash(player);
   for(const q of peds)if(q.flashT>0){q.flashT-=0.016;flash(q);}

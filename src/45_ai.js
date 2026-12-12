@@ -32,7 +32,8 @@ function policeAI(c,dt){
   c.losT-=dt;if(c.losT<=0){c.losT=0.3;c.losOK=dp<90&&los(c.x,c.z,pp.x,pp.z);}
   let tx,tz,cap=c.chase?99:16;
   if(c.chase){
-    if(dp<(player.car?16:20)&&(!player.car||player.car.spd<3)&&!(c.unloadCd>0)&&c.spd<5){copsUnload(c);return;}
+    // the 特警 van stops further out and unloads as soon as you slow down
+    const ur=c.swat?26:player.car?16:20,us=c.swat?7:3;if(dp<ur&&(!player.car||player.car.spd<us)&&!(c.unloadCd>0)&&c.spd<(c.swat?7:5)){copsUnload(c);return;}
     if(!player.car&&dp<12){c.gas=0;c.brake=c.spd>1?1:0;c.steerIn=0;c.hb=true;return;}
     const seenNow=G.seenT<0.5;
     if(seenNow&&dp<34&&c.losOK){const vx=player.car?player.car.vx:player.vx,vz=player.car?player.car.vz:player.vz;tx=pp.x+vx*0.35;tz=pp.z+vz*0.35;c.nav=null;
@@ -43,6 +44,7 @@ function policeAI(c,dt){
       if(seenNow&&c.nav[0]===goal[0]&&c.nav[1]===goal[1]&&Math.hypot(tx-c.x,tz-c.z)<12){tx=pp.x;tz=pp.z;}
       if(!seenNow&&c.nav[0]===goal[0]&&c.nav[1]===goal[1]&&Math.hypot(tx-c.x,tz-c.z)<12)c.nav=[clamp(goal[0]+ri(-2,2),0,N),clamp(goal[1]+ri(-2,2),0,N)];}
   }else{const t=navStep(c,c.leave||[0,0]);tx=t[0];tz=t[1];}
+  if(c.swat)cap=Math.min(cap,dp<45?13:21); // the heavy van takes corners slowly
   steerTo(c,tx,tz,dt,cap);if(cap<1&&c.spd<1.5){c.gas=0;c.brake=1;c.stuckT=0;}
   if(c.chase&&!player.car&&dp<30)c.gas=Math.min(c.gas,0.45);
 }
@@ -93,7 +95,7 @@ function roadblockStep(dt){
   const k2=k+dx*2,m2=m+dz*2;if(!inGrid(k2,m2)||!inGrid(k2+dx,m2+dz))return;
   const mx=(k2+dx*0.5)*P,mz=(m2+dz*0.5)*P;if(Math.hypot(mx-c.x,mz-c.z)<60||inView(mx,mz)&&Math.hypot(mx-c.x,mz-c.z)<90)return;
   for(const s of [-1,1]){const rx=-dz,rz=dx,x=mx+rx*s*3.2,z=mz+rz*s*3.2;if(carNear(x,z,4))continue;
-    const pc=new Car('police',x,z,Math.atan2(dx,dz)+HPI+s*0.5,'police');pc.block=true;pc.siren=true;pc.chase=false;pc.vx=pc.vz=0;cars.push(pc);}
+    const pc=new Car('police',x,z,Math.atan2(dx,dz)+HPI+s*0.5,'police');pc.block=true;pc.siren=true;pc.chase=false;pc.vx=pc.vz=0;cars.push(pc);if(heatLevel()>=4)roadblockCops(pc,dx,dz);}
   toast('前方有警方路障！','r');
 }
 // ---- scripted drivers for missions: follow a list of waypoints ----

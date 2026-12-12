@@ -111,12 +111,15 @@ function carDyn(c,dt){
   if(!air){
     let a=0;
     if(gas>0){if(vf<-0.5)a+=m.brk*gas;else a+=m.acc*gas*Math.max(0,1-(Math.max(0,vf)/vmax)**3)*(1+0.6*boost)+boost*3;}
-    if(brk>0){if(vf>0.5)a-=m.brk*brk;else if(vf>-m.rev)a-=m.acc*0.6*brk;}
+    // the brake reverses only the player's car or an AI backing out (revT); everything else holding the brake stays put /* combat */
+    const canRev=driven&&((c.mode==='player'&&G.state==='play'&&!G.freeze)||c.revT>0);
+    if(brk>0){if(vf>0.5)a-=m.brk*brk;else if(canRev){if(vf>-m.rev)a-=m.acc*0.6*brk;}else if(vf<-0.5)a+=m.brk*brk;}
     a-=vf*(0.01+Math.abs(vf)*0.0006);
     let v2=vf+a*dt;
     const coast=gas<0.01&&brk<0.01;
     if(coast||hb){const fr=hb?4.2:0.7;v2-=Math.sign(v2)*Math.min(Math.abs(v2),fr*dt);}
     if(brk>0&&vf>0.5&&v2<0)v2=0;
+    if(brk>0&&!canRev&&Math.abs(v2)<0.5)v2=0;
     vf=v2;
   }
   const sp=Math.abs(vf);

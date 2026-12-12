@@ -1,4 +1,5 @@
-# Plays the two gang fights of chapter 4 for real: auto-aimed shots every 0.35 s while side-stepping. Reports survival.
+# Plays the two gang fights of chapter 4 for real: auto-aimed shots every 0.35 s while side-stepping, turning toward
+# the nearest enemy when none is in view. Reports survival.
 import sys
 from ib import Game
 def fight(idx, label, armor):
@@ -14,8 +15,16 @@ def fight(idx, label, armor):
         g.adv(0.3)
         if st == 'fight': break
     g.js("()=>{const I=__ib;if(I.player.car)I.exitCar(true);if(!I.G.arms.pistol)I.giveGun('pistol',48);if(I.G.arms.smg)I.G.wi='smg';}")
+    # like a player would: turn to face the gang (the teleport leaves the camera looking away), and while no enemy is
+    # in view, swing the camera toward the nearest one (at most ~0.6 rad per 0.35 s, a quick thumb drag)
+    TURN = """()=>{const I=__ib,M=I.getMS();if(!M||!M.ents.gang)return;const t=I.aimTargets();if(t&&t.ped&&t.ped.team)return;
+      let best=null,bd=1e9;for(const q of M.ents.gang)if(!q.ko&&!q.fled){const d=Math.hypot(q.x-I.player.x,q.z-I.player.z);if(d<bd){bd=d;best=q;}}
+      if(!best)return;const want=Math.atan2(best.x-I.player.x,best.z-I.player.z),dd=Math.atan2(Math.sin(want-I.cam.yaw),Math.cos(want-I.cam.yaw));
+      I.cam.yaw+=Math.max(-0.6,Math.min(0.6,dd));I.cam.dragT=1.8;}"""
+    for k in range(6): g.js(TURN)
     t = 0; side = 1
     while t < 90:
+        g.js(TURN)
         g.js("(s)=>{const I=__ib;I.keys.KeyA=s<0;I.keys.KeyD=s>0;I.keys.KeyQ=true;I.playerShoot();}", side)
         g.adv(0.35); t += 0.35
         if int(t / 2) % 2 == 0: side = 1
