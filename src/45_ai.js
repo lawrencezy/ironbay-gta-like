@@ -25,17 +25,20 @@ function steerTo(c,tx,tz,dt,maxV=99){
 }
 function policeAI(c,dt){
   if(c.dead){c.gas=0;c.brake=1;return;}
+  if(c.empty){copsReturn(c,dt);return;}if(c.unloadCd>0)c.unloadCd-=dt;
   if(c.block){c.gas=0;c.brake=1;c.hb=true;const pp=player.car||player,d=Math.hypot(pp.x-c.x,pp.z-c.z);c.blockT=(c.blockT||0)+dt;
     if(d<28)c.near=true;if((c.near&&d>40)||c.blockT>45){c.block=false;c.chase=heatLevel()>0;}return;}
   const pp=player.car||player,dp=Math.hypot(pp.x-c.x,pp.z-c.z);
   c.losT-=dt;if(c.losT<=0){c.losT=0.3;c.losOK=dp<90&&los(c.x,c.z,pp.x,pp.z);}
   let tx,tz,cap=c.chase?99:16;
   if(c.chase){
+    if(dp<(player.car?16:20)&&(!player.car||player.car.spd<3)&&!(c.unloadCd>0)&&c.spd<5){copsUnload(c);return;}
     if(!player.car&&dp<12){c.gas=0;c.brake=c.spd>1?1:0;c.steerIn=0;c.hb=true;return;}
     const seenNow=G.seenT<0.5;
     if(seenNow&&dp<34&&c.losOK){const vx=player.car?player.car.vx:player.vx,vz=player.car?player.car.vz:player.vz;tx=pp.x+vx*0.35;tz=pp.z+vz*0.35;c.nav=null;
       // pull up next to a slow car to arrest; at one star never ram, from two stars ram cars that flee
-      const pv=Math.hypot(vx,vz);if(player.car&&(pv<4||heatLevel()<2))cap=Math.max(0,(dp-6.5)*0.9)+(pv<4?0:pv);}
+      const pv=Math.hypot(vx,vz);if(player.car&&(pv<4||heatLevel()<2))cap=Math.max(0,(dp-6.5)*0.9)+(pv<4?0:pv);
+      if(!player.car)cap=Math.min(cap,Math.max(0,(dp-9)*1.1)+1.5);}
     else{const ls=seenNow||!G.lastSeen?pp:G.lastSeen,goal=nodeOf(ls.x,ls.z),t=navStep(c,goal);tx=t[0];tz=t[1];
       if(seenNow&&c.nav[0]===goal[0]&&c.nav[1]===goal[1]&&Math.hypot(tx-c.x,tz-c.z)<12){tx=pp.x;tz=pp.z;}
       if(!seenNow&&c.nav[0]===goal[0]&&c.nav[1]===goal[1]&&Math.hypot(tx-c.x,tz-c.z)<12)c.nav=[clamp(goal[0]+ri(-2,2),0,N),clamp(goal[1]+ri(-2,2),0,N)];}

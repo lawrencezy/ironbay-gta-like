@@ -4,6 +4,7 @@ const SKIN=[0xf1c9a5,0xe0ac69,0xc68642,0x8d5524,0xffdbac,0xd4a373].map(C3);
 const HAIR=[0x1b1b1b,0x1b1b1b,0x3b2a1e,0x6b4a2b,0xa67b4a,0xd9c27a,0x888888].map(C3);
 const SHIRT=[0xe74c3c,0x3498db,0xf1c40f,0xecf0f1,0x2ecc71,0x9b59b6,0x34495e,0xe67e22,0x1abc9c,0xff7aa8,0x2c3e50,0xf5f0e6].map(C3);
 const PANTS=[0x2c3e50,0x34495e,0x1f2a36,0x5d4037,0x7f8c8d,0x0d0d0d,0x3b5b8c,0xc8b89a].map(C3);
+const GUNC=C3(0x15161a);
 const SHOE=[0x1a1a1a,0xf0f0f0,0x5a3a22,0x2a2a33].map(C3);
 function areaPos(a,s){const w=a.x1-a.x0,d=a.z1-a.z0,per=2*(w+d);s=((s%per)+per)%per;
   if(s<w)return [a.x0+s,a.z0,0];s-=w;if(s<d)return [a.x1,a.z0+s,1];s-=d;if(s<w)return [a.x1-s,a.z1,2];s-=w;return [a.x0,a.z1-s,3];}
@@ -45,11 +46,15 @@ function pedUpdate(p,dt){
     case 'down':{p.vy-=18*dt;p.yo+=p.vy*dt;p.x+=p.vx*dt;p.z+=p.vz*dt;
       if(p.yo<=0){p.yo=0;p.vy=0;const f=Math.exp(-5*dt);p.vx*=f;p.vz*=f;}
       p.bp+=(p.bpT-p.bp)*Math.min(1,dt*9);pushOut(p,0.3);p.t-=dt;if(p.t<=0){p.state='getup';p.t=0.6;}break;}
-    case 'getup':p.bp*=Math.exp(-8*dt);p.t-=dt;if(p.t<=0){p.bp=0;p.state='flee';p.t=2.5;const a=rnd()*TAU;p.fx=Math.sin(a);p.fz=Math.cos(a);}break;
+    case 'fight':fightUpdate(p,dt);break;
+    case 'board':boardUpdate(p,dt);break;
+    case 'escape':escapeUpdate(p,dt);break;
+    case 'getup':p.bp*=Math.exp(-8*dt);p.t-=dt;if(p.t<=0&&(p.team||p.boss)){p.bp=0;p.state=p.boss?'escape':'fight';break;}if(p.t<=0){p.bp=0;p.state='flee';p.t=2.5;const a=rnd()*TAU;p.fx=Math.sin(a);p.fz=Math.cos(a);}break;
   }
   p.y=ground(p.x,p.z)+(p.yo||0);
 }
 function scare(p,ax,az,vx,vz){
+  if(p.team||p.boss)return;
   if(p.state==='down'||p.state==='getup'||p.state==='wait'||p.state==='flee')return;
   const v=Math.hypot(vx,vz)||1;let px=-vz/v,pz=vx/v;if((p.x-ax)*px+(p.z-az)*pz<0){px=-px;pz=-pz;}
   p.fx=px;p.fz=pz;p.state='flee';p.t=1.2+rnd()*0.8;
@@ -76,9 +81,11 @@ function drawPed(p,seat){
   for(const s of [-1,1]){let a=-sw*s*0.85*(1+run*0.5);if(seat)a=-1.0;
     const phone=p.phone&&(p.state==='idle'||p.state==='wait')&&s===1;if(phone)a=-2.3;
     if(s===-1&&p.punchT>0)a=-1.65*Math.sin(clamp(1-p.punchT/0.34,0,1)*PI);
+    const gun=s===-1&&!seat&&(p.gunOut||(p===player&&p.aimT>0&&G.wi!=='fist'));if(gun)a=-1.5;
     part(0.33*s,1.44-0.27*Math.cos(a),-0.27*Math.sin(a),0.14,0.54,0.16,tc,a);
     part(0.33*s,1.44-0.6*Math.cos(a),-0.6*Math.sin(a),0.12,0.13,0.13,p.skin,a);
-    if(phone)part(0.3,1.44-0.66*Math.cos(a),-0.66*Math.sin(a),0.05,0.16,0.09,C3(0x111111),a);}
+    if(phone)part(0.3,1.44-0.66*Math.cos(a),-0.66*Math.sin(a),0.05,0.16,0.09,C3(0x111111),a);
+    if(gun)part(0.33*s,1.44-0.74*Math.cos(a),-0.74*Math.sin(a),0.07,0.3,0.13,GUNC,a);}
   // head + hair
   const lk=p.look||0,hy=1.64;
   part(0,hy,0,0.27,0.29,0.27,p.skin,0);

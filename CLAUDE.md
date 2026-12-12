@@ -5,8 +5,8 @@ Live at https://lawrencezy.github.io/ironbay-gta-like/. The owner reads on a pho
 
 - **Build**: `node build.js` concatenates `src/NN_*.js` in number order into an IIFE inside `src/shell.html` -> `dist/index.html`
   (`dist/` is not committed). Module map: README.md -> 开发.
-- **Test** (Playwright + Chrome with SwiftShader, `cd test`): `smoke.py` after any change; `story.py`, `missions.py`, `extras.py`
-  when missions, jobs or the economy change; `drive.py <model>` prints handling numbers; `views.py` / `ui.py` take screenshots
+- **Test** (Playwright + Chrome with SwiftShader, `cd test`): `smoke.py` after any change; `story.py`, `missions.py`, `extras.py`,
+  `combat.py`, `fight.py` (the gang fights played for real) when missions, jobs, combat or the economy change; `drive.py <model>` prints handling numbers; `views.py` / `ui.py` take screenshots
   into `test/out/` - look at them. Tests drive the game through `window.__ib` (exported at the end of `src/90_main.js`) with
   `window.__NOLOOP=true`; keep those hooks working.
 - **Real GPU / phone check**: the owner's Mac through lawrencezy/win-ai-2 (skill win-ai-devbox): attach `dist/index.html`, serve

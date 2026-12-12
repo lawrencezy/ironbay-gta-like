@@ -1,6 +1,6 @@
 // ================= main: rules, simulation step, rendering, boot =================
 const HOUR_SEC=25,SAVE_KEY='ironbay.save.v2';
-function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({v:2,money:G.money,stats:G.stats,qi:G.qi,sound:G.sound,music:G.music,drive:G.drive,camSens:G.camSens,showFps:G.showFps,tips:G.tips,story:G.story,camMode:G.camMode,radio:RADIO.st,up:G.up,photos:G.photos,paint:G.paint}));}catch(e){}}
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({v:2,money:G.money,stats:G.stats,qi:G.qi,sound:G.sound,music:G.music,drive:G.drive,camSens:G.camSens,showFps:G.showFps,tips:G.tips,story:G.story,camMode:G.camMode,radio:RADIO.st,up:G.up,photos:G.photos,paint:G.paint,arms:G.arms,wi:G.wi,armor:Math.round(G.armor)}));}catch(e){}}
 function load(){try{let s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');
   if(!s){const o=JSON.parse(localStorage.getItem('ironbay.save.v1')||'null');if(o)s={money:o.money,stats:o.stats,qi:o.qi,sound:o.sound};}
   if(!s)return false;
@@ -11,7 +11,9 @@ function load(){try{let s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');
   if(s.radio>=0&&s.radio<=STATIONS.length)RADIO.st=s.radio|0;
   if(s.up&&typeof s.up==='object')for(const k in G.up)G.up[k]=clamp((s.up[k]|0),0,3);
   if(s.photos&&typeof s.photos==='object')for(const k in s.photos)if(+k>=0&&+k<PHOTOS.length)G.photos[k]=1;
-  if(s.paint>=0&&s.paint<PAINTS.length)G.paint=s.paint|0;return true;}catch(e){return false;}}
+  if(s.paint>=0&&s.paint<PAINTS.length)G.paint=s.paint|0;
+  if(s.arms&&typeof s.arms==='object')for(const k of ['pistol','smg'])if(s.arms[k]){const W=WEAPONS[k];G.arms[k]={mag:clamp(s.arms[k].mag|0,0,W.mag),ammo:clamp(s.arms[k].ammo|0,0,999)};}
+  if(WORDER.includes(s.wi)&&gunOwned(s.wi))G.wi=s.wi;if(typeof s.armor==='number')G.armor=clamp(s.armor,0,100);return true;}catch(e){return false;}}
 
 // ---------- impacts, damage, heat ----------
 function onImpact(c,sp,x,z,other){
@@ -53,7 +55,7 @@ function addHeat(v){
   G.knownT=Math.max(G.knownT||0,5+heatLevel()*1.5); // a crime is reported: for a while the police know where you are
   if(heatLevel()>b){sfx('alert');toast(heatLevel()>=3?'警方加派人手了！':'警方盯上你了','r');tip('heat');}
 }
-function hurtPlayer(d){if(G.state!=='play')return;player.hp-=d;player.hurtT=0.6;player.lastHurt=G.simT;if(player.hp<=0){player.hp=0;downed();}}
+function hurtPlayer(d){if(G.state!=='play')return;if(G.armor>0){const a=Math.min(G.armor,d*0.85);G.armor-=a;d-=a;}player.hp-=d;player.hurtT=0.6;player.lastHurt=G.simT;if(player.hp<=0){player.hp=0;downed();}}
 
 // ---------- the player ----------
 function playerDown(dt){
@@ -70,7 +72,7 @@ function playerFoot(dt){
   const fx=Math.sin(cam.yaw),fz=Math.cos(cam.yaw),rx=-fz,rz=fx;
   const mx=fx*inp.y+rx*inp.x,mz=fz*inp.y+rz*inp.x,mag=Math.min(1,Math.hypot(inp.x,inp.y));
   const stick=joy.id!==null,spd=mag<0.05?0:inp.boost?7.2:(stick&&mag>0.9)?5.4:stick?lerp(1.5,3.5,mag/0.9):3.5;
-  if(mag>0.08)p.h=dampAng(p.h,Math.atan2(mx,mz),12,dt);
+  if(p.aimT>0&&GUNST.lock)p.h=dampAng(p.h,Math.atan2(GUNST.lock.x-p.x,GUNST.lock.z-p.z),14,dt);else if(p.aimT>0)p.h=dampAng(p.h,cam.yaw,10,dt);else if(mag>0.08)p.h=dampAng(p.h,Math.atan2(mx,mz),12,dt);
   const ml=Math.hypot(mx,mz)||1,k=Math.min(1,dt*(p.air?2.5:10));
   p.vx+=(mx/ml*spd-p.vx)*k;p.vz+=(mz/ml*spd-p.vz)*k;
   p.x+=p.vx*dt;p.z+=p.vz*dt;
@@ -121,10 +123,12 @@ function ejectPlayer(){if(!player.car)return;const c=player.car;exitCar(true);kn
 function policeTick(dt){
   const lvl=heatLevel(),pp=player.car||player;
   const chasing=cars.filter(c=>c.mode==='police'&&c.chase&&!c.dead);
-  if(lvl>0){G.polSpawnT-=dt;const want=[0,1,2,3,5,7][lvl];if(chasing.length<want&&G.polSpawnT<=0){if(spawnPolice(G.seenT<0.5))G.polSpawnT=lvl>=3?2:3.5;}}
+  const units=cars.filter(c=>c.mode==='police'&&!c.dead&&(c.chase||c.empty)).length;
+  if(lvl>0){G.polSpawnT-=dt;const want=[0,1,2,3,5,7][lvl];if(units<want&&G.polSpawnT<=0){if(spawnPolice(G.seenT<0.5))G.polSpawnT=lvl>=3?2:3.5;}}
   let seen=false;for(const c of chasing){const d=Math.hypot(c.x-pp.x,c.z-pp.z);if(d<16||(d<75&&c.losOK))seen=true;}
   for(const c of cars)if(c.mode==='police'&&c.block&&Math.hypot(c.x-pp.x,c.z-pp.z)<30)seen=true;
   if(HELI.on&&HELI.sees)seen=true;
+  for(const q of peds)if(q.team==='cop'&&!q.ko&&q.state!=='ret'){const d=Math.hypot(q.x-pp.x,q.z-pp.z);if(d<12||(d<45&&q.los))seen=true;}
   if(G.knownT>0){G.knownT-=dt;seen=true;}
   if(lvl>0){
     G.searchR=40+lvl*14;
@@ -137,6 +141,7 @@ function policeTick(dt){
   }else{G.heat=Math.max(0,G.heat-dt*0.03);G.evade=0;G.lastSeen=null;G.evT=0;G.seenT=0;G.knownT=0;}
   const ps=player.car?player.car.spd:Math.hypot(player.vx,player.vz);let close=false;const br=player.car?10.5:14;
   for(const c of chasing)if(Math.hypot(c.x-pp.x,c.z-pp.z)<br&&c.spd<5)close=true;
+  for(const q of peds)if(q.team==='cop'&&!q.ko&&q.state==='fight'&&Math.hypot(q.x-pp.x,q.z-pp.z)<(player.car?4:2.6))close=true;
   if(lvl>0&&close&&ps<2.6)G.bustT+=dt;else G.bustT=Math.max(0,G.bustT-dt*1.5);
   if(G.bustT>2.6)busted();
 }
@@ -208,12 +213,14 @@ function scoring(dt){
 }
 
 // ---------- states ----------
-function busted(){if(G.state!=='play')return;$('toasts').textContent='';if(MS)endMission(false,'被捕了');G.state='busted';G.overT=3.4;const fine=Math.min(G.money,Math.round(G.money*0.1)+100);G.money-=fine;
+function storyFailLater(why){if(!MS)return;if(MS.story){G.failAfter={title:MS.def.title,why};clearMissionEnts();MS=null;}else endMission(false,why);}
+function busted(){if(G.state!=='play')return;$('toasts').textContent='';storyFailLater('被捕了');G.state='busted';G.overT=3.4;const fine=Math.min(G.money,Math.round(G.money*0.1)+100);G.money-=fine;
   if(player.car){player.car.gas=0;player.car.nitroOn=false;}banner('被捕了','罚款 $'+fmt(fine),'bad');sfx('fail');}
-function downed(){if(G.state!=='play')return;$('toasts').textContent='';if(MS)endMission(false,'你倒下了');G.state='downed';G.overT=3.4;const fee=Math.min(G.money,Math.round(G.money*0.08)+80);G.money-=fee;
-  banner('你被撞晕了','医药费 $'+fmt(fee),'bad');sfx('fail');}
+function downed(){if(G.state!=='play')return;$('toasts').textContent='';storyFailLater('你倒下了');G.state='downed';G.overT=3.4;const fee=Math.min(G.money,Math.round(G.money*0.08)+80);G.money-=fee;
+  banner('你倒下了','医药费 $'+fmt(fee),'bad');sfx('fail');}
 function respawnAtSafe(){
   for(let i=cars.length-1;i>=0;i--)if(cars[i].mode==='police')cars.splice(i,1);
+  for(let i=peds.length-1;i>=0;i--)if(peds[i].team==='cop')peds.splice(i,1);TRACERS.length=0;GUNST.reload=0;GUNST.lock=null;
   G.heat=0;G.bustT=0;G.seenT=0;G.evade=0;G.lastSeen=null;G.evT=0;G.knownT=0;HELI.on=false;
   if(player.car){player.car.mode='parked';player.car.driver=false;player.car.gas=0;}
   Object.assign(player,{state:'foot',hp:100,bp:0,yo:0,vy:0,car:null,vx:0,vz:0,x:SAFE.sx,z:SAFE.sz,h:PI,air:false});player.y=ground(player.x,player.z);
@@ -244,11 +251,11 @@ function step(dt){
   carHitsPeople();
   for(const p of peds)pedUpdate(p,dt);
   partsStep(dt);propsStep(dt);
-  if(playing){policeTick(dt);heliStep(dt);roadblockStep(dt);missionTick(dt);scoring(dt);weatherStep(dt);photosStep();wpStep();}
+  if(playing){policeTick(dt);heliStep(dt);roadblockStep(dt);missionTick(dt);scoring(dt);weatherStep(dt);photosStep();wpStep();combatStep(dt);}
   punchStep(dt);
   dlgStep(dt);
   if(player.hurtT>0)player.hurtT-=dt;
-  if(G.state==='busted'||G.state==='downed'){G.overT-=dt;if(G.overT<=0){G.overT=1e9;fadeTo(()=>{respawnAtSafe();G.state='play';$('banner').className='';});}}
+  if(G.state==='busted'||G.state==='downed'){G.overT-=dt;if(G.overT<=0){G.overT=1e9;fadeTo(()=>{respawnAtSafe();G.state='play';$('banner').className='';if(G.failAfter){const f=G.failAfter;G.failAfter=null;G.state='failed';$('failT').textContent='「'+f.title+'」失败';$('failS').textContent=f.why;$('fail').hidden=false;}});}}
   spawnT-=dt;if(spawnT<=0){spawnT=0.3;spawner();}
 }
 
@@ -287,7 +294,7 @@ function drawWorldExtras(){
       BO.push(FW.x+ca*r,FW.y+sa*r-1.5,FW.z,0,2.1,1.8,2.3,0,gc[0],gc[1],gc[2],M.PLAIN);}}}
   if(LANDMARK&&Math.sin(t*3)>0.2){BO.push(LANDMARK.x,LANDMARK.y,LANDMARK.z,0,0.8,0.8,0.8,0,1,0.15,0.1,M.EMIS);BG.push(LANDMARK.x,LANDMARK.y,LANDMARK.z,0,7,7,7,0,0.9,0.12,0.08,M.GLOW);}
   if(nt>0.15){const a=t*0.9,L=LIGHTHOUSE,k=nt;BG.push(L.x+Math.sin(a)*36,L.y,L.z+Math.cos(a)*36,a,2.4,2.4,72,0,k*0.6,k*0.55,k*0.4,M.CONE);BG.push(L.x,L.y,L.z,0,6,6,6,0,k*0.7,k*0.6,k*0.4,M.GLOW);}
-  photosDraw();propsDraw();partsDraw();skidsDraw();heliDraw();
+  photosDraw();combatDraw();propsDraw();partsDraw();skidsDraw();heliDraw();
 }
 const VP=new Float32Array(16),PR=new Float32Array(16),VW=new Float32Array(16),IVP=new Float32Array(16),FR=new Float32Array(24);
 function render(dt){
@@ -385,7 +392,7 @@ function start(data){
   player.x=SAFE.sx;player.z=SAFE.sz;
   for(let i=0;i<8;i++)spawner();
   for(let i=0;i<30;i++)step(1/30);
-  window.__ib={G,cars,peds,player,cam,keys,btn,inp,joy,tick,render,step,startGame,act,enterCar,exitCar,nearestCar,startJob:k=>startJob(SITES.find(s=>s.k===k)),startStory,addHeat,getMS:()=>MS,setPaused,openMap,closeMap,heatLevel,SITES,SAFE,explode,STORY,HELI,RT,SH,Q:()=>Q,setQ:i=>{G.qi=i;Q=QUAL[i];},DLG,RADIO,radioNext,RAMPS,BAO,TVST,Car,MODELS,ENV,updateCamera,respawnAtSafe,dlgSkip,openShop,closeShop,PHOTOS,REPAIRS,punch,setWaypointAt,applyUpgrades,BMV,UPGRADES,contextAction,storyDef,setCallWait:v=>{callWait=v;},AU,spawnCarNear:(m,x,z,h)=>{const c=new Car(m,x,z,h||0,'parked');cars.push(c);return c;}};
+  window.__ib={G,cars,peds,player,cam,keys,btn,inp,joy,tick,render,step,startGame,act,enterCar,exitCar,nearestCar,startJob:k=>startJob(SITES.find(s=>s.k===k)),startStory,addHeat,getMS:()=>MS,setPaused,openMap,closeMap,heatLevel,SITES,SAFE,explode,STORY,HELI,RT,SH,Q:()=>Q,setQ:i=>{G.qi=i;Q=QUAL[i];},DLG,RADIO,radioNext,RAMPS,BAO,TVST,Car,MODELS,ENV,updateCamera,respawnAtSafe,dlgSkip,WEAPONS,giveGun,playerShoot,makeShooter,GUNST,BLACK,openGunShop,aimTargets,shootPed,cycleWeapon,TRACERS,openShop,closeShop,PHOTOS,REPAIRS,punch,setWaypointAt,applyUpgrades,BMV,UPGRADES,contextAction,storyDef,setCallWait:v=>{callWait=v;},AU,spawnCarNear:(m,x,z,h)=>{const c=new Car(m,x,z,h||0,'parked');cars.push(c);return c;}};
   if(!window.__NOLOOP)requestAnimationFrame(frame);else render();
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});

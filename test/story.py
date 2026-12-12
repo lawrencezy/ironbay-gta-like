@@ -20,10 +20,12 @@ CHEAT = r"""()=>{const I=__ib,MS=I.getMS(),pc=I.player.car;if(!MS)return 'none';
   case 'tail':{const t=MS.ents[s.ent];if(pc)tp(pc,t.x-Math.sin(t.h)*30,t.z-Math.cos(t.h)*30);break;}
   case 'destroy':{for(const o of MS.ents[s.ent])if(!o.dead){I.explode(o);break;}break;}
   case 'stop':{const t=MS.ents[s.ent];if(t.hp>=160)t.hp=150;break;}
+  case 'fight':{for(const q of MS.ents[s.ent])if(!q.ko)I.shootPed(q,999,I.player.x,I.player.z,true);break;}
+  case 'catch':{const b=MS.ents[s.ent];if(I.player.car)I.exitCar(true);I.player.x=b.x+1;I.player.z=b.z;I.player.y=b.y;I.player.state='foot';break;}
  }
  return s.t+(s.text?(' '+s.text):'');}"""
 total_errs = 0
-for i in range(8):
+for i in range(11):
     d = g.js("(i)=>{const I=__ib;I.G.story=i;const d=I.STORY[i];return {title:d.title,call:!!d.call,at:d.at||null}}", i)
     if d['at']:
         g.js("(a)=>{const I=__ib;if(I.player.car)I.exitCar(true);I.player.x=a.x;I.player.z=a.z+1;I.player.y=0.15;}", d['at'])

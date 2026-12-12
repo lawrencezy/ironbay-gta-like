@@ -16,6 +16,8 @@ let shopAt=null;
 function openShop(at){if(G.state!=='play'||!player.car)return;shopAt=at;G.state='shop';const c=player.car;c.gas=0;c.nitroOn=false;$('shop').hidden=false;renderShop();}
 function closeShop(){$('shop').hidden=true;if(G.state==='shop')G.state='play';}
 function renderShop(){
+  if(shopAt===BLACK){const box=$('shopList');box.textContent='';$('shopPaint').hidden=true;$('shopFix').hidden=true;renderGunShop(box);return;}
+  $('shopPaint').hidden=false;$('shopFix').hidden=false;
   const c=player.car;if(!c)return closeShop();
   $('shopT').textContent=(shopAt===BAO?'鲍记车行':'修车厂')+' · 改装';$('shopM').textContent='现金 $'+fmt(G.money);
   const box=$('shopList');box.textContent='';
@@ -64,7 +66,7 @@ function photosDraw(){
 
 // ---- punching on foot ----
 function punch(){
-  const p=player;if(p.car||p.state!=='foot'||p.punchT>0)return;p.punchT=0.34;sfx('jump',0.4);
+  const p=player;if(p.car||p.state!=='foot'||p.punchT>0)return;p.punchT=0.34;sfx('punch');
   const fx=Math.sin(p.h),fz=Math.cos(p.h);let best=null,bd=2.1;
   for(const q of peds){if(q.state==='down'||q.hitCd>0)continue;const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);if(d<bd&&(dx*fx+dz*fz)/(d||1)>0.35){bd=d;best=q;}}
   p.punchHit=best;p.punchHitT=0.11;

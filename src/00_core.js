@@ -1,5 +1,5 @@
 // ================= core: constants, math, shared state =================
-const VER='0.3.0';
+const VER='0.4.0';
 const TAU=Math.PI*2,PI=Math.PI,HPI=Math.PI/2;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -37,7 +37,7 @@ function sidePt(i,j,side,off=0,inset=1.5){
 const G={state:'title',money:0,heat:0,hour:17.7,startHour:16,simT:0,seenT:0,bustT:0,evade:0,polSpawnT:0,overT:0,nitro:1,drift:0,driftIdle:0,air:0,
   stats:{missions:0,stolen:0,escaped:0,drift:0,top:0,lamps:0,jumps:0,story:0},rs:1,qi:IS_TOUCH?1:2,sound:true,music:0.6,drive:'pedal',camSens:1,showFps:false,tips:{},
   story:0,weather:0,weatherT:0,wet:0,cloud:0.35,rainK:0,lastSeen:null,searchR:0,radio:0,camMode:0,
-  up:{eng:0,grip:0,nit:0,arm:0},photos:{},wp:null};
+  up:{eng:0,grip:0,nit:0,arm:0},photos:{},wp:null,arms:{},wi:'fist',armor:0};
 const QUAL=[
   {name:'低',dpr:1,dist:230,traffic:16,peds:14,shadow:0,shR:0,post:false,msaa:0,clouds:0},
   {name:'中',dpr:1.5,dist:320,traffic:22,peds:22,shadow:1024,shR:70,post:true,msaa:0,clouds:1},

@@ -1,6 +1,6 @@
 // ================= UI: HUD, minimap, dialogue, menus, touch and keyboard input =================
-const keys=Object.create(null),btn={gas:false,brk:false,hb:false,nit:false,spr:false},joy={id:null,ox:0,oy:0,vx:0,vy:0},drag={id:null,lx:0,ly:0};
-const inp={x:0,y:0,gas:0,brk:0,hb:false,boost:false,jump:false};
+const keys=Object.create(null),btn={gas:false,brk:false,hb:false,nit:false,spr:false,fire:false},joy={id:null,ox:0,oy:0,vx:0,vy:0},drag={id:null,lx:0,ly:0};
+const inp={x:0,y:0,gas:0,brk:0,hb:false,boost:false,jump:false,fire:false};
 let useTouch=IS_TOUCH;
 function readInput(){
   let x=0,y=0;
@@ -11,7 +11,7 @@ function readInput(){
   else{x+=jx;y+=jy;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l;}
     if(player.car){if(joy.id!==null&&y>-0.3)y=Math.max(y,Math.abs(x)*0.65);inp.gas=Math.max(0,y);inp.brk=Math.max(0,-y);}}
   inp.x=clamp(x,-1,1);inp.y=clamp(y,-1,1);
-  inp.hb=!!((player.car&&keys.Space)||btn.hb);inp.boost=!!(keys.ShiftLeft||keys.ShiftRight||btn.nit||btn.spr);
+  inp.hb=!!((player.car&&keys.Space)||btn.hb);inp.fire=!!(keys.KeyQ||btn.fire);inp.boost=!!(keys.ShiftLeft||keys.ShiftRight||btn.nit||btn.spr);
 }
 // ---- HUD ----
 const setText=(el,t)=>{if(el._t!==t){el._t=t;el.textContent=t;}};
@@ -46,7 +46,7 @@ function drawMinimap(){
   const icon=(x,z,ch,fill,edge)=>{let [sx,sy]=to(x,z);const dx=sx-R2,dy=sy-R2,d=Math.hypot(dx,dy),lim=R2-ir-2;if(d>lim){if(!edge)return;sx=R2+dx/d*lim;sy=R2+dy/d*lim;}iconChar(c,sx,sy,ir,ch,fill);};
   const sd=storyDef();if(!MS&&sd&&sd.at)icon(sd.at.x,sd.at.z,'剧','#ffd36a',true);
   if(!MS&&G.story>=1)for(const s of SITES)if(G.simT>=s.cd)icon(s.x,s.z,s.ch,css(s.c3),false);
-  icon(SAFE.x,SAFE.z,'家','#f4f1ea',true);for(const r of REPAIRS)icon(r.x,r.z,'修','#7fe0a0',false);
+  icon(SAFE.x,SAFE.z,'家','#f4f1ea',true);for(const r of REPAIRS)icon(r.x,r.z,'修','#7fe0a0',false);if(G.story>=1)icon(BLACK.x,BLACK.z,'枪','#ff9a3d',false);
   const dot=(x,z,col,r=3.6)=>{const [sx,sy]=to(x,z);if(Math.hypot(sx-R2,sy-R2)<R2-3){c.beginPath();c.arc(sx,sy,r*dpr,0,TAU);c.fillStyle=col;c.fill();}};
   for(const o of cars){if(o.mode==='police'&&(o.chase||o.block)&&!o.dead)dot(o.x,o.z,(G.simT*6|0)%2?'#ff3b30':'#3d8bff');
     else if(o.mine&&!o.dead&&o!==player.car){const [sx,sy]=to(o.x,o.z);if(Math.hypot(sx-R2,sy-R2)<R2-3){c.fillStyle='#ff6a3d';c.fillRect(sx-3*dpr,sy-3*dpr,6*dpr,6*dpr);}}
@@ -76,7 +76,7 @@ function drawBigMap(){
   const sd=storyDef();if(sd&&sd.at)lab(sd.at.x,sd.at.z,'剧','#ffd36a','剧情：'+sd.title);
   if(G.story>=1)for(const st of SITES)lab(st.x,st.z,st.ch,css(st.c3),st.name);
   lab(SAFE.x,SAFE.z,'家','#f4f1ea','安全屋');lab(BAO.x,BAO.z,'修','#7fe0a0','鲍记车行');lab(SITES_POS.repair.x,SITES_POS.repair.z,'修','#7fe0a0','修车厂');
-  lab(DROP.x,DROP.z,'仓','#cfd6dd','码头仓库');lab(TVST.x,TVST.z,'台','#e8e8ec','电视台');lab(PSTATION.x,PSTATION.z,'警','#9db8ff','警察局');
+  lab(DROP.x,DROP.z,'仓','#cfd6dd','码头仓库');if(G.story>=1)lab(BLACK.x,BLACK.z,'枪','#ff9a3d','黑市枪店');lab(TVST.x,TVST.z,'台','#e8e8ec','电视台');lab(PSTATION.x,PSTATION.z,'警','#9db8ff','警察局');
   for(const rp of RAMPS){const [sx,sy]=to(rp.x,rp.z);c.fillStyle='#e0b25a';c.beginPath();c.moveTo(sx,sy-6*dpr);c.lineTo(sx+6*dpr,sy+5*dpr);c.lineTo(sx-6*dpr,sy+5*dpr);c.fill();}
   if(MS&&MS.target){const [sx,sy]=to(MS.target.x,MS.target.z);c.beginPath();c.arc(sx,sy,ir*0.9,0,TAU);c.fillStyle=css(MS.c3);c.fill();c.lineWidth=2*dpr;c.strokeStyle='#111';c.stroke();}
   if(G.wp&&!(MS&&MS.target)){const pts=gpsRoute(pp.x,pp.z,G.wp.x,G.wp.z);c.save();c.strokeStyle='#c58cff';c.lineWidth=3*dpr;c.lineJoin='round';c.beginPath();pts.forEach((q,i)=>{const [a,b]=to(q[0],q[1]);i?c.lineTo(a,b):c.moveTo(a,b);});c.stroke();c.restore();}
@@ -99,7 +99,13 @@ function updateHUD(dt){
   const hh=Math.floor(G.hour),mi=Math.floor((G.hour-hh)*12)*5;setText($('clk'),String(hh).padStart(2,'0')+':'+String(mi).padStart(2,'0')+' '+WEATHER_NAMES[G.weather]);
   const lvl=heatLevel(),hb=$('heat').children;for(let i=0;i<5;i++){const on=i<lvl;if(hb[i]._on!==on){hb[i]._on=on;hb[i].className=on?'on':'';}}
   const chasing=lvl>0&&G.seenT<0.5;if($('heat')._c!==chasing){$('heat')._c=chasing;$('heat').className=chasing?'chase':'';}
-  setW($('hp').firstElementChild,player.hp/100);
+  setW($('hp').firstElementChild,player.hp/100);show($('ar'),G.armor>0.5);if(G.armor>0.5)setW($('ar').firstElementChild,G.armor/100);
+  const anyGun=!!(G.arms.pistol||G.arms.smg);show($('wpn'),anyGun&&!player.car);
+  if(anyGun){const a=G.arms[G.wi];setText($('wpn'),a?WEAPONS[G.wi].name+'  '+a.mag+' / '+a.ammo+(GUNST.reload>0?'  换弹…':''):'拳头');}
+  {const r=$('ret'),L=GUNST.lock,on=!!(L&&!player.car&&armed()&&player.state==='foot');show(r,on);
+    if(on){const m=VP,x=L.ped?L.ped.x:L.car.x,y=L.y,z=L.ped?L.ped.z:L.car.z,cw=m[3]*x+m[7]*y+m[11]*z+m[15];
+      if(cw>0.1){const sx=(m[0]*x+m[4]*y+m[8]*z+m[12])/cw,sy=(m[1]*x+m[5]*y+m[9]*z+m[13])/cw;r.style.transform=`translate(${((sx*0.5+0.5)*innerWidth).toFixed(1)}px,${((0.5-sy*0.5)*innerHeight).toFixed(1)}px)`;
+        r.classList.toggle('hot',!!(L.ped&&(L.ped.team==='thug'||L.ped.team==='cop'))||!!L.car);}else show(r,false);}}
   const car=player.car,app=$('app'),ic=!!car;if(app._ic!==ic){app._ic=ic;app.classList.toggle('incar',ic);setText($('joyHint'),ic&&G.drive==='pedal'?'左右拖动\n转向':'按住拖动\n移动');}
   show($('chp'),!!car);if(car)setW($('chp').firstElementChild,car.hp/car.hpMax);
   show($('speedo'),!!car);if(car){setText($('spd'),String(Math.round(car.spd*3.6)));setW($('nit').firstElementChild,G.nitro);}
@@ -114,7 +120,8 @@ function updateHUD(dt){
   const ca=contextAction(),nc=!car&&player.state==='foot'?nearestCar():null;
   if(useTouch){const pedal=G.drive==='pedal';
     show($('tGas'),!!car&&pedal);show($('tBrk'),!!car&&pedal);show($('tHb'),!!car);show($('tNit'),!!car);show($('tRad'),!!car);show($('tHorn'),!!car);
-    show($('tJump'),!car);show($('tSpr'),!car);show($('tPunch'),!car);show($('tEnter'),!!car||!!nc);setText($('tEnter'),car?'下车':'上车');
+    show($('tJump'),!car);show($('tSpr'),!car);show($('tPunch'),!car);setText($('tPunch'),armed()?'开枪':'打');$('tPunch').classList.toggle('gun',armed());
+    show($('tWpn'),!car&&(!!G.arms.pistol||!!G.arms.smg));show($('tEnter'),!!car||!!nc);setText($('tEnter'),car?'下车':'上车');
     show($('tAct'),!!ca);if(ca)setText($('tAct'),ca.label);show($('prompt'),false);
   }else{let t='';if(ca)t='E|'+ca.label;else if(nc)t='F|上车';
     show($('prompt'),!!t);if(t){const [k,l]=t.split('|');setText($('pk'),k);setText($('pl'),l);}}
@@ -144,7 +151,8 @@ function act(k){
   else if(k==='use'){const a=contextAction();if(a)a.fn();else if(DLG.cur)dlgSkip();}
   else if(k==='horn'&&player.car){sfx('horn');const c=player.car;for(const p of peds)if(Math.hypot(p.x-c.x,p.z-c.z)<12)scare(p,c.x,c.z,Math.sin(c.h),Math.cos(c.h));}
   else if(k==='jump'&&!player.car)playerJump();
-  else if(k==='punch'&&!player.car)punch();
+  else if(k==='attack'&&!player.car){if(armed())playerShoot();else punch();}
+  else if(k==='weapon')cycleWeapon(1);
   else if(k==='cam')cycleCam();
   else if(k==='radio'&&player.car)radioNext();
 }
@@ -168,8 +176,11 @@ function setupUI(){
   const hold=(id,k)=>{const el=$(id);el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();btn[k]=true;el.classList.add('on');try{el.setPointerCapture(e.pointerId);}catch(_){}});
     const rel=()=>{btn[k]=false;el.classList.remove('on');};for(const ev of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(ev,rel);};
   const tap=(id,fn)=>{const el=$(id);el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();fn();el.classList.add('on');setTimeout(()=>el.classList.remove('on'),140);});};
+  {const el=$('tPunch');el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();btn.fire=true;el.classList.add('on');act('attack');try{el.setPointerCapture(e.pointerId);}catch(_){}});
+    for(const ev of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(ev,()=>{btn.fire=false;el.classList.remove('on');});}
+  $('wpn').addEventListener('pointerdown',e=>{e.stopPropagation();act('weapon');});
   hold('tGas','gas');hold('tBrk','brk');hold('tHb','hb');hold('tNit','nit');hold('tSpr','spr');
-  tap('tEnter',()=>act('enter'));tap('tJump',()=>act('jump'));tap('tPunch',()=>act('punch'));tap('tHorn',()=>act('horn'));tap('tAct',()=>act('use'));tap('tCam',()=>act('cam'));tap('tRad',()=>act('radio'));
+  tap('tEnter',()=>act('enter'));tap('tJump',()=>act('jump'));tap('tWpn',()=>act('weapon'));tap('tHorn',()=>act('horn'));tap('tAct',()=>act('use'));tap('tCam',()=>act('cam'));tap('tRad',()=>act('radio'));
   const app=$('app'),knob=$('knob'),jb=$('joy');
   app.addEventListener('pointerdown',e=>{
     if(G.state!=='play'||e.target.closest('button,canvas#mm,.modal,#dlg'))return;
@@ -193,7 +204,7 @@ function setupUI(){
     if(e.code==='Escape'||e.code==='KeyP'){if(G.state==='map')closeMap();else if(!$('help').hidden)$('help').hidden=true;else setPaused(G.state==='play');return;}
     if(e.code==='KeyM'){if(G.state==='map')closeMap();else openMap();return;}
     if(e.code==='KeyF')act('enter');else if(e.code==='KeyE'||e.code==='Enter')act('use');else if(e.code==='KeyH')act('horn');
-    else if(e.code==='Space'&&!player.car)act('jump');else if(e.code==='KeyQ')act('punch');else if(e.code==='KeyC')act('cam');else if(e.code==='KeyR')act('radio');
+    else if(e.code==='Space'&&!player.car)act('jump');else if(e.code==='KeyQ')act('attack');else if(e.code==='Tab')act('weapon');else if(e.code==='KeyC')act('cam');else if(e.code==='KeyR')act('radio');
   });
   addEventListener('keyup',e=>{keys[e.code]=false;});
   addEventListener('blur',()=>{for(const k in keys)keys[k]=false;for(const k in btn)btn[k]=false;});

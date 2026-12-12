@@ -44,6 +44,11 @@ function sfx(k,v=1){
     case 'jump':[660,880,1175].forEach((f,i)=>tone('triangle',f,f,0.15,0.12,i*0.07));break;
     case 'call':for(let i=0;i<2;i++){tone('sine',1320,1320,0.12,0.1,i*0.3);tone('sine',1580,1580,0.12,0.1,i*0.3+0.13);}break;
     case 'blip':tone('sine',1200,1500,0.05,0.06);break;
+    case 'shot':noise(0.22,2400,0.75*v);noise(0.05,6000,0.3*v,'highpass');tone('sine',140,42,0.14,0.5*v);break;
+    case 'smg':noise(0.1,2800,0.5*v);tone('sine',120,50,0.07,0.3*v);break;
+    case 'click':tone('square',2200,2200,0.02,0.05);break;
+    case 'reload':noise(0.04,3200,0.2,'bandpass');noise(0.05,2000,0.22,'bandpass',0.32);break;
+    case 'punch':noise(0.09,650,0.5);tone('sine',130,60,0.09,0.3);break;
   }}catch(e){}
 }
 function auUpdate(){

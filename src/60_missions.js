@@ -83,7 +83,7 @@ const STORY=[
   steps:[{t:'enter',which:'mine',text:'坐进门口的红色跑车'},
    {t:'say',bg:true,lines:[['ye','（铁湾比短视频里看着还大……）']]},
    {t:'goto',x:BAO.x,z:BAO.z,r:8,car:true,stop:true,text:'开到鲍记车行，跟着小地图上的路线'},
-   {t:'say',lines:[['bao','哟，车没刮！比你开电动车强。'],['bao','铁湾就三样东西：码头、楼盘，还有堵车。'],['bao','想在这儿混口饭吃，得有辆好车、认识几个人。车行的活你先帮我跑着。']]}],
+   {t:'say',lines:[['bao','哟，车没刮！比你开电动车强。'],['bao','铁湾就三样东西：码头、楼盘，还有堵车。'],['bao','想在这儿混口饭吃，得有辆好车、认识几个人。车行的活你先帮我跑着。'],['bao','对了，码头那边有个黑市，什么都卖。用不着最好，用得着……你自己掂量。']]}],
   reward:300},
  {ch:1,title:'试车',giver:'bao',at:BAO,retry:{x:BAO.x,z:BAO.z+3},
   pre:[['bao','有位客户的轿车修好了，你给送到市中心金融街。'],['bao','客户姓胡，脾气比发动机还大。车上多一道划痕，跑腿费就别想了。']],
@@ -141,9 +141,42 @@ const STORY=[
    {t:'calm'},
    {t:'say',lines:[['news','本台独家：金湾地产涉嫌巨额行贿，"铁湾一号"项目即日起全面停工……'],['zhou','干得好，阿野。剩下的交给我们。'],
      ['bao','西岭保住了！走，今晚烧烤我请，老王烧烤，管够！'],['huo','铁湾欠你一个人情。码头的活，随时来。'],['k','家人们！今晚的大新闻，主角是我兄弟！']]}],
-  reward:5000,last:true}
+  reward:5000},
+ // ---- chapter 4: he strikes back ----
+ {ch:4,title:'回马枪',giver:'bao',call:true,retry:{x:BAO.x,z:BAO.z-50,car:'sports'},
+  pre:[['bao','阿野！快来车行！钱总的人堵在门口，说要砸了我的店！'],['ye','新闻都出来了，他还敢？'],['bao','他是疯了！你快来！']],
+  steps:[{t:'spawn',what:'gang',x:BAO.x,z:BAO.z-7,n:5,as:'gang'},
+   {t:'goto',x:BAO.x,z:BAO.z-12,r:24,text:'赶去鲍记车行'},
+   {t:'say',lines:[['bao','阿野！柜台下面有把老手枪，接着！'],['ye','……你一个修车的，怎么会有这个？'],['bao','别问！先把他们赶走！']]},
+   {t:'give',w:'pistol',ammo:36},
+   {t:'fight',ent:'gang',text:'打退钱总的打手'},
+   {t:'say',lines:[['bao','……我这把老骨头，差点交代在这儿。'],['ye','钱总这是狗急跳墙了。'],['bao','新闻出来他就不见了，可他的人还在。你小心点。']]}],
+  reward:2500},
+ {ch:4,title:'码头交火',giver:'huo',call:true,retry:{x:12*P+2,z:QUAY.z-30,car:'sports'},
+  pre:[['huo','钱总要跑路了。他的账本和现金，今晚从三号泊位装船。'],['huo','码头有他一队人看着货车，都带着家伙。'],['huo','人你来摆平，车开回我仓库。账本是钉死他的东西。']],
+  steps:[{t:'spawn',what:'gang',x:QUAY.x,z:QUAY.z-3,n:6,gun:'smg',as:'gang'},
+   {t:'spawn',what:'car',model:'truck',x:QUAY.x+1,z:QUAY.z+16,h:PI,col:0x2b2f36,as:'truck'},
+   {t:'goto',x:QUAY.x,z:QUAY.z,r:45,car:true,text:'去码头三号泊位'},
+   {t:'say',lines:[['huo','（电话）后备箱里给你留了把冲锋枪，比你那把小手枪好使。'],['huo','动静大点也没关系，码头今晚归我们。']]},
+   {t:'give',w:'smg',ammo:90},
+   {t:'fight',ent:'gang',text:'干掉看货的人'},
+   {t:'enter',which:'truck',text:'开走货车'},
+   {t:'escape',level:2,text:'甩掉警察'},
+   {t:'deliver',x:DROP.x,z:DROP.z,r:9,minHp:1,text:'把货车开进码头仓库'},
+   {t:'say',lines:[['huo','干净。账本在车上，钱总这回跑不掉了。'],['huo','周警官那边，我会让人把东西送过去。']]}],
+  reward:3500},
+ {ch:4,title:'收网',giver:'zhou',call:true,night:true,retry:{x:6*P+3,z:5*P+30,car:'sports'},
+  pre:[['zhou','账本到了。钱总订了今晚的船，要从北边的私人码头溜走。'],['zhou','局里没人敢动他。阿野，这次我们一起。'],['ye','……要活的？'],['zhou','要活的。让他在法庭上把话说清楚。']],
+  steps:[{t:'spawn',what:'bosscar',x:6*P-LANE,z:5*P,h:PI,nodes:[[6,5],[6,3],[5,3],[5,2],[4,2],[4,1],[3,1],[2,1],[1,1],[1,0]],as:'boss_car'},
+   {t:'goto',ent:'boss_car',r:60,car:true,text:'追上钱总的车'},
+   {t:'stop',ent:'boss_car',fail:'钱总上船跑了',text:'把钱总的车撞停'},
+   {t:'spawn',what:'boss',from:'boss_car',guards:3,as:'boss'},
+   {t:'catch',ent:'boss',text:'下车，抓住钱总（要活的）'},
+   {t:'say',lines:[['qian','你知道我是谁吗？这座城一半的楼都是我盖的！'],['ye','知道。一个欠铁湾一大笔账的人。'],['zhou','钱金湾，你被捕了。'],
+     ['news','本台消息：金湾地产董事长钱某昨夜在北港私人码头被警方控制……'],['k','家人们！我兄弟又上新闻了！'],['bao','这回烧烤管够，谁也别跟我抢单！']]}],
+  reward:8000,last:true}
 ];
-const CH_NAMES=['','第一章 · 落脚','第二章 · 码头','第三章 · 铁湾之夜'];
+const CH_NAMES=['','第一章 · 落脚','第二章 · 码头','第三章 · 铁湾之夜','第四章 · 收网'];
 function storyDef(){return G.story<STORY.length?STORY[G.story]:null;}
 let callWait=0;
 function startStory(retry){
@@ -159,7 +192,7 @@ function beginStory(d,retry){
   MS.si=-1;nextStep();
 }
 function placeForRetry(d){
-  clearMissionEnts();G.heat=0;G.seenT=0;for(let i=cars.length-1;i>=0;i--)if(cars[i].mode==='police')cars.splice(i,1);
+  clearMissionEnts();G.heat=0;G.seenT=0;for(let i=cars.length-1;i>=0;i--)if(cars[i].mode==='police')cars.splice(i,1);for(let i=peds.length-1;i>=0;i--)if(peds[i].team==='cop')peds.splice(i,1);
   if(player.car)exitCar(true);Object.assign(player,{state:'foot',hp:100,bp:0,yo:0,vy:0,vx:0,vz:0,x:d.retry.x,z:d.retry.z});player.y=ground(player.x,player.z);
   if(d.retry.car){const c=new Car(d.retry.car,d.retry.x+3,d.retry.z,0,'parked');cars.push(c);enterCar(c);}
   cam.occ=1;
@@ -181,6 +214,8 @@ function nextStep(){
     case 'goto':if(s.x!=null)MS.target={x:s.x,z:s.z};break;
     case 'race':setupStoryRace(s);break;
     case 'tail':MS.close=0;MS.lost=0;break;
+    case 'give':{const had=!!G.arms[s.w];giveGun(s.w,s.ammo);toast((had?'子弹 +':'拿到了'+WEAPONS[s.w].name+'，子弹 ')+s.ammo+(useTouch?' · 按「开枪」射击':' · 按 Q 射击，按住连发'),'y');nextStep();break;}
+    case 'fight':for(const q of MS.ents[s.ent])q.alert=true;sfx('alert');break;
   }
 }
 function spawnFor(s){
@@ -188,6 +223,11 @@ function spawnFor(s){
     const c=new Car(s.model,s.x,s.z,s.h,'parked');if(s.col)c.col=C3(s.col);c.mission=true;cars.push(c);MS.ents[s.as]=c;}
   else if(s.what==='tail'){const c=new Car('suv',s.x,s.z,s.h,'ai');c.col=C3(0x141518);c.mission=true;c.route=laneRoute(s.nodes);c.route.push(s.end);c.wi=0;c.maxV=12.5;c.stopAt=true;c.wr=8;c.hold=true;cars.push(c);MS.ents[s.as]=c;}
   else if(s.what==='armored'){const c=new Car('armored',s.x,s.z,s.h,'ai');c.mission=true;c.route=laneRoute(s.nodes);c.route.push([DROP.x-6,DROP.z]);c.wi=0;c.maxV=13;c.stopAt=true;c.hold=true;cars.push(c);MS.ents[s.as]=c;}
+  else if(s.what==='gang'){const arr=[];for(let i=0;i<s.n;i++){const a=i/s.n*TAU+0.4,r=4+(i%3)*3.5;const q=makeShooter(s.x+Math.cos(a)*r,s.z+Math.sin(a)*r*0.6,'thug',i%2&&s.gun?s.gun:'pistol');q.alert=false;q.mission=true;q.side=i%2?1:-1;arr.push(q);}MS.ents[s.as]=arr;}
+  else if(s.what==='bosscar'){const c=new Car('suv',s.x,s.z,s.h,'ai');c.col=C3(0x101114);c.hp=c.hpMax=260;c.mission=true;c.route=laneRoute(s.nodes);const e=s.nodes[s.nodes.length-1];c.route.push([e[0]*P,e[1]*P-12]);c.wi=0;c.maxV=21;c.stopAt=true;c.hold=true;cars.push(c);MS.ents[s.as]=c;}
+  else if(s.what==='boss'){const c=MS.ents[s.from],fx=Math.sin(c.h),fz=Math.cos(c.h);const b=spawnPedAt(c.x-fz*2,c.z+fx*2,false);b.state='escape';b.boss=true;b.mission=true;b.hp=150;b.seed=1;
+    b.jk=C3(0x1d1f2a);b.shirt=C3(0xf4f4f0);b.pants=C3(0x1d1f2a);b.hs=0;b.hair=C3(0x777777);b.skirt=false;b.phone=false;b.fem=false;MS.ents[s.as]=b;
+    const gs=[];for(let i=0;i<(s.guards||0);i++){const q=makeShooter(c.x+fz*(2+i)*(i%2?1:-1),c.z-fx*(2+i),'thug',i?'pistol':'smg');q.alert=true;q.mission=true;gs.push(q);}MS.ents.guards=gs;}
   else if(s.what==='thugs'){const loops=[[[0,4],[2,4],[2,7],[0,7]],[[1,5],[3,5],[3,7],[1,7]],[[0,5],[2,5],[2,6],[0,6]]],arr=[];
     for(let i=0;i<s.n;i++){const L=loops[i%loops.length],[k,m]=L[0],c=new Car('suv',k*P,m*P,0,'ai');c.col=C3(0x18191c);c.hp=55;c.mission=true;c.route=laneRoute([...L,L[0]]);c.loop=true;c.wi=1;c.maxV=14;c.flee=true;cars.push(c);arr.push(c);}
     MS.ents[s.as]=arr;}
@@ -242,8 +282,16 @@ function storyTick(dt){
       else if(c)MS.text=s.text+(d<s.near*1.6?' · 太近了！':d>s.far*0.8?' · 快跟丢了！':'');break;}
     case 'destroy':{const arr=ent,left=arr.filter(o=>!o.dead&&o.hp>0).length;MS.text=`${s.text}（还剩 ${left} 辆）`;
       const live=arr.find(o=>!o.dead);MS.target=live?{x:live.x,z:live.z}:null;if(left===0){toast('全部撞废了！','y');nextStep();}break;}
+    case 'fight':{const arr=ent,left=arr.filter(q=>!q.ko&&!q.fled&&peds.indexOf(q)>=0).length;MS.text=`${s.text}（还剩 ${left} 个）`;
+      if(left===0&&arr.some(q=>q.fled))toast('剩下的人跑了','y');
+      let nb=null,nd=1e9;for(const q of arr)if(!q.ko&&!q.fled){const d=Math.hypot(q.x-pp.x,q.z-pp.z);if(d<nd){nd=d;nb=q;}}MS.target=nb?{x:nb.x,z:nb.z}:null;
+      if(left===0){toast('都放倒了！','y');nextStep();}break;}
+    case 'catch':{const b=ent;MS.target={x:b.x,z:b.z};const d=Math.hypot(player.x-b.x,player.z-b.z);
+      if(c){MS.text=Math.hypot(pp.x-b.x,pp.z-b.z)<25?'下车追！':s.text;}else MS.text=s.text+' · '+Math.round(d)+'m';
+      if(!c&&player.state==='foot'&&d<2.6){b.state='wait';b.h=Math.atan2(player.x-b.x,player.z-b.z);toast('抓住了！','y');nextStep();}
+      else if(Math.hypot(pp.x-b.x,pp.z-b.z)>190){failStory('让他跑了');return;}break;}
     case 'stop':{const t=ent;MS.target={x:t.x,z:t.z};
-      if(t.done&&!t.stalled){failStory('押运车到了码头');return;}
+      if(t.done&&!t.stalled){failStory(s.fail||'押运车到了码头');return;}
       if(t.hp<160&&!t.stalled){t.stalled=true;t.mode='parked';t.driver=false;t.gas=0;t.brake=1;const fx=Math.sin(t.h),fz=Math.cos(t.h);spawnPedAt(t.x+fz*2,t.z-fx*2,true);toast('押运车被撞停了！','y');nextStep();}
       else MS.text=`${s.text} · 车况 ${Math.max(0,Math.round((t.hp-160)/100*100))}%`;break;}
   }
@@ -280,6 +328,7 @@ function contextAction(){
   if(!MS){const d=storyDef();if(d&&d.at&&Math.hypot(pp.x-d.at.x,pp.z-d.at.z)<5.5)return {label:'开始剧情：'+d.title,fn:()=>startStory(false),story:true};}
   if(!MS&&G.story>=1)for(const s of SITES)if(G.simT>=s.cd&&Math.hypot(pp.x-s.x,pp.z-s.z)<5)return {label:'接零活：'+s.name,fn:()=>startJob(s)};
   if(player.car)for(const r of REPAIRS)if(Math.hypot(pp.x-r.x,pp.z-r.z)<7)return player.car.mine&&heatLevel()===0?{label:'改装车间',fn:()=>openShop(r)}:{label:'修车 $'+REPAIR_COST,fn:repairCar};
+  if(G.story>=1&&Math.hypot(pp.x-BLACK.x,pp.z-BLACK.z)<5)return {label:'黑市枪店',fn:openGunShop};
   if(Math.hypot(pp.x-SAFE.x,pp.z-SAFE.z)<5)return {label:'存档并休息',fn:()=>{save();player.hp=100;toast('已存档，体力已恢复','y');sfx('coin');}};
   return null;
 }

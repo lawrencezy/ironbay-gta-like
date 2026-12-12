@@ -23,6 +23,7 @@ for step in range(int(mins * 60 / 2)):
     elif r < 0.16: g.js("()=>{const I=__ib;if(I.player.car){I.player.car.mode='player';I.exitCar(true);}}")
     elif r < 0.18: g.js("()=>{const I=__ib;if(I.G.state==='play'&&!I.getMS()){for(const s of I.SITES)s.cd=0;I.startJob(['del','race','heist'][Math.floor(Math.random()*3)])}}")
     elif r < 0.19: g.js("()=>{const I=__ib;I.act('cam');I.act('horn');I.act('radio')}")
+    elif r < 0.25: g.js("()=>{const I=__ib;if(I.player.car){I.player.car.mode='player';I.exitCar(true);}I.giveGun(Math.random()<0.5?'pistol':'smg',60);const t=I.makeShooter(I.player.x+10,I.player.z+4,Math.random()<0.5?'thug':'cop','pistol');t.alert=true;for(let i=0;i<8;i++)I.playerShoot();}")
     g.adv(2.0, 1/30)
     st = g.js("""()=>{const I=__ib,bad=[];for(const c of I.cars)if(!isFinite(c.x+c.z+c.h+c.vx+c.vz+c.y))bad.push('car '+c.model);for(const p of I.peds)if(!isFinite(p.x+p.z))bad.push('ped');
       const p=I.player;if(!isFinite(p.x+p.z+p.y))bad.push('player');if(!isFinite(I.cam.x+I.cam.y+I.cam.z))bad.push('cam');

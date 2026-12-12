@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <title>铁湾 Iron Bay</title>
-<meta name="claude:search" content="原创 3D 开放世界城市犯罪动作游戏《铁湾 Iron Bay》，手机横屏和电脑都能玩。舞台是虚构的港口岛城铁湾：刚回城的阿野在车行老板老鲍、码头的霍姐、主播小K和周警官之间周旋，一步步揭开金湾地产拆迁背后的黑幕，三章八个剧情任务。玩法有步行、抢车、飙车、漂移、飞车跳台、甩掉警察追捕（搜索范围、警用直升机、路障），还有送货、载客、街头竞速、夺车等支线。城市有昼夜交替、下雨天气、实时阴影、红绿灯车流、行人、运河大桥、码头吊车、海边摩天轮和三个车载电台。">
-<meta name="description" content="原创类 GTA 开放世界网页游戏：手机横屏打开就能玩。飙车、抢车、飞车、甩掉警察，三章原创剧情。">
+<meta name="claude:search" content="原创 3D 开放世界城市犯罪动作游戏《铁湾 Iron Bay》，手机横屏和电脑都能玩。舞台是虚构的港口岛城铁湾：刚回城的阿野在车行老板老鲍、码头的霍姐、主播小K和周警官之间周旋，一步步揭开金湾地产拆迁背后的黑幕，四章十一个剧情任务。玩法有步行、抢车、飙车、漂移、飞车跳台、枪战（手枪、冲锋枪、自动瞄准、防弹衣）、甩掉警察追捕（搜索范围、警察下车、警用直升机、路障），还有送货、载客、街头竞速、夺车等支线。城市有昼夜交替、下雨天气、实时阴影、红绿灯车流、行人、运河大桥、码头吊车、海边摩天轮和三个车载电台。">
+<meta name="description" content="原创类 GTA 开放世界网页游戏：手机横屏打开就能玩。飙车、抢车、枪战、甩掉警察，四章原创剧情。">
 <meta property="og:title" content="铁湾 Iron Bay">
-<meta property="og:description" content="原创类 GTA 开放世界网页游戏：手机横屏打开就能玩。飙车、抢车、飞车、甩掉警察，三章原创剧情。">
+<meta property="og:description" content="原创类 GTA 开放世界网页游戏：手机横屏打开就能玩。飙车、抢车、枪战、甩掉警察，四章原创剧情。">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%23ffd000%22/%3E%3Cpath d=%22M3 4h10v2H9v7H7V6H3z%22 fill=%22%23111%22/%3E%3C/svg%3E">
@@ -42,7 +42,7 @@ button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 #mm{display:block;width:var(--mm);height:var(--mm);border-radius:50%;box-shadow:0 0 0 3px rgba(12,14,18,.85),0 6px 18px rgba(0,0,0,.45);pointer-events:auto;cursor:pointer}
 .bar{width:var(--mm);height:6px;border-radius:3px;background:rgba(0,0,0,.55);overflow:hidden}
 .bar i{display:block;height:100%;width:100%;transition:width .25s}
-#hp i{background:#ff5d52}#chp i{background:#dfe4ea}
+#hp i{background:#ff5d52}#chp i{background:#dfe4ea}#ar i{background:#5aa7ff}
 #fps{font:700 12px/1 ui-monospace,monospace;opacity:.8}
 #tr{position:absolute;right:calc(66px + var(--sr));top:8px;display:grid;justify-items:end}
 #money{font-size:clamp(30px,5.4vmin,46px);line-height:1}
@@ -50,6 +50,10 @@ button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 #heat{display:flex;gap:4px;margin-top:5px}
 #heat b{width:20px;height:9px;border-radius:2px;background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
 #heat b.on{background:var(--red);box-shadow:none}
+#wpn{margin-top:6px;font:700 14px var(--zh);background:var(--pan);padding:3px 10px;border-radius:999px;pointer-events:auto;cursor:pointer;font-variant-numeric:tabular-nums}
+#ret{position:absolute;left:0;top:0;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.85),inset 0 0 0 2px rgba(0,0,0,.35)}
+#ret::after{content:'';position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff}
+#ret.hot{box-shadow:0 0 0 2px #ff4b3e,inset 0 0 0 2px rgba(0,0,0,.35)}#ret.hot::after{background:#ff4b3e}
 #heat.chase b.on{animation:fl .5s steps(1) infinite}#heat.chase b.on:nth-child(2n){animation-delay:-.25s}
 @keyframes fl{50%{background:var(--blue)}}
 #pz{position:absolute;right:calc(12px + var(--sr));top:12px;width:44px;height:44px;border-radius:50%;background:var(--pan);pointer-events:auto;display:grid;place-items:center}
@@ -101,8 +105,8 @@ button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 .touch #toasts{top:50%}
 @media (max-aspect-ratio:1/1){#obj{top:calc(var(--mm) + 44px);max-width:calc(100vw - 24px)}#toasts{top:40%}#evade{top:calc(var(--mm) + 150px)}#mbar{top:calc(var(--mm) + 110px)}.touch #dlg{width:calc(100vw - 24px);bottom:auto;top:calc(var(--mm) + 40px)}}
 </style>
-<div id="tl"><canvas id="mm" aria-label="小地图，点击打开大地图"></canvas><div class="bar" id="hp"><i></i></div><div class="bar" id="chp" hidden><i></i></div><div id="fps" hidden></div><div id="radio"></div><div id="tip" hidden></div></div>
-<div id="tr"><div id="money" class="st">$0</div><div id="clk">16:00</div><div id="heat" aria-label="警戒等级"><b></b><b></b><b></b><b></b><b></b></div></div>
+<div id="tl"><canvas id="mm" aria-label="小地图，点击打开大地图"></canvas><div class="bar" id="hp"><i></i></div><div class="bar" id="ar" hidden><i></i></div><div class="bar" id="chp" hidden><i></i></div><div id="fps" hidden></div><div id="radio"></div><div id="tip" hidden></div></div>
+<div id="tr"><div id="money" class="st">$0</div><div id="clk">16:00</div><div id="heat" aria-label="警戒等级"><b></b><b></b><b></b><b></b><b></b></div><div id="wpn" hidden></div></div>
 <button id="pz" aria-label="暂停"><svg viewBox="0 0 16 16"><rect x="3" y="2" width="3.6" height="12" rx="1"/><rect x="9.4" y="2" width="3.6" height="12" rx="1"/></svg></button>
 <div id="obj" hidden><div id="objT"></div><div id="objS"></div></div>
 <div id="mbar" hidden><b id="mbarK"></b></div>
@@ -112,6 +116,7 @@ button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 <div id="prompt" hidden><span id="pk">F</span><span id="pl"></span></div>
 <div id="bust" class="meter" hidden><span>警察正在逮捕你，快跑！</span><i><b></b></i></div>
 <div id="evade" class="meter" hidden><span id="evadeT">离开红色搜索圈</span><i><b></b></i></div>
+<div id="ret" hidden></div>
 <div id="call" hidden><canvas id="callAv" width="16" height="16"></canvas><span id="callN"></span></div>
 <div id="dlg" hidden><canvas id="dlgAv" width="16" height="16"></canvas><div><div id="dlgN"></div><div id="dlgT"></div></div></div>
 </div>
@@ -136,6 +141,10 @@ button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 #tJump{right:calc(18px + var(--sr));bottom:calc(20px + var(--sb));width:86px;height:86px;font-size:17px}
 #tSpr{right:calc(116px + var(--sr));bottom:calc(14px + var(--sb));width:70px;height:70px}
 #tPunch{right:calc(110px + var(--sr));bottom:calc(98px + var(--sb));width:62px;height:62px}
+#tPunch.gun{right:calc(18px + var(--sr));bottom:calc(116px + var(--sb));width:84px;height:84px;font-size:17px;background:rgba(200,40,30,.5)}
+#tPunch.gun.on{background:rgba(255,208,0,.92);color:#111}
+#tWpn{right:calc(110px + var(--sr));bottom:calc(104px + var(--sb))}
+#tPunch.gun~#tEnter{right:calc(116px + var(--sr));bottom:calc(160px + var(--sb))}
 #tAct{right:calc(18px + var(--sr));bottom:calc(206px + var(--sb));border-radius:999px;padding:0 18px;height:46px;background:var(--y);color:#111;box-shadow:none;white-space:nowrap;text-shadow:none}
 .incar #tAct{right:calc(92px + var(--sr))}
 #tCam{right:calc(12px + var(--sr));top:62px}
@@ -154,6 +163,7 @@ button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 <button class="tb" id="tJump">跳</button>
 <button class="tb" id="tSpr">冲刺</button>
 <button class="tb" id="tPunch">打</button>
+<button class="tb sm" id="tWpn" hidden>换枪</button>
 <button class="tb" id="tEnter" hidden>上车</button>
 <button class="tb" id="tAct" hidden>开始</button>
 <button class="tb sm" id="tCam" aria-label="切换视角">视角</button>
@@ -215,10 +225,10 @@ input[type=range]{width:150px;accent-color:var(--y);touch-action:pan-x}
 <div class="card">
 <h2>操作说明</h2>
 <div class="cols">
-<div><h3>手机（横屏）</h3><ul><li>左半屏按住拖动：走路；开车时左右拖动转向</li><li>右手「油门」「刹车」，按住刹车会倒车</li><li>「手刹」甩尾漂移，「氮气」加速</li><li>右半屏拖动：转视角；「视角」切换远近</li><li>「跳」「冲刺」「打」「上车」「下车」随场景出现</li><li>点小地图：打开全图</li></ul></div>
-<div><h3>键盘</h3><ul><li><span class="k">W</span> 油门，<span class="k">S</span> 刹车 / 倒车，<span class="k">A</span><span class="k">D</span> 转向</li><li><span class="k">空格</span> 手刹（步行时跳），<span class="k">Q</span> 打人</li><li><span class="k">Shift</span> 氮气 / 冲刺</li><li><span class="k">F</span> 上下车，<span class="k">E</span> 开始任务、跳过对话</li><li><span class="k">C</span> 视角，<span class="k">R</span> 电台，<span class="k">H</span> 喇叭</li><li><span class="k">M</span> 地图，<span class="k">Esc</span> 暂停，鼠标拖动转视角</li></ul></div>
+<div><h3>手机（横屏）</h3><ul><li>左半屏按住拖动：走路；开车时左右拖动转向</li><li>右手「油门」「刹车」，按住刹车会倒车</li><li>「手刹」甩尾漂移，「氮气」加速</li><li>右半屏拖动：转视角；「视角」切换远近</li><li>「跳」「冲刺」「打 / 开枪」「换枪」「上车」「下车」随场景出现；开枪会自动瞄准前方最近的目标，按住连发</li><li>点小地图：打开全图</li></ul></div>
+<div><h3>键盘</h3><ul><li><span class="k">W</span> 油门，<span class="k">S</span> 刹车 / 倒车，<span class="k">A</span><span class="k">D</span> 转向</li><li><span class="k">空格</span> 手刹（步行时跳），<span class="k">Q</span> 打人 / 开枪（按住连发），<span class="k">Tab</span> 换枪</li><li><span class="k">Shift</span> 氮气 / 冲刺</li><li><span class="k">F</span> 上下车，<span class="k">E</span> 开始任务、跳过对话</li><li><span class="k">C</span> 视角，<span class="k">R</span> 电台，<span class="k">H</span> 喇叭</li><li><span class="k">M</span> 地图，<span class="k">Esc</span> 暂停，鼠标拖动转视角</li></ul></div>
 </div>
-<p class="note">金色「剧」是下一个剧情任务；有些任务会直接打电话给你。通关第一个任务后，地图上会出现支线（送 / 客 / 赛 / 夺）。抢车、撞人、撞警车会提高警戒：警察只会去最后看到你的地方搜，离开红色搜索圈再躲一会儿就能甩掉。「家」是安全屋，可以存档回血；开着自己的红色跑车去「修」能改装（发动机、轮胎刹车、氮气、车身）和换颜色。点开地图再点一下能设标记点。城里藏着 24 张老照片，找到一张给 $250。</p>
+<p class="note">金色「剧」是下一个剧情任务；有些任务会直接打电话给你。通关第一个任务后，地图上会出现支线（送 / 客 / 赛 / 夺）。抢车、撞人、撞警车会提高警戒：警察只会去最后看到你的地方搜，离开红色搜索圈再躲一会儿就能甩掉。「家」是安全屋，可以存档回血；开着自己的红色跑车去「修」能改装（发动机、轮胎刹车、氮气、车身）和换颜色。点开地图再点一下能设标记点。城里藏着 24 张老照片，找到一张给 $250。码头的「枪」是黑市枪店，卖手枪、冲锋枪、子弹和防弹衣。你停下来时警察会下车抓你，2 星以上会开枪。</p>
 <button class="btn" id="helpX">知道了</button>
 </div>
 </div>
