@@ -121,7 +121,7 @@ function actStep(dt){
 function actCtx(pp){
   if(MS||G.story<1)return null;const c=player.car;
   if(Math.hypot(pp.x-FOOD.x,pp.z-FOOD.z)<6&&(!c||c.m.k==='moto'))return {label:'饭点到外卖：接单',fn:startFood};
-  if(c&&c.m.amb&&!c.dead)return {label:'急救出车',fn:startAmb};
+  if(c&&c.m.amb&&!c.dead&&!REPAIRS.some(r=>Math.hypot(pp.x-r.x,pp.z-r.z)<7))return {label:'急救出车',fn:startAmb};
   if(!c&&Math.hypot(pp.x-HOSP.x,pp.z-HOSP.z)<6)return {label:'铁湾中心医院：急救出车',fn:startAmb};
   return null;
 }
