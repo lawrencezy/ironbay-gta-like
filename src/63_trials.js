@@ -58,7 +58,7 @@ function trialDraw(){
 function trialMap(c,to,dpr,big){
   if(G.story<1||(MS&&!big))return;const R2=c.canvas.width/2,ir=(big?8:6)*dpr;
   for(const T of TRIALS){const [sx,sy]=to(T.x,T.z);if(!big&&Math.hypot(sx-R2,sy-R2)>R2-ir-2)continue;iconChar(c,sx,sy,ir,'计','#35d0ff');
-    if(big){c.font=`600 ${Math.round(11*dpr)}px ${FONT_ZH}`;c.textAlign='left';c.lineWidth=3*dpr;c.strokeStyle='rgba(0,0,0,.6)';c.strokeText(T.name,sx+ir+3*dpr,sy);c.fillStyle='#fff';c.fillText(T.name,sx+ir+3*dpr,sy);c.textAlign='center';}}
+    if(big&&c.canvas.width/dpr>450){c.font=`600 ${Math.round(11*dpr)}px ${FONT_ZH}`;c.textAlign='left';c.lineWidth=3*dpr;c.strokeStyle='rgba(0,0,0,.6)';c.strokeText(T.name,sx+ir+3*dpr,sy);c.fillStyle='#fff';c.fillText(T.name,sx+ir+3*dpr,sy);c.textAlign='center';}}
 }
 HOOKS.step.push(trialStep);HOOKS.ctx.push(trialCtx);HOOKS.draw.push(trialDraw);HOOKS.map.push(trialMap);HOOKS.reset.push(()=>{TRIAL.ms=null;});
 HOOKS.ib.TRIALS=TRIALS;HOOKS.ib.TRIAL=TRIAL;HOOKS.ib.startTrial=startTrial;

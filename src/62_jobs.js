@@ -147,7 +147,8 @@ function actMap(c,to,dpr,big){
   if(G.story<1)return;const R2=c.canvas.width/2,ir=(big?10:7)*dpr;
   const icon=(x,z,ch,fill,name)=>{const [sx,sy]=to(x,z);if(!big&&Math.hypot(sx-R2,sy-R2)>R2-ir-2)return;iconChar(c,sx,sy,ir,ch,fill);
     if(big&&name){c.font=`600 ${Math.round(12*dpr)}px ${FONT_ZH}`;c.textAlign='left';c.lineWidth=3*dpr;c.strokeStyle='rgba(0,0,0,.6)';c.strokeText(name,sx+ir+4*dpr,sy);c.fillStyle='#fff';c.fillText(name,sx+ir+4*dpr,sy);c.textAlign='center';}};
-  if(big||!MS){icon(FOOD.x,FOOD.z,'外','#1aa0e8','饭点到外卖');icon(HOSP.x,HOSP.z,'医','#ff5d6a','铁湾中心医院');}
+  const wide=big&&c.canvas.width/dpr>450;  // a phone-sized big map has no room for long names
+  if(big||!MS){icon(FOOD.x,FOOD.z,'外','#1aa0e8',wide?'饭点到外卖':null);icon(HOSP.x,HOSP.z,'医','#ff5d6a',wide?'铁湾中心医院':'医院');}
   if(ACT.k==='amb'&&ACT.pats)for(const p of ACT.pats){if(p.gone)continue;const [sx,sy]=to(p.x,p.z);if(!big&&Math.hypot(sx-R2,sy-R2)>R2-4*dpr)continue;
     c.fillStyle='#ff3b45';c.fillRect(sx-4*dpr,sy-1.3*dpr,8*dpr,2.6*dpr);c.fillRect(sx-1.3*dpr,sy-4*dpr,2.6*dpr,8*dpr);}
 }
