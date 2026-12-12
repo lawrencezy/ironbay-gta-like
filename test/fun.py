@@ -45,9 +45,9 @@ if 'stunts' in parts:
     report('canal sinks', sunk['sunk'] and not sunk['inCar'], str(sunk))
     # screenshot in the middle of a slow-motion jump (phone landscape)
     g.js("""()=>{const I=__ib,s=I.STUNTS[9],r=s.r,v=34;I.stuntReset();I.SJ.done={};if(I.player.car)I.exitCar(true);const D=40,x=r.x-r.dx*D,z=r.z-r.dz*D,h=Math.atan2(r.dx,r.dz);
-      I.player.x=x+2;I.player.z=z;const c=I.spawnCarNear('sports',x,z,h);I.enterCar(c);c.h=h;c.vx=r.dx*v;c.vz=r.dz*v;c.vfs=v;I.cam.yaw=h;I.keys.KeyW=true;I.G.hour=17.2;
+      I.player.x=x+2;I.player.z=z;const c=I.spawnCarNear('sports',x,z,h);I.enterCar(c);c.h=h;c.vx=r.dx*v;c.vz=r.dz*v;c.vfs=v;I.cam.yaw=h;I.keys.KeyW=true;I.G.hour=16;
       for(let k=0;k<300&&!I.SJ.cur;k++)I.tick(1/30);}""")
-    g.adv(1.1); g.shot('fun_jump_slowmo')
+    g.adv(1.6); g.shot('fun_jump_slowmo')
     g.js("()=>{__ib.keys.KeyW=false}")
     bad = g.close(); ok = ok and not any('pageerror' in e for e in bad)
 

@@ -47,7 +47,7 @@ const STUNTS=[
  {id:'canalW',kmh:125,name:'运河西口',r:[-11.5,510,0,-1,12,6,4.2,0.15],zone:[-18,404,7,455],v:28,cs:-1,cash:1500},
  {id:'westN',kmh:90,name:'西岸长堤',r:[-11.5,342,0,-1,12,6,3,0.15],zone:[-18,268,7,318],v:20,cs:-1,cash:600},
  {id:'tower',kmh:105,name:'救生塔',r:[357,702,-1,0,12,5,4.2,0.02],zone:[262,695,326,711],v:24,cs:-1,cash:1000},
- {id:'wheel',kmh:105,name:'摩天轮',r:[268,707.5,-1,0,12,5,4.2,0.02],zone:[176,702,228,711.5],v:26,cs:-1,cash:1200,cam:[192,5.5,726]}
+ {id:'wheel',kmh:105,name:'摩天轮',r:[268,707.5,-1,0,12,5,4.2,0.02],zone:[176,702,228,711.5],v:26,cs:-1,cash:1200,cam:[201,4.6,722]}
 ];
 for(const s of STUNTS){s.r=s.ri!=null?RAMPS[s.ri]:stuntRamp(...s.r);const r=s.r;s.lx=r.x+r.dx*r.len;s.lz=r.z+r.dz*r.len;s.ly=r.base+r.h;}
 // a stack of containers to clear on the quay (two high)
