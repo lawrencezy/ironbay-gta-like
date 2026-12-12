@@ -10,6 +10,8 @@ const ROT_GLSL=`vec3 rot(vec3 p,float yw,float pt,float rl){
  float cr=cos(rl),sr=sin(rl);p=vec3(p.x*cr-p.y*sr,p.x*sr+p.y*cr,p.z);
  float cp=cos(pt),sp=sin(pt);p=vec3(p.x,p.y*cp-p.z*sp,p.y*sp+p.z*cp);
  float cy=cos(yw),sy=sin(yw);return vec3(p.x*cy+p.z*sy,p.y,-p.x*sy+p.z*cy);}`;
+const ATLAS_ROWS=32; /* life: sign atlas is 4 x ATLAS_ROWS cells (15_tex.js) */
+M.SHOP=24; /* life: shopfront (p1=0, shutters at night) or market stall (p1=1, tarp by day) */
 const VS=`#version 300 es
 precision highp float;
 layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;
@@ -119,8 +121,18 @@ void main(){
  else if(m==20){col*=0.9+0.1*h21(floor(vW.xz/2.6));col*=1.-0.16*max(step(fract(vW.x/2.6),0.04),step(fract(vW.z/2.6),0.04));}
  else if(m==21){
   if(vLN.z>0.5){vec2 uv=vec2(clamp(vL.x/vS.x+0.5,0.02,0.98),clamp(0.5-vL.y/vS.y,0.04,0.96));float id=vD.y;
-   vec3 t=texture(uAtlas,(vec2(mod(id,4.),floor(id/4.))+uv)/vec2(4.,16.)).rgb;col=t;em=t*(0.18+uNt*0.85);}
+   vec3 t=texture(uAtlas,(vec2(mod(id,4.),floor(id/4.))+uv)/vec2(4.,${ATLAS_ROWS}.)).rgb;col=t;em=t*(0.18+uNt*0.85);}
   else col*=0.55;
+ }
+ else if(m==24){
+  if(vLN.z>0.5){vec2 f=vec2(vL.x/vS.x+0.5,vL.y/vS.y+0.5);float hs=h21(vec2(vSd*71.3,vSd*13.1));
+   if(vD.y<0.5){float shut=uNt*step(0.42,hs),fr=min(step(f.x,0.035)+step(0.965,f.x)+step(0.9,f.y),1.);
+    vec3 ins=mix(vec3(0.13,0.12,0.11),vec3(0.45,0.38,0.28),step(0.6,h21(floor(f*vec2(9.,4.))+vSd*7.)))*(0.55+0.45*step(0.3,f.y));
+    vec3 rol=vec3(0.5,0.52,0.54)*(0.8+0.2*step(0.5,fract(f.y*vS.y*6.)));
+    col=mix(mix(ins,rol,shut),col*0.75,fr);em=(1.-shut)*(1.-fr)*uNt*vec3(1.,0.8,0.52)*(0.45+0.35*h21(vec2(hs,3.1)));sp=0.4*(1.-shut)*(1.-fr);}
+   else{float op=smoothstep(0.3,0.7,uNt);vec3 tarp=mix(vec3(0.16,0.3,0.6),vec3(0.86,0.87,0.88),step(0.5,fract(f.x*7.)));
+    col=mix(tarp,col,op);em=col*op*0.45;}}
+  else col*=0.72;
  }
  float wt=uWet*step(0.5,N.y)*((m>=3&&m<=5)||m==19||m==20||m==0||m==14?1.:0.);
  col*=1.-0.4*wt;sp+=wt*1.5;
@@ -234,28 +246,32 @@ class Batch{
   upload(){if(this.n){gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);gl.bufferSubData(gl.ARRAY_BUFFER,0,this.f,0,this.n*16);}this.up=true;}
   draw(){if(!this.n)return;if(!this.up)this.upload();gl.bindVertexArray(this.vao);gl.drawElementsInstanced(gl.TRIANGLES,36,gl.UNSIGNED_SHORT,0,this.n);}
 }
+// static world geometry, in 72 m chunks; built on first use so that modules after 20_world.js can still add to it at load time.
+// e[15] of an item is its detail class: 0 normal, 1 small things (drawn to 42% of the view distance), 2 tiny (28%)
+const LODK=[1,0.42,0.28];
 class StaticSet{
-  constructor(list){
-    const CH=72;
-    const items=list.map(e=>({e,k:Math.max(e[4],e[6])>100?-1:Math.floor((e[0]+120)/CH)*100+Math.floor((e[2]+120)/CH)}));
+  constructor(list){this.list=list;this.chunks=null;this.n=0;this.tags=new Map();}
+  build(){
+    const CH=72,list=this.list;
+    const items=list.map(e=>({e,k:(Math.max(e[4],e[6])>100?-1:Math.floor((e[0]+120)/CH)*100+Math.floor((e[2]+120)/CH)+(e[15]|0)*100000)}));
     items.sort((a,b)=>a.k-b.k);
-    const f=new Float32Array(Math.max(1,items.length)*16);this.tags=new Map();this.chunks=[];let cur=null;
+    const f=new Float32Array(Math.max(1,items.length)*16);this.chunks=[];let cur=null;
     items.forEach((o,i)=>{const e=o.e;for(let j=0;j<16;j++)f[i*16+j]=e[j]||0;
       if(e[16]!=null){let a=this.tags.get(e[16]);if(!a)this.tags.set(e[16],a=[]);a.push(i);}
-      if(!cur||cur.k!==o.k){cur={k:o.k,start:i,count:0,x0:1e9,x1:-1e9,y0:1e9,y1:-1e9,z0:1e9,z1:-1e9};this.chunks.push(cur);}
+      if(!cur||cur.k!==o.k){cur={k:o.k,lod:o.k===-1?0:e[15]|0,start:i,count:0,x0:1e9,x1:-1e9,y0:1e9,y1:-1e9,z0:1e9,z1:-1e9};this.chunks.push(cur);}
       cur.count++;const ex=Math.hypot(e[4],e[5],e[6])/2;
       cur.x0=Math.min(cur.x0,e[0]-ex);cur.x1=Math.max(cur.x1,e[0]+ex);cur.y0=Math.min(cur.y0,e[1]-ex);cur.y1=Math.max(cur.y1,e[1]+ex);cur.z0=Math.min(cur.z0,e[2]-ex);cur.z1=Math.max(cur.z1,e[2]+ex);});
     for(const c of this.chunks){c.cx=(c.x0+c.x1)/2;c.cy=(c.y0+c.y1)/2;c.cz=(c.z0+c.z1)/2;c.r=Math.hypot(c.x1-c.x0,c.y1-c.y0,c.z1-c.z0)/2;}
     this.f=f;this.orig=f.slice();this.n=items.length;
     this.buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);gl.bufferData(gl.ARRAY_BUFFER,f,gl.STATIC_DRAW);this.vao=mkVAO(this.buf);
   }
-  draw(fr,cx,cz,dd){gl.bindVertexArray(this.vao);gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);let n=0;
+  draw(fr,cx,cz,dd){if(!this.chunks)this.build();gl.bindVertexArray(this.vao);gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);let n=0;
     for(const c of this.chunks){
-      if(c.k!==-1){if(dd&&Math.hypot(c.cx-cx,c.cz-cz)-c.r>dd)continue;if(!sphereIn(fr,c.cx,c.cy,c.cz,c.r))continue;}
+      if(c.k!==-1){if(dd&&Math.hypot(c.cx-cx,c.cz-cz)-c.r>dd*LODK[c.lod])continue;if(!sphereIn(fr,c.cx,c.cy,c.cz,c.r))continue;}
       for(let k=0;k<4;k++)gl.vertexAttribPointer(2+k,4,gl.FLOAT,false,STRIDE,c.start*STRIDE+k*16);
       gl.drawElementsInstanced(gl.TRIANGLES,36,gl.UNSIGNED_SHORT,0,c.count);n+=c.count;}
     return n;}
-  show(tag,vis){const a=this.tags.get(tag);if(!a)return;gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);
+  show(tag,vis){if(!this.chunks)this.build();const a=this.tags.get(tag);if(!a)return;gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);
     for(const i of a){const o=i*16+4;for(let j=0;j<3;j++)this.f[o+j]=vis?this.orig[o+j]:0;gl.bufferSubData(gl.ARRAY_BUFFER,o*4,this.f,o,3);}}
 }
 const BO=new Batch(12000),BA=new Batch(2400),BG=new Batch(3200);

@@ -18,18 +18,38 @@ EW_NAMES.forEach((n,i)=>SIGN_DEFS.push(['ew'+i,n,'','#1d4fa3','#ffffff']));
 SIGN_DEFS.push(['police','铁湾警察局','','#123a7a','#ffffff'],['tv','铁湾电视台','','#e8e8ec','#c4161c'],['warehouse','码头仓库','','#3a4a5a','#ffd000'],
  ['club','海滨车会','','#0a6aa8','#ffffff'],['depot','快递站','','#f28a2e','#ffffff'],['taxi','出租车调度','','#f2c230','#1a1a1a'],['garage','修车厂','','#2c2f33','#7fe0a0'],
  ['site','金湾地产 · 施工重地','','#f2b705','#141414']);
+// life (21-23): neon shop signs (style n), vertical signs (v), night market stalls, bus stops; all names made up
+SIGN_DEFS.push(['n_ktv','星海 KTV','','#0b0a14','#ff4fd8','n'],['n_bar','夜猫酒吧','','#0a0c14','#38e8ff','n'],['n_hotpot','老街火锅','','#120808','#ff5a3a','n'],
+ ['n_hotel','海景宾馆','','#0a0e12','#7dff9a','n'],['n_game','电玩城','','#0c0816','#ffd23a','n'],['n_bbq','深夜烧烤','','#120a06','#ffae3a','n'],
+ ['n_tea','糖水铺','','#0e0a12','#ff8ac8','n'],['n_fish','烤鱼','','#06100e','#4affd0','n'],['n_pool','桌球','','#080c14','#6ab8ff','n'],
+ ['n_noodle','通宵粥粉面','','#100a08','#ffe14a','n'],['n_sea','海鲜大排档','','#060c12','#4ac8ff','n'],['n_disco','不夜城','','#10061a','#c77dff','n'],
+ ['v_hotel','海景旅馆','','#0a0e12','#7dff9a','nv'],['v_ktv','歌舞厅','','#12061a','#ff4fd8','nv'],['v_gold','金银首饰','','#140c04','#ffd23a','nv'],
+ ['v_dent','牙科诊所','','#06101a','#7fd8ff','nv'],['v_chess','棋牌室','','#120606','#ff5a3a','nv'],['v_teah','老字号茶楼','','#100c06','#ffc46a','nv'],
+ ['v_pharm','大药房','','#04140c','#5aff9a','nv'],['v_photo','照相馆','','#0c0c14','#ffffff','nv'],
+ ['s_skewer','烤串','','#d8401c','#fff4d8'],['s_tofu','臭豆腐','','#2a2a2a','#ffd23a'],['s_fried','炒粉','','#e8a020','#2a1406'],['s_sweet','糖水','','#f28ab8','#ffffff'],
+ ['s_oyster','生蚝','','#1d6fbf','#ffffff'],['s_milk','奶茶','','#f0dcc0','#6b3e1f'],['s_chick','炸鸡','','#f2c230','#7a1f0c'],['s_noodle','凉皮','','#c43a2a','#ffffff'],
+ ['s_pancake','煎饼','','#f0e6c8','#a0281a'],['s_squid','铁板鱿鱼','','#2a5a9a','#ffe14a'],['s_ice','冰粉','','#3ac8c8','#ffffff'],['s_potato','烤红薯','','#7a3a1a','#ffd8a0'],
+ ['market','铁湾夜市','南岸 · 每晚六点开市','#b8141c','#ffe08a'],['bus','公交站','南岸夜市 · 海滨大道 · 码头','#1d6fbf','#ffffff'],
+ ['ad_market','南岸夜市','每晚六点 · 不见不散','#b8141c','#ffe08a'],['ad_phone','新手机','夜景随手拍 越拍越清楚','#16161c','#9fe8ff']);
 const ATLAS={cells:{},tex:null};
 (()=>{
-  const cv2=document.createElement('canvas');cv2.width=1024;cv2.height=1024;const c=cv2.getContext('2d');
-  c.fillStyle='#222';c.fillRect(0,0,1024,1024);
-  SIGN_DEFS.forEach(([key,main,sub,bg,fg],i)=>{
+  const cv2=document.createElement('canvas');cv2.width=1024;cv2.height=64*ATLAS_ROWS;const c=cv2.getContext('2d');
+  c.fillStyle='#222';c.fillRect(0,0,1024,cv2.height);
+  SIGN_DEFS.slice(0,4*ATLAS_ROWS).forEach(([key,main,sub,bg,fg,sty=''],i)=>{
     const x=(i%4)*256,y=Math.floor(i/4)*64;ATLAS.cells[key]=i;
     c.fillStyle=bg;c.fillRect(x,y,256,64);
-    c.strokeStyle='rgba(255,255,255,.35)';c.lineWidth=2;c.strokeRect(x+4,y+4,248,56);
+    const neon=sty.includes('n');
+    // neon: a glowing tube frame and glowing letters; otherwise a faint inner frame
+    if(neon){c.save();c.shadowColor=fg;c.shadowBlur=10;c.strokeStyle=fg;c.globalAlpha=0.7;c.lineWidth=2.5;c.strokeRect(x+5,y+5,246,54);c.restore();}
+    else{c.strokeStyle='rgba(255,255,255,.35)';c.lineWidth=2;c.strokeRect(x+4,y+4,248,56);}
     c.fillStyle=fg;c.textAlign='center';c.textBaseline='middle';
     const fit=(txt,size,maxW,weight)=>{let s=size;do{c.font=`${weight} ${s}px ${FONT_ZH}`;s-=1;}while(c.measureText(txt).width>maxW&&s>10);};
-    if(sub){fit(main,30,232,'800');c.fillText(main,x+128,y+24);fit(sub,15,232,'600');c.globalAlpha=0.92;c.fillText(sub,x+128,y+49);c.globalAlpha=1;}
-    else{fit(main,36,232,'800');c.fillText(main,x+128,y+34);}
+    const glow=f=>{if(neon){c.save();c.shadowColor=fg;c.shadowBlur=12;f();c.restore();c.save();c.fillStyle='#ffffff';c.globalAlpha=0.35;f();c.restore();}else f();};
+    if(sty.includes('v')){ // vertical: the sign is rolled 90 degrees in the world, so each character is turned and the first one sits at the right end
+      const ch=[...main],n=ch.length,cw=236/n,fs=Math.min(50,cw*0.9);c.font=`800 ${fs}px ${FONT_ZH}`;
+      ch.forEach((t,k)=>glow(()=>{c.save();c.translate(x+246-(k+0.5)*cw,y+32);c.rotate(HPI);c.fillText(t,0,2);c.restore();}));}
+    else if(sub){fit(main,30,232,'800');glow(()=>c.fillText(main,x+128,y+24));fit(sub,15,232,'600');c.globalAlpha=0.92;c.fillText(sub,x+128,y+49);c.globalAlpha=1;}
+    else{fit(main,36,232,'800');glow(()=>c.fillText(main,x+128,y+34));}
   });
   const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cv2);gl.generateMipmap(gl.TEXTURE_2D);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);

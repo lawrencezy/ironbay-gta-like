@@ -1,5 +1,7 @@
 // ================= world: procedural island city =================
 const ST=[],GLW=[],COLS=[],LAMPS=[],HEADS=[],SPOTS=[],AREAS=[],FOOT=[],BLK=[],RAMPS=[],BREAK=[];
+// life: buildings with their material and street side (facade detail, neon, shopfronts) and benches people sit on
+const BLDS=[],BENCHES=[];
 const S=(x,y,z,yw,sx,sy,sz,pt,c,m,tag,rl=0,p1=0)=>{ST.push([x,y,z,yw,sx,sy,sz,pt,c[0],c[1],c[2],m,rl,p1,0,0,tag]);};
 const SB=(x0,y0,z0,x1,y1,z1,c,m,tag)=>{ST.push([(x0+x1)/2,(y0+y1)/2,(z0+z1)/2,0,x1-x0,y1-y0,z1-z0,0,c[0],c[1],c[2],m,0,0,0,0,tag]);};
 const GW=(x,y,z,sx,sy,sz,c,tag)=>{GLW.push([x,y,z,0,sx,sy,sz,0,c[0],c[1],c[2],M.GLOW,0,0,0,0,tag]);};
@@ -22,7 +24,7 @@ const PL={
 const SHOPS=['cvs','noodle','cafe','bbq','lotto','phone','pharm','lobster','netbar','gym','flower','hardware','paper','vet','tea','shoe','barber','fruit','bun'];
 const ADS=['ad_beer','ad_food','ad_estate','ad_express','ad_live','ad_bank','ad_ebike','ad_date','ad_fm','ad_ins'];
 const PARKS=new Set(['2,4','8,1','3,10','9,5']),LOTS=new Set(['3,5','8,9','9,3','6,1']);
-const SPECIAL={'1,6':'safe','5,5':'land','2,9':'bao','7,10':'site','4,1':'police','9,10':'tv'};
+const SPECIAL={'1,6':'safe','5,5':'land','2,9':'bao','7,10':'site','4,1':'police','9,10':'tv','5,9':'market'};
 function district(i,j){
   if(j===CANAL_J)return 'canal';
   if(i===11)return 'docks';
@@ -39,7 +41,7 @@ function district(i,j){
 }
 function dname(b){
   switch(b.d){case 'down':case 'land':return '市中心';case 'mid':case 'lot':case 'police':return '中城';case 'docks':return '港口区';case 'park':return '公园';
-    case 'beach':return '海滨';case 'south':case 'bao':case 'site':case 'tv':return '南岸';case 'safe':return '西岭';case 'canal':return '运河';
+    case 'beach':return '海滨';case 'south':case 'bao':case 'site':case 'tv':return '南岸';case 'market':return '南岸夜市';case 'safe':return '西岭';case 'canal':return '运河';
     default:return b.j<=1?'北山':b.i<=1?'西岭':'东坡';}
 }
 const splitLots=(x0,z0,x1,z1,[nx,nz])=>{const o=[];for(let a=0;a<nx;a++)for(let c=0;c<nz;c++)o.push([lerp(x0,x1,a/nx),lerp(z0,z1,c/nz),lerp(x0,x1,(a+1)/nx),lerp(z0,z1,(c+1)/nz),a,c]);return o;};
@@ -69,7 +71,7 @@ function streetProp(x,z,yw,kind){
   const tag='P'+(BREAK.length+1)+kind,o={tag,x,z,on:true,kind};
   if(kind==='bin'){SB(x-0.28,0.15,z-0.28,x+0.28,1.0,z+0.28,PL.bin,M.PLAIN,tag);SB(x-0.32,1.0,z-0.32,x+0.32,1.08,z+0.32,mulC(PL.bin,0.7),M.PLAIN,tag);o.col=COL(x-0.3,z-0.3,x+0.3,z+0.3,1.1,'brk',o);}
   else if(kind==='hyd'){SB(x-0.17,0.15,z-0.17,x+0.17,0.82,z+0.17,PL.hyd,M.PLAIN,tag);SB(x-0.24,0.6,z-0.08,x+0.24,0.7,z+0.08,PL.hyd,M.PLAIN,tag);SB(x-0.12,0.82,z-0.12,x+0.12,0.95,z+0.12,mulC(PL.hyd,0.8),M.PLAIN,tag);o.col=COL(x-0.2,z-0.2,x+0.2,z+0.2,1,'brk',o);}
-  else{const cs=Math.cos(yw),sn=Math.sin(yw);S(x,0.62,z,yw,1.9,0.1,0.5,0,PL.wood,M.PLAIN);S(x-sn*0.24,0.95,z-cs*0.24,yw,1.9,0.5,0.08,0,PL.wood,M.PLAIN);
+  else{const cs=Math.cos(yw),sn=Math.sin(yw);S(x,0.62,z,yw,1.9,0.1,0.5,0,PL.wood,M.PLAIN);BENCHES.push({x,z,h:yw,by:null});S(x-sn*0.24,0.95,z-cs*0.24,yw,1.9,0.5,0.08,0,PL.wood,M.PLAIN);
     for(const s of [-0.8,0.8])S(x+cs*s,0.38,z-sn*s,yw,0.08,0.46,0.42,0,PL.metal,M.PLAIN);COL(x-0.6,z-0.6,x+0.6,z+0.6,1,'b');return;}
   BREAK.push(o);
 }
@@ -93,7 +95,7 @@ function tower(x0,z0,x1,z1,h,col,face){
     if(h>60&&R0()<0.5){const h3=h*0.12,c0=a0+(a1-a0)*0.2,c1=a1-(a1-a0)*0.2,e0=b0+(b1-b0)*0.2,e1=b1-(b1-b0)*0.2;SB(c0,top,e0,c1,top+h3,e1,col,M.BLD+0.6);a0=c0;a1=c1;b0=e0;b1=e1;top+=h3;}}
   if(R0()<0.35)SB(a0-0.05,top-1.0,b0-0.05,a1+0.05,top-0.4,b1+0.05,pick([0xbfe8ff,0xffe2a8,0xff8fb0].map(C3),R0),M.NLAMP);
   roofStuff(a0,b0,a1,b1,top,true,face);
-  COL(x0,z0,x1,z1,top,'b');FOOT.push([x0,z0,x1,z1,top]);
+  COL(x0,z0,x1,z1,top,'b');FOOT.push([x0,z0,x1,z1,top]);BLDS.push({x0,z0,x1,z1,h,top,m:M.BLD,d:'tower',face,col});
 }
 // which way a lot faces the street: yaw of the outward normal of its outermost side
 function lotFace(L,b){const o=[];if(L[0]<=b.ix0+0.01)o.push(-HPI);if(L[2]>=b.ix1-0.01)o.push(HPI);if(L[1]<=b.iz0+0.01)o.push(PI);if(L[3]>=b.iz1-0.01)o.push(0);return o.length?pick(o,R0):null;}
@@ -129,7 +131,7 @@ function genMid(b){
     SB(x0,0.17,z0,x1,0.17+h,z1,col,mt);let top=0.17+h;
     SB(x0-0.25,top,z0-0.25,x1+0.25,top+0.5,z1+0.25,mulC(col,0.8),M.PLAIN);top+=0.5;
     if(face!=null&&R0()<0.45)shopSign(x0,z0,x1,z1,face);
-    roofStuff(x0,z0,x1,z1,top,false,face);COL(x0,z0,x1,z1,top,'b');FOOT.push([x0,z0,x1,z1,top]);
+    roofStuff(x0,z0,x1,z1,top,false,face);COL(x0,z0,x1,z1,top,'b');FOOT.push([x0,z0,x1,z1,top]);BLDS.push({x0,z0,x1,z1,h,top,m:mt,d:'mid',face,col});
   }
 }
 function house(L,b){
@@ -140,7 +142,7 @@ function house(L,b){
   if(R0()<0.45){const h2=2.8+R0()*0.8,rx0=hx0+hw*0.2,rx1=hx1-hw*0.1,rz0=hz0+hd*0.1,rz1=hz1-hd*0.2;
     SB(rx0,top,rz0,rx1,top+h2,rz1,col,M.BLD2+0.6);SB(rx0-0.3,top+h2,rz0-0.3,rx1+0.3,top+h2+0.45,rz1+0.3,pick(PL.roof,R0),M.PLAIN);}
   SB(hx0-0.35,top,hz0-0.35,hx1+0.35,top+0.45,hz1+0.35,pick(PL.roof,R0),M.PLAIN);
-  COL(hx0,hz0,hx1,hz1,top+3,'b');FOOT.push([hx0,hz0,hx1,hz1,top]);
+  COL(hx0,hz0,hx1,hz1,top+3,'b');FOOT.push([hx0,hz0,hx1,hz1,top]);BLDS.push({x0:hx0,z0:hz0,x1:hx1,z1:hz1,h,top,m:M.BLD2,d:'house',face:null,col});
   for(const [tx,tz] of [[x0+1.6,z0+1.6],[x1-1.6,z0+1.6],[x0+1.6,z1-1.6],[x1-1.6,z1-1.6]])if(R0()<0.45)tree(tx,tz,0.75+R0()*0.4,R0()<0.12?2:R0()<0.25?1:0);
   if(R0()<0.45){
     if(a===0&&hx0-x0>5.8){SB(x0,0.17,cz-1.6,hx0,0.185,cz+1.6,PL.plaza,M.CONC);SPOTS.push({x:x0+2.8,z:cz,h:-HPI});}
@@ -218,7 +220,7 @@ function genBeachfront(b){
     SB(x0,0.17,z0,x1,0.17+h,z1,col,M.BLD2);
     for(let k=1;k<Math.floor(h/3.1);k++){const y=0.17+k*3.1;SB(x0+0.4,y,z1,x1-0.4,y+0.16,z1+0.7,PL.white,M.PLAIN);}
     const top=0.17+h;SB(x0-0.2,top,z0-0.2,x1+0.2,top+0.5,z1+0.2,mulC(col,0.85),M.PLAIN);
-    roofStuff(x0,z0,x1,z1,top+0.5,false,0);COL(x0,z0,x1,z1+0.7,top,'b');FOOT.push([x0,z0,x1,z1,top]);
+    roofStuff(x0,z0,x1,z1,top+0.5,false,0);COL(x0,z0,x1,z1+0.7,top,'b');FOOT.push([x0,z0,x1,z1,top]);BLDS.push({x0,z0,x1,z1,h,top:top+0.5,m:M.BLD2,d:'beach',face:0,col});
   }
 }
 function genSouth(b){
@@ -230,6 +232,7 @@ function genSouth(b){
     if(L[1]===b.iz0)SB(x0+0.4,2.9,z0-1.4,x1-0.4,3.1,z0,ac,M.PLAIN);else if(L[3]===b.iz1)SB(x0+0.4,2.9,z1,x1-0.4,3.1,z1+1.4,ac,M.PLAIN);
     if(face!=null&&h>5.5&&R0()<0.75)shopSign(x0,z0,x1,z1,face);
     roofStuff(x0,z0,x1,z1,0.57+h,false,face);COL(x0,z0,x1,z1,h+0.6,'b');FOOT.push([x0,z0,x1,z1,h]);
+    BLDS.push({x0,z0,x1,z1,h,top:0.57+h,m:M.BLD2,d:'south',face,col,awn:L[1]===b.iz0?PI:L[3]===b.iz1?0:null});
   }
 }
 const DROP=sidePt(11,5,0);
@@ -294,7 +297,7 @@ for(let i=0;i<N;i++){BLK.push([]);for(let j=0;j<N;j++){
   SB(x0,-0.36,z0,x1,0.15,z1,PL.walk,M.CONC);
   const cx=(x0+x1)/2,cz=(z0+z1)/2;
   KEEP.push([cx+4,z1-0.7,1.5]);if(b.d!=='safe')KEEP.push([x1-0.7,cz-4,1.5]);
-  ({down:genDown,land:genLand,mid:genMid,res:genRes,safe:genSafe,beach:genBeachfront,south:genSouth,docks:genDocks,park:genPark,lot:genLot,bao:genBao,police:genPolice,tv:genTV,site:genSite})[b.d](b);
+  ({down:genDown,land:genLand,mid:genMid,res:genRes,safe:genSafe,beach:genBeachfront,south:genSouth,docks:genDocks,park:genPark,lot:genLot,bao:genBao,police:genPolice,tv:genTV,site:genSite,market:()=>{}})[b.d](b);
   AREAS.push({x0:x0+1.5,z0:z0+1.5,x1:x1-1.5,z1:z1-1.5,b});
   lamp(cx+4,z1-0.7,0,1);if(b.d!=='safe')lamp(x1-0.7,cz-4,1,0);
   if(i===0)lamp(x0+0.7,cz+4,-1,0);
@@ -460,7 +463,7 @@ const mapImg=document.createElement('canvas');mapImg.width=mapImg.height=MAPW;
   c.fillStyle='#173b4a';c.fillRect(-MAPO,-MAPO,1000,1000);
   c.fillStyle='#d8c690';c.fillRect(XMIN,W+R/2,XMAX-XMIN,ZMAX-W-R/2);
   c.fillStyle='#55585c';c.fillRect(XMIN,ZMIN,XMAX-XMIN,CANAL0-ZMIN);c.fillRect(XMIN,CANAL1,XMAX-XMIN,W+R/2-CANAL1);
-  const DC={down:'#9aa3ad',land:'#9aa3ad',mid:'#888a8e',res:'#6f8a5c',safe:'#6f8a5c',park:'#4e8a3c',docks:'#6a655e',beach:'#b0a58e',south:'#958e82',lot:'#3d3f43',bao:'#7a6a5a',police:'#5b7bb0',tv:'#a8a0b0',site:'#9a7a4e'};
+  const DC={down:'#9aa3ad',land:'#9aa3ad',mid:'#888a8e',res:'#6f8a5c',safe:'#6f8a5c',park:'#4e8a3c',docks:'#6a655e',beach:'#b0a58e',south:'#958e82',lot:'#3d3f43',bao:'#7a6a5a',police:'#5b7bb0',tv:'#a8a0b0',site:'#9a7a4e',market:'#a0684e'};
   for(const row of BLK)for(const b of row){if(b.d==='canal'){c.fillStyle='#8a8d90';c.fillRect(b.x0,b.z0,b.x1-b.x0,2);c.fillRect(b.x0,b.z1-2,b.x1-b.x0,2);continue;}
     c.fillStyle='#a8a399';c.fillRect(b.x0,b.z0,b.x1-b.x0,b.z1-b.z0);c.fillStyle=DC[b.d];c.fillRect(b.ix0,b.iz0,b.ix1-b.ix0,b.iz1-b.iz0);}
   c.fillStyle='rgba(30,32,36,.55)';for(const f of FOOT)c.fillRect(f[0],f[1],f[2]-f[0],f[3]-f[1]);
