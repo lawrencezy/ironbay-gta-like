@@ -76,7 +76,7 @@ const KERB=[];
         KERB.push({x:p.x,z:p.z,h:h+(RS()-0.5)*0.15,model:'scooter',kerb:1,car:null,tried:false,used:false});}}}
 }
 let kerbT=0;
-HOOKS.step.push(dt=>{kerbT-=dt;if(kerbT>0)return;kerbT=0.5;const pp=refPoint();
+HOOKS.step.push(dt=>{kerbT-=dt;if(kerbT>0||window.__spawnOff)return;kerbT=0.5;const pp=refPoint();
   for(const s of KERB){const d=Math.hypot(s.x-pp.x,s.z-pp.z);
     if(d<85){if(!s.tried){s.tried=true;if(!s.used&&!s.car&&rnd()<0.8){const c=new Car('scooter',s.x,s.z,s.h,'parked');c.spot=s;s.car=c;cars.push(c);}}}
     else if(d>125){s.tried=false;s.used=false;const c=s.car;if(c&&c.spot===s&&c.mode==='parked'&&!c.mission){const i=cars.indexOf(c);if(i>=0)cars.splice(i,1);s.car=null;}}}});

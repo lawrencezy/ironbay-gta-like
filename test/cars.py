@@ -121,6 +121,7 @@ for i in range(46):
     r = g.js("""()=>{const I=__ib,p=window.__pol;for(let j=0;j<6;j++){p.x+=22/60;p.vx=22;p.vz=0;p.h=Math.PI/2;I.tick(1/60);}
       return {px:p.x,cars:window.__tr.map(c=>({x:c.x,lat:c.lat,v:c.v,pull:c.pullT>0}))}}""")
     rows.append(r)
+    if i == 15: view('cars_pullover', r['px'] - 9, 10, Mm * 56 - 1, r['px'] + 28, 0, Mm * 56 + 3, 0.85)
 def at(i): return ' | '.join('lat %+.1f v %4.1f' % (c['lat'], c['v']) for c in rows[i]['cars'])
 print('   police with siren closing at 79 km/h on the road centre; three cars in the lane (offset from lane centre, speed m/s):')
 for i in (0, 10, 18, 26, 34, 45): print('   t=%.1fs police x-car0 x = %+5.1f m : %s' % (i * 0.1 + 0.1, rows[i]['px'] - rows[i]['cars'][0]['x'], at(i)))
@@ -154,6 +155,17 @@ print('   held up by the player: first honk at %s s, honks %d, min offset %.1f m
     first_honk, trace[-1]['honks'], min(r['lat'] for r in trace), passed, trace[-1]['lat']))
 check(first_honk is not None, 'a held-up car honks at the player')
 check(passed is not None and abs(trace[-1]['lat']) < 0.6, 'it pulls out, passes the stopped car and gets back in lane')
+clear()
+
+# your own siren: in a police car the horn button switches it on, and the car ahead makes way for you
+g.js("""([k,m])=>{const I=__ib;const p=new I.Car('police',k*56+2,m*56+3,Math.PI/2,'parked');I.cars.push(p);I.player.x=p.x;I.player.z=p.z+2;I.enterCar(p);
+  const c=new I.Car('sedan',0,0,0,'traffic');c.cruise=8;I.trafficInit(c,k,m,0,16);c.v=8;I.cars.push(c);window.__c=c;I.hornPress();I.keys.KeyW=true;}""", [K, Mm])
+sir = []
+for i in range(25):
+    sir.append(g.js("()=>{for(let j=0;j<6;j++)__ib.tick(1/60);const c=window.__c,p=__ib.player.car;if(p.x>c.x-8)__ib.keys.KeyW=false;return {siren:p.siren,lat:c.lat,v:c.v,gap:c.x-p.x}}"))
+g.js("()=>{__ib.keys.KeyW=false;__ib.hornPress();}")
+print('   your siren on: %s; car ahead moved over %.1f m, slowed to %.1f m/s; siren off again: %s' % (sir[0]['siren'], max(s['lat'] for s in sir), min(s['v'] for s in sir), not g.js("()=>__ib.player.car.siren")))
+check(sir[0]['siren'] and max(s['lat'] for s in sir) > 1.5, 'the horn in a police car is the siren, and traffic makes way for you')
 clear()
 
 # ---- 4) gearbox (revs drop on each upshift) and the muscle car's power oversteer ----

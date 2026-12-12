@@ -356,8 +356,8 @@ function drawCar(c,near){
   const moto=m.k==='moto',nh=moto?(h0?0:2):(h0?0:1)+(h1?0:1);
   if(lit&&(nt>0.25||flashing)&&!c.air&&nh>0){const k=Math.max(nt,flashing?0.6:0)*nh/2;
     if(nt>0.25)BG.push(dX+sn*(l/2+7.4),c.y+0.05,dZ+cs*(l/2+7.4),h,5.6*(nh>1?1:0.7),0.02,14.8,0,0.5*k,0.44*k,0.33*k,M.CONE);
-    if(near)for(let s=-1;s<=1;s+=2){if(moto?s<0:(s>0?h0:h1))continue;const r=rotF(moto?0:s*(w/2-0.32),yb+0.4,zFront+0.15);BG.push(dX+r[0],dY+r[1],dZ+r[2],0,0.9,0.9,0.9,0,0.9*k,0.85*k,0.7*k,M.GLOW);}}
-  if(braking&&nt>0.2&&near)for(let s=-1;s<=1;s+=2){if(moto?s<0||t0:(s>0?t0:t1))continue;const r=rotF(moto?0:s*(w/2-0.28),yb+0.5,zBack-0.15);BG.push(dX+r[0],dY+r[1],dZ+r[2],0,0.8,0.8,0.8,0,0.9*nt,0.1*nt,0.05*nt,M.GLOW);}
+    if(near)for(let s=-1;s<=1;s+=2){if(moto?s<0:(s>0?h0:h1))continue;const r=rotF(moto?0:s*(w/2-0.32),moto?(m.scoot?1.09:0.98):yb+0.4,moto?zFront-(m.scoot?0.25:0.05):zFront+0.15);BG.push(dX+r[0],dY+r[1],dZ+r[2],0,0.9,0.9,0.9,0,0.9*k,0.85*k,0.7*k,M.GLOW);}}
+  if(braking&&nt>0.2&&near)for(let s=-1;s<=1;s+=2){if(moto?s<0||t0:(s>0?t0:t1))continue;const r=rotF(moto?0:s*(w/2-0.28),moto?(m.scoot?0.58:0.78):yb+0.5,zBack-(moto?0.02:0.15));BG.push(dX+r[0],dY+r[1],dZ+r[2],0,0.8,0.8,0.8,0,0.9*nt,0.1*nt,0.05*nt,M.GLOW);}
 }
 function wheel(c,lx,lz,steer,r,tw,near,cs,sn){const yw=c.h-steer,x=c.x+lx*cs+lz*sn,z=c.z-lx*sn+lz*cs,y=c.y+r;
   BO.push(x,y,z,yw,tw,r*1.9,r*2,0,TIRE[0],TIRE[1],TIRE[2],M.PLAIN);

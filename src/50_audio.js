@@ -100,7 +100,7 @@ function auUpdate(){
       let g=ENGST.g;rpm=engRpm(E,g,sp,m.max);
       if((rpm>0.93&&gas>0.2||rpm>1.02)&&g<=E.r.length){g++;ENGST.cut=0.13;rpm=engRpm(E,g,sp,m.max);}
       else if(g>1&&rpm<0.4){g--;rpm=engRpm(E,g,sp,m.max);}
-      if((car.vfs||0)<-0.3){g=1;rpm=engRpm(E,1,sp,m.max);}
+      if((car.vfs||0)<-0.3&&gas<0.1){g=1;rpm=engRpm(E,1,sp,m.max);}   // reversing (not a car spinning round under power)
       ENGST.g=g;
       if(sp<1.5)rpm=Math.max(rpm,gas*0.55);                                  // revving at a standstill
       if(gas>0.85&&sp<9&&(m.tail||car.brake>0.5))rpm=Math.max(rpm,0.78);      // wheelspin
