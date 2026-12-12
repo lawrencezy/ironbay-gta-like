@@ -77,7 +77,8 @@ function fightUpdate(p,dt){
   if(p.team==='thug'&&p.noLosT>15&&!p.cov){p.fled=true;p.alert=false;p.gunOut=false;p.state='flee';p.t=30;endCover(p);const a=Math.atan2(-dx,-dz);p.fx=Math.sin(a);p.fz=Math.cos(a);return;}
   if(shoots){if(tactics(p,dt,tgt,d))return;}else endCover(p);
   let mv=0;
-  if(d>want+3||!p.los){mv=d>24?p.runV:p.runV*0.75;}else if(d<want-4&&shoots)mv=-1.6;
+  // shooters hold their distance; an officer making an arrest walks right up (the arrest needs him within 2.6 m)
+  if(d>(shoots?want+3:want+0.5)||!p.los){mv=d>24?p.runV:shoots?p.runV*0.75:Math.min(p.runV*0.75,1.2+d);}else if(d<want-4&&shoots)mv=-1.6;
   if(mv!==0){const ux=dx/d,uz=dz/d,sx=-uz*(p.side||1)*0.35;p.x+=(ux*Math.sign(mv)+sx)*Math.abs(mv)*dt;p.z+=(uz*Math.sign(mv)-ux*(p.side||1)*0.35)*Math.abs(mv)*dt;
     p.ph+=Math.abs(mv)*dt*2.8;p.amp=Math.abs(mv)>3?0.95:0.6;p.run=Math.abs(mv)>3?1:0;pushOut(p,0.35);
     const moved=Math.hypot(p.x-(p.lx??p.x),p.z-(p.lz??p.z));p.stuckT=moved<Math.abs(mv)*dt*0.3?(p.stuckT||0)+dt:0;if(p.stuckT>0.8){p.side=-(p.side||1);p.stuckT=0;}}
@@ -102,7 +103,7 @@ function npcShoot(p,tgt,d){
 // police get out of their car when you stop near them, and get back in when you drive off
 function copsUnload(c){if(c.swat){swatUnload(c);return;}
   const n=heatLevel()>=3?2:1+(rnd()<0.5?1:0),fx=Math.sin(c.h),fz=Math.cos(c.h);c.cops=[];
-  for(let i=0;i<n;i++){const s=i?-1:1,k=c.m.w/2+0.7;const q=makeShooter(c.x+fz*k*s-fx*0.4,c.z-fx*k*s-fz*0.4,'cop','pistol');q.home=c;q.side=s;c.cops.push(q);}
+  for(let i=0;i<n;i++){const s=i?-1:1,k=c.m.w/2+0.7;const q=makeShooter(c.x+fz*k*s-fx*0.4,c.z-fx*k*s-fz*0.4,'cop','pistol');q.home=c;q.side=s;q.hitCd=1.5;c.cops.push(q);}
   c.empty=true;c.driver=false;c.chase=false;c.gas=0;c.brake=1;c.unloadCd=10;sfx('door');
 }
 function copsReturn(c,dt){

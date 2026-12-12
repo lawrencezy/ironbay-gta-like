@@ -14,7 +14,7 @@ function swatUnload(c){
   const fx=Math.sin(c.h),fz=Math.cos(c.h),cs=Math.cos(c.h),sn=Math.sin(c.h),back=c.m.l/2+0.8,n=heatLevel()>=5?4:3;c.cops=[];
   for(let i=0;i<n;i++){const lat=(i%2?-1:1)*(0.6+Math.floor(i/2)*1.3);let x=c.x-fx*back+cs*lat,z=c.z-fz*back-sn*lat;
     if(pointBlocked(x,z,0.4)){x=c.x+cs*(c.m.w/2+0.8)*(i%2?-1:1)-fx*i*0.6;z=c.z-sn*(c.m.w/2+0.8)*(i%2?-1:1)-fz*i*0.6;}
-    const q=makeShooter(x,z,'cop','smg');dressSwat(q);q.home=c;q.side=i%2?-1:1;q.fireT=0.8+rnd()*1.2;c.cops.push(q);}
+    const q=makeShooter(x,z,'cop','smg');dressSwat(q);q.home=c;q.side=i%2?-1:1;q.fireT=0.8+rnd()*1.2;q.hitCd=1.5;c.cops.push(q);}
   c.empty=true;c.driver=false;c.chase=false;c.gas=0;c.brake=1;c.unloadCd=14;sfx('door');
   if(G.simT-SWAT.said2>30){SWAT.said2=G.simT;toast('特警下车了！','r');}
 }
