@@ -35,13 +35,13 @@ function cineHud(dt){
   // look back: a hold button while driving in a chase or a race
   const c=player.car,lb=$('tLook');if(lb){const want=useTouch&&!!c&&!c.dead&&(heatLevel()>0||!!(MS&&(MS.cps||(MS.ents&&MS.ents.rivals))));if(lb._s!==want){lb._s=want;lb.hidden=!want;if(!want){btn.lb=false;lb.classList.remove('on');}}}
 }
-{const b=document.createElement('button');b.className='tb';b.id='tLook';b.hidden=true;b.textContent='后视';b.setAttribute('aria-label','按住看后面');$('touch').appendChild(b);
+{const b=document.createElement('button');b.className='tb';b.id='tLook';b.hidden=true;b.textContent='后视';b.setAttribute('aria-label','按住看后面');($('touch')||$('app')).appendChild(b);
   const st=document.createElement('style');st.textContent='#tLook{right:calc(216px + var(--sr));bottom:calc(84px + var(--sb));width:52px;height:52px;font-size:13px}';document.head.appendChild(st);
   b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();btn.lb=true;b.classList.add('on');try{b.setPointerCapture(e.pointerId);}catch(_){}});
   for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>{btn.lb=false;b.classList.remove('on');});}
 // pause menu: a switch for the dialogue camera; the help card learns about B
 {const o=document.createElement('div');o.className='opt';o.innerHTML='<span>剧情镜头<small>对话时站着不动，镜头会慢慢转到你身上</small></span><div class="seg" id="cineSeg"><button data-c="1">开</button><button data-c="0">关</button></div>';
-  $('opts').appendChild(o);const seg=o.querySelector('.seg'),sync=()=>{for(const b of seg.children)b.classList.toggle('on',(b.dataset.c==='1')===FUNSET.cine);};
+  ($('opts')||document.querySelector('#pause .card')||$('app')).appendChild(o);const seg=o.querySelector('.seg'),sync=()=>{for(const b of seg.children)b.classList.toggle('on',(b.dataset.c==='1')===FUNSET.cine);};
   for(const b of seg.children)b.onclick=()=>{FUNSET.cine=b.dataset.c==='1';kvSet('fun',FUNSET);sync();};sync();
   const ul=document.querySelectorAll('#help .cols ul')[1];if(ul){const li=document.createElement('li');li.innerHTML='按住 <span class="k">B</span> 看后面（被追或比赛时手机上有「后视」）';ul.appendChild(li);}
   const note=document.querySelector('#help .note');if(note)note.appendChild(document.createTextNode(' 金色标志的坡道是特技飞跃，一共 10 个：冲上去够快会慢动作，落进黄框才算。完成第一个剧情任务后，「外」饭点到外卖、「医」铁湾中心医院和「计」计时赛也会开放。暂停里的「手机」可以回放剧情任务、看各种记录、给想去的地方设标记点。'));}

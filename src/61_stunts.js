@@ -119,7 +119,7 @@ function stuntCam(dt){
   return true;
 }
 // slow motion eases in and out on the real clock; a letterbox while the side camera runs
-const LBOX=document.createElement('div');LBOX.id='lbox';$('app').insertBefore(LBOX,$('hud'));
+const LBOX=document.createElement('div');LBOX.id='lbox';$('app').insertBefore(LBOX,$('hud')||null);
 {const st=document.createElement('style');st.textContent='#lbox{position:absolute;inset:0;pointer-events:none}#lbox::before,#lbox::after{content:"";position:absolute;left:0;right:0;height:9vh;background:#000;transform:scaleY(0);transition:transform .35s}#lbox::before{top:0;transform-origin:top}#lbox::after{bottom:0;transform-origin:bottom}#lbox.on::before,#lbox.on::after{transform:scaleY(1)}#app.cine #touch .tb,#app.cine #joyHint{opacity:.25}#app.cine #tl,#app.cine #tr,#app.cine #speedo,#app.cine #obj{opacity:.4}';document.head.appendChild(st);}
 function stuntHud(dt){
   const t=G.state==='play'?SJ.slowT:1,g=G.slow||1;G.slow=t<g?Math.max(t,g-dt*3):Math.min(t,g+dt*1.6);if(Math.abs(G.slow-1)<1e-3)G.slow=1;

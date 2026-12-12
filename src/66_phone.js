@@ -24,7 +24,7 @@ const PHONE=document.createElement('div');PHONE.id='phone';PHONE.className='moda
 PHONE.innerHTML='<div class="ph" role="dialog" aria-label="手机"><div class="phBar"><b id="phT"></b><i>铁湾移动 5G</i><b id="phM"></b></div><div class="phIn"><nav class="phNav">'+
   '<button data-t="story">任务回放</button><button data-t="rec">记录</button><button data-t="go">去哪玩</button><button class="x" id="phX">收起手机</button></nav><div class="phL" id="phL"></div></div></div>';
 $('app').appendChild(PHONE);
-{const b=document.createElement('button');b.className='btn o';b.id='phoneBtn';b.textContent='手机';$('resume').after(b);b.onclick=()=>openPhone();}
+{const b=document.createElement('button');b.className='btn o';b.id='phoneBtn';b.textContent='手机';const r=$('resume');if(r)r.after(b);else{const row=document.querySelector('#pause .row');if(row)row.appendChild(b);}b.onclick=()=>openPhone();}
 const PH={tab:'story'};
 const mmss=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 function openPhone(tab){if(G.state==='play')setPaused(true);if(G.state!=='pause')return;PHONE.hidden=false;phoneTab(tab||PH.tab);}
