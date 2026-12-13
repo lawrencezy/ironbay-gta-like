@@ -33,7 +33,7 @@
 3. 一个任务做完：`test/all.sh` 全绿（12 个脚本，约 5 分钟）→ 在路线图里打勾、写进度日志 → 推送。
 4. 发布（一个阶段做完，或者攒了几项明显看得出的改进）：
    - 版本号 `src/00_core.js` 的 `VER`、`CHANGELOG.md`（写给玩家看的中文，不写实现细节）、`README.md` 有变化的地方。
-   - 真显卡检查（`CLAUDE.md` → Real GPU / phone check，用技能 win-ai-devbox）：三档画质能进游戏、没有着色器报错、帧数没掉。主人的电脑不在线就跳过，在进度日志里写明「未做真机检查」。
+   - 真显卡检查（`CLAUDE.md` → Real GPU / phone check，用技能 win-ai-devbox，一条命令，约两分钟）：结果最后一行是 `REALGPU OK` 才算过——三档画质和手机尺寸都是 60 帧、没有着色器和页面报错；再看一眼取回来的四张图。主人的电脑不在线就跳过，在进度日志里写明「未做真机检查」。
    - `git checkout main && git merge --ff-only dev && git push origin main`，再推一个 `version/<版本号>` 分支，然后按 `CLAUDE.md` 手动触发 Pages 部署，等到 `success`，最后打开线上页面确认版本号。
 5. 额度快用完、或者一步卡了很久：停手，把改到一半的东西要么做完提交，要么 `git stash` 丢掉（不要推半成品到 `dev`），在进度日志里写清楚做到哪、卡在哪、下一步是什么，推送。
 6. 回复主人用中文，短。他在手机上看。
@@ -125,6 +125,7 @@
 - `test/story.py` 第 5 个任务（跟车）偶尔超时失败，重跑即过，和这次升级无关；有空可以查跟踪目标是不是被车流堵住。
 - 人的眼睛偏大；没有嘴。
 - 挂着的保险杠是一条深色的杆，和新车身的造型不搭。
+- 启动时生成网格要多花 0.1–0.3 秒（`__ib.carMeshMs` 是车的部分）。`Geo.mesh()` 用字符串做键焊接顶点，嫌慢可以换成数值哈希。
 - 无头 Chrome 每次启动会去连 Google 的几个域名，被会话的网络策略拒绝，输出末尾有一段 `[agent-proxy]` 提示，可以无视。
 
 ## 8. 每日定时任务可以用的提示词
@@ -133,4 +134,4 @@
 
 ## 9. 进度日志（新的写在最上面）
 
-- **2026-12-13（Claude Fable 5.2）**：做完阶段 A，发布 v0.6.0。新增 `src/12_mesh.js`、`src/34_carmesh.js`，改了 `10_gl.js`、`30_vehicles.js`、`31_damage.js`、`32_models_plus.js`、`35_people.js`、`20_world.js`、`21_detail.js`、`90_main.js`；删掉了旧的方块车身和只有它们用的车损绘制函数。新增工具 `test/all.sh`、`carview.py`、`pedview.py`、`cam.py`，`smoke.py` 加了城市签名检查。中途踩过一次坑：树干多调了一次 `R0()`，整座城移位，三个测试失败，已修并加了检查。下一步：阶段 B1。
+- **2026-12-13（Claude Fable 5.2）**：做完阶段 A，发布 v0.6.0。新增 `src/12_mesh.js`、`src/34_carmesh.js`，改了 `10_gl.js`、`30_vehicles.js`、`31_damage.js`、`32_models_plus.js`、`35_people.js`、`20_world.js`、`21_detail.js`、`90_main.js`；删掉了旧的方块车身和只有它们用的车损绘制函数。新增工具 `test/all.sh`、`carview.py`、`pedview.py`、`cam.py`，`smoke.py` 加了城市签名检查。中途踩过一次坑：树干多调了一次 `R0()`，整座城移位，三个测试失败，已修并加了检查。真显卡检查（Mac，Apple M5 Pro，Metal）：`REALGPU OK`，白天开车、雨夜五星追捕、夜市三个场景在高中低三档和手机尺寸下都是 60 帧，没有着色器报错；高画质一帧的开销 0.6 毫秒（v0.5.0 是 0.57）。下一步：阶段 B1。

@@ -8,6 +8,7 @@
 // Other fields: r wheel radius · gap arch clearance · rw roof half width (share of w/2) · pil pillars (z) · glassZ [z0,z1] side glass only there
 //   lamps [z0,z1,j0,j1,part] shell faces that are lamps · paint(zm,j,side,roof,slope) -> [part,colour] for liveries · extra(g,S,U) more geometry
 // The mesh is squeezed into a unit box and drawn at the model's w,h,l, so the damage code in the vertex shader works in metres.
+const CARMESH_T0=performance.now();
 const lin=pts=>z=>{if(z<=pts[0][0])return pts[0][1];for(let i=1;i<pts.length;i++)if(z<=pts[i][0]){const a=pts[i-1],b=pts[i];return a[1]+(b[1]-a[1])*(z-a[0])/(b[0]-a[0]||1);}return pts[pts.length-1][1];};
 const CK={under:[0.035,0.036,0.04],trim:[0.06,0.062,0.066],chrome:[0.8,0.82,0.85],tyre:[0.045,0.046,0.05],rim:[0.72,0.74,0.77],rimD:[0.16,0.165,0.175],hub:[0.5,0.51,0.53],lamp:[1,1,1],
   cabin:[0.02,0.02,0.022],amber:[1,0.55,0.08],white:[0.93,0.93,0.9],steel:[0.34,0.35,0.37]};
@@ -230,4 +231,4 @@ function carBits(c,dm,headOn,braking,rev){
   if(headOn)fl|=16;if(braking)fl|=32;if(rev)fl|=64;if(dead){fl|=128;p3=170;}
   CBITS[0]=p1;CBITS[1]=p2+fl*4096;CBITS[2]=p3;return CBITS;
 }
-HOOKS.ib.CARM=CARM;HOOKS.ib.CARSPEC=CARSPEC;
+HOOKS.ib.CARM=CARM;HOOKS.ib.CARSPEC=CARSPEC;HOOKS.ib.carMeshMs=performance.now()-CARMESH_T0;   // how long building the meshes took at start-up

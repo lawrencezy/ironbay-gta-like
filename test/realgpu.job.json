@@ -1,0 +1,8 @@
+{
+ "title": "ironbay: the game on the real graphics card (frame rates, shader and page errors)",
+ "timeout": 900,
+ "on": "macos",
+ "steps": [
+  {"name": "realgpu", "argv": ["{python}", "{in}/realgpu.py", "{out}", "{in}/index.html"], "timeout": 780, "expect": "REALGPU OK", "expect_not": ["Traceback"], "required": true}
+ ]
+}

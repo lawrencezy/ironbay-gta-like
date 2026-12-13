@@ -14,9 +14,12 @@ commits pushed often, release to `main` by stage), the technical notes and the o
   into `test/out/` - look at them; `carview.py <model>`, `pedview.py` and `cam.py <name> x,y,z,tx,ty,tz` show a vehicle, the people
   and any view of the city (options in each file's first lines). Tests drive the game through `window.__ib` (exported at the end of `src/90_main.js`) with
   `window.__NOLOOP=true`; keep those hooks working.
-- **Real GPU / phone check**: the owner's Mac through lawrencezy/win-ai-2 (skill win-ai-devbox): attach `dist/index.html`, serve
-  it with `http.server`, open it in headless Chrome (`channel='chrome'`, `--use-angle=metal`), measure frames with
-  requestAnimationFrame. Sound: record `__ib.AU.out` with MediaRecorder and run win-ai-2's `examples/listen/run.py` on it.
+- **Real GPU / phone check**: the owner's Mac through lawrencezy/win-ai-2 (skill win-ai-devbox; read that repository's
+  `CLAUDE.md` first). One job does it: in the win-ai-2 clone, `export RELAY_BY=ironbay` and
+  `python relay/ctl.py run <here>/test/realgpu.job.json --attach <here>/dist/index.html <here>/test/realgpu.py --timeout 900 --get`.
+  `test/realgpu.py` plays three scenes at the three quality levels and on a phone-sized screen in headless Chrome on the real card
+  and ends with `REALGPU OK` or the reasons; `ctl.py show <id> --step 1` prints the frame rates, the pictures land in `.relay-ctl/<id>/`.
+  Give it a second build as one more argument of the step to compare two versions. Sound: record `__ib.AU.out` with MediaRecorder and run win-ai-2's `examples/listen/run.py` on it.
 - **Deploy**: `.github/workflows/pages.yml` builds and publishes on push to `main` - but a push from a Claude session does not
   start it (measured 2026-12-12). After pushing game changes, start it yourself:
   `gh api -X POST repos/lawrencezy/ironbay-gta-like/actions/workflows/pages.yml/dispatches -f ref=main`, then wait for
