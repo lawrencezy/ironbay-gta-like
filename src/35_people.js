@@ -15,7 +15,7 @@ function nearestOnArea(a,x,z){const w=a.x1-a.x0,d=a.z1-a.z0;
 function dressUp(p){
   p.skin=pick(SKIN);p.hair=pick(HAIR);p.shirt=pick(SHIRT);p.pants=pick(PANTS);p.shoe=pick(SHOE);
   p.fem=rnd()<0.5;p.hs=p.fem?pick([1,1,2,2,0]):pick([0,0,0,3,4]);p.skirt=p.fem&&rnd()<0.35;p.jk=rnd()<0.3?pick(SHIRT):null;p.cap=pick([0xd9483b,0x1d4fa3,0x141414,0xf2c230].map(C3));
-  p.sc=(p.fem?0.93:0.98)+rnd()*0.1;p.phone=rnd()<0.25;
+  p.sc=(p.fem?0.93:0.98)+rnd()*0.1;p.phone=rnd()<0.25;p.ss=!p.jk&&rnd()<0.45;
 }
 class Ped{
   constructor(area,s){this.area=area;this.s=s;this.dir=rnd()<0.5?1:-1;this.spd=1.05+rnd()*0.65;this.state='walk';dressUp(this);
@@ -61,7 +61,9 @@ function scare(p,ax,az,vx,vz){
   p.fx=px;p.fz=pz;p.state='flee';p.t=1.2+rnd()*0.8;
 }
 // ---- drawing ----
-const PHONEC=C3(0x111111),TEEW=C3(0xf4f4f0),UMBS=C3(0x2a2b30),CANEC=C3(0x6a4a2c),SEAT0={roll:0};
+const PHONEC=C3(0x111111),TEEW=C3(0xf4f4f0),UMBS=C3(0x2a2b30),CANEC=C3(0x6a4a2c),SEAT0={roll:0},EYEC=C3(0x17171b);
+// rounded parts for people near the camera: limbs and bodies, and a rounder shape for heads and hair
+const PBODY=meshBatch(geoRBox(0.2).mesh(),1500),PHEAD=meshBatch(geoRBox(0.34).mesh(),260);
 // life poses (set by pedPose for the city's own people): elbow and hand of the right arm (0..5) and the left arm (6..11), body space
 const ARM=new Float32Array(12),POSE={m:0,phone:0,umb:null,cane:0,nod:0,lk:0};
 function armSet(o,s,ex,ey,ez,hx,hy,hz){ARM[o]=ex*s;ARM[o+1]=ey;ARM[o+2]=ez;ARM[o+3]=hx*s;ARM[o+4]=hy;ARM[o+5]=hz;}
@@ -113,11 +115,13 @@ function drawPed(p,seat){
   const bob=Math.abs(Math.sin(p.ph))*0.045*(p.amp||0);
   const X=p.x,Y=p.y+0.16*Math.abs(Math.sin(p.bp||0))+bob-(seat?(st==='sit'?0.32:0.25):0)+(p.hop||0),Z=p.z,rl=seat?seat.roll:0;
   // part centre in body space -> world: the upper body drops and leans about the hips, then body pitch about the feet, then yaw
-  const part=(lx,ly,lz,sx,sy,sz,cc,pt,r2=0,yo=0)=>{
+  // near the camera the parts are rounded meshes (PBODY, PHEAD below), far away plain cubes
+  const dxc=X-cam.x,dzc=Z-cam.z,nearP=dxc*dxc+dzc*dzc<2100,BB=nearP?PBODY:BO,BH=nearP?PHEAD:BO;
+  const part=(lx,ly,lz,sx,sy,sz,cc,pt,r2=0,yo=0,B=BB)=>{
     if((lean||drop)&&ly>0.83){const dy=ly-0.88;ly=0.88-drop+dy*cl-lz*sl;lz=dy*sl+lz*cl;pt+=lean;}
     lx*=k;ly*=k;lz*=k;
     if(rl){const c2=Math.cos(rl),s2=Math.sin(rl),x2=lx*c2-ly*s2;ly=lx*s2+ly*c2;lx=x2;}
-    const y2=ly*cb-lz*sb,z2=ly*sb+lz*cb;BO.push(X+lx*cs+z2*sn,Y+y2,Z-lx*sn+z2*cs,h+yo,sx*k,sy*k,sz*k,pt+bp,cc[0],cc[1],cc[2],M.PLAIN,rl+r2);};
+    const y2=ly*cb-lz*sb,z2=ly*sb+lz*cb;B.push(X+lx*cs+z2*sn,Y+y2,Z-lx*sn+z2*cs,h+yo,sx*k,sy*k,sz*k,pt+bp,cc[0],cc[1],cc[2],M.SOFT,rl+r2);};
   // a box from point a to point b (body space)
   const limb=(ax,ay,az,bx,by,bz,w,d,cc)=>{const ux=bx-ax,uy=by-ay,uz=bz-az,L=Math.hypot(ux,uy,uz)||1e-4;
     part((ax+bx)/2,(ay+by)/2,(az+bz)/2,w,L,d,cc,Math.atan2(-uz,-uy),Math.asin(clamp(ux/L,-1,1)));};
@@ -126,29 +130,27 @@ function drawPed(p,seat){
   if(cr>0.01){for(const s of [-1,1]){const hy=0.88-drop,kx=(0.12+0.04*cr)*s,ky=0.46+0.04*cr,kz=0.34*cr,fz=0.12*cr;
       limb(0.12*s,hy,0,kx,ky,kz,0.2,0.22,lc);limb(kx,ky,kz,0.13*s,0.1,fz,0.19,0.21,lc);part(0.13*s,0.05,fz+0.06,0.21,0.1,0.32,p.shoe||SHOE[0],0);}
     if(p.skirt)part(0,0.78-drop,0.1*cr,0.52,0.36,0.34,p.pants,0);}
-  else if(civ&&run>0.5&&!seat){const am=p.amp||0;
-    for(const s of [-1,1]){const u=p.ph+(s>0?0:PI),a=Math.sin(u)*am*1.15,kb=(0.2+1.05*Math.max(0,-Math.cos(u)))*am,
+  else{const am=p.amp||0,fast=run>0.5;   // thigh and shin: the knee bends as the leg swings forward; sitting, the shins hang down
+    for(const s of [-1,1]){const u=p.ph+(s>0?0:PI),a=seat?-1.38:Math.sin(u)*am*(fast?1.15:0.95),kb=seat?1.3:((fast?0.2:0.04)+(fast?1.05:0.8)*Math.max(0,-Math.cos(u)))*am,
       kx=0.12*s,ky=0.88-0.44*Math.cos(a),kz=-0.44*Math.sin(a),fy=ky-0.44*Math.cos(a+kb),fz=kz-0.44*Math.sin(a+kb);
-      limb(kx,0.88,0,kx,ky,kz,0.2,0.22,p.jog?p.pants:lc);limb(kx,ky,kz,kx,fy,fz,0.18,0.2,p.jog||p.skirt?p.skin:p.pants);
-      part(kx,fy-0.02,fz+0.06,0.21,0.1,0.32,p.shoe||SHOE[0],a+kb);}
-    if(p.skirt)part(0,0.78,0,0.52,0.36,0.34,p.pants,0);}
-  else{for(const s of [-1,1]){let a=sw*s*(1+run*0.4);if(seat)a=-1.25;
-      const cy=0.88-0.42*Math.cos(a),cz=-0.42*Math.sin(a);part(0.12*s,cy,cz,0.2,0.84,0.22,lc,a);
-      part(0.12*s,0.88-0.82*Math.cos(a)-0.06*Math.sin(a),-0.82*Math.sin(a)+0.06*Math.cos(a),0.21,0.1,0.32,p.shoe||SHOE[0],a);}
+      limb(kx,0.9,0,kx,ky,kz,0.2,0.22,p.jog?p.pants:lc);limb(kx,ky+0.02,kz,kx,fy,fz,0.18,0.2,p.jog?p.skin:lc);
+      part(kx,fy-0.02,fz+0.06,0.21,0.11,0.33,p.shoe||SHOE[0],a+kb);}
     if(p.skirt)part(0,0.78,0,0.52,0.36,0.34,p.pants,0);}
   // torso
-  const tc=p.jk||p.shirt;part(0,1.17,0,0.5,0.62,0.28,tc,0);
-  if(p.jk&&p.tee!==false)part(0,1.2,0.142,0.2,0.5,0.02,p.shirt===p.jk?TEEW:p.shirt,0);
+  const tc=p.jk||p.shirt;part(0,1.25,0,0.5,0.5,0.29,tc,0);part(0,0.95,0,0.43,0.24,0.25,p.pants,0);
+  if(p.jk&&p.tee!==false)part(0,1.25,0.142,0.18,0.44,0.02,p.shirt===p.jk?TEEW:p.shirt,0,0,0,BO);
   // arms + hands
   for(const s of [-1,1]){
-    if(POSE.m&(s<0?1:2)){const o=s<0?0:6;limb(0.33*s,1.44,0,ARM[o],ARM[o+1],ARM[o+2],0.14,0.16,tc);limb(ARM[o],ARM[o+1],ARM[o+2],ARM[o+3],ARM[o+4],ARM[o+5],0.13,0.15,tc);
+    if(POSE.m&(s<0?1:2)){const o=s<0?0:6;limb(0.33*s,1.44,0,ARM[o],ARM[o+1],ARM[o+2],0.14,0.16,tc);limb(ARM[o],ARM[o+1],ARM[o+2],ARM[o+3],ARM[o+4],ARM[o+5],0.13,0.15,p.ss?p.skin:tc);
       part(ARM[o+3],ARM[o+4],ARM[o+5],0.12,0.13,0.13,p.skin,0);continue;}
     let a=-sw*s*0.85*(1+run*0.5);if(seat)a=-1.0;
     const phone=!civ&&p.phone&&(p.state==='idle'||p.state==='wait')&&s===1;if(phone)a=-2.3;
     if(s===-1&&p.punchT>0)a=-1.65*Math.sin(clamp(1-p.punchT/0.34,0,1)*PI);
     const gun=s===-1&&!seat&&(p.gunOut||(p===player&&p.aimT>0&&G.wi!=='fist'));if(gun)a=-1.5;
-    part(0.33*s,1.44-0.27*Math.cos(a),-0.27*Math.sin(a),0.14,0.54,0.16,tc,a);
-    part(0.33*s,1.44-0.6*Math.cos(a),-0.6*Math.sin(a),0.12,0.13,0.13,p.skin,a);
+    // upper arm and forearm: a little bend at the elbow, more when running; straight when pointing, punching or holding a phone
+    const eb=phone||gun||(s===-1&&p.punchT>0)?0:seat?0.55:0.14+0.5*run*(p.amp||0),a2=a-eb,ex=0.33*s,ey=1.44-0.27*Math.cos(a),ez=-0.27*Math.sin(a),hy2=ey-0.27*Math.cos(a2),hz2=ez-0.27*Math.sin(a2);
+    limb(ex,1.46,0,ex,ey,ez,0.14,0.16,tc);limb(ex,ey+0.015,ez,ex,hy2,hz2,0.13,0.15,p.ss?p.skin:tc);
+    part(ex,hy2-0.06*Math.cos(a2),hz2-0.06*Math.sin(a2),0.12,0.13,0.13,p.skin,a2);
     if(phone)part(0.3,1.44-0.66*Math.cos(a),-0.66*Math.sin(a),0.05,0.16,0.09,PHONEC,a);
     if(gun)part(0.33*s,1.44-0.74*Math.cos(a),-0.74*Math.sin(a),0.07,0.3,0.13,GUNC,a);}
   // things in hand: phone, umbrella, walking stick
@@ -164,12 +166,14 @@ function drawPed(p,seat){
   // head + hair: nod, then turn
   const lk=(st==='flee'||st==='ret'||lying||st==='board'||st==='escape')?0:(p.look||0)+POSE.lk,nod=POSE.nod,hy=1.64;
   const cl2=Math.cos(lk),sl2=Math.sin(lk),cn=Math.cos(nod),snd=Math.sin(nod);
-  const head=(ox,oy,oz,sx,sy,sz,cc)=>{const y1=oy*cn-oz*snd,z0=oy*snd+oz*cn,x1=ox*cl2+z0*sl2,z1=-ox*sl2+z0*cl2;part(x1,hy+y1,z1,sx,sy,sz,cc,nod,0,lk);};
-  head(0,0,0,0.27,0.29,0.27,p.skin);
+  const head=(ox,oy,oz,sx,sy,sz,cc,B=BH)=>{const y1=oy*cn-oz*snd,z0=oy*snd+oz*cn,x1=ox*cl2+z0*sl2,z1=-ox*sl2+z0*cl2;part(x1,hy+y1,z1,sx,sy,sz,cc,nod,0,lk,B);};
+  head(0,0,0,0.27,0.3,0.27,p.skin);part(0,1.49,0,0.13,0.1,0.13,p.skin,0);
+  if(nearP&&!p.helm){for(const s of [-1,1])head(0.065*s,0.025,0.131,0.045,0.055,0.02,EYEC,BO);}
   const hc=p.hair;
-  if(p.hs===0)head(0,0.16,-0.02,0.29,0.08,0.3,hc);
-  else if(p.hs===1){head(0,0.16,-0.02,0.3,0.09,0.31,hc);head(0,-0.04,-0.15,0.3,0.42,0.06,hc);}
-  else if(p.hs===2){head(0,0.16,-0.02,0.3,0.09,0.31,hc);head(0,0.02,-0.2,0.1,0.22,0.1,hc);}
-  else if(p.hs===4){head(0,0.18,0,0.3,0.08,0.31,p.cap);head(0,0.15,0.2,0.28,0.03,0.16,p.cap);}
+  if(p.helm)head(0,0.07,-0.01,0.35,0.26,0.37,p.helm);
+  else if(p.hs===0)head(0,0.11,-0.035,0.3,0.17,0.27,hc);
+  else if(p.hs===1){head(0,0.11,-0.035,0.31,0.18,0.28,hc);head(0,-0.06,-0.14,0.3,0.4,0.09,hc);}
+  else if(p.hs===2){head(0,0.11,-0.035,0.31,0.18,0.28,hc);head(0,0.04,-0.2,0.12,0.2,0.12,hc);}
+  else if(p.hs===4){head(0,0.13,-0.01,0.31,0.14,0.31,p.cap);head(0,0.1,0.19,0.27,0.035,0.16,p.cap,BO);}
   if(!seat)BA.push(X,ground(X,Z)+0.04,Z,0,0.85,0.02,0.85,0,0.3,0,0,M.SHADOW);
 }

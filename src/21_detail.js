@@ -65,13 +65,13 @@ function bikeAt(x,z,yw,kind,c){const cs=Math.cos(yw),sn=Math.sin(yw),P_=(lx,ly,l
 // ---- trees: street trees in tree pits along some pavements, and banyans with hanging roots in parks and gardens ----
 const TREES={street:0,banyan:0};
 function treeD(x,z,s){const y=0.17,th=2.1*s,c=pick(PL.leaf,DT);
-  SB(x-0.17*s,y,z-0.17*s,x+0.17*s,y+th,z+0.17*s,PL.trunk,M.PLAIN);
-  S(x,y+th+1.0*s,z,DT()*TAU,2.4*s,2.0*s,2.4*s,0,c,M.PLAIN);S(x+0.4*s,y+th+1.9*s,z-0.2*s,DT()*TAU,1.7*s,1.4*s,1.7*s,0,mulC(c,1.12),M.PLAIN);
+  TRUNK.add(x,y+th*0.55,z,DT()*TAU,0.42*s,th*1.1,0.42*s,0,PL.trunk,M.SOFT);
+  leafAt(x,y+th+1.0*s,z,DT()*TAU,3.0*s,2.5*s,3.0*s,c);leafAt(x+0.45*s,y+th+1.95*s,z-0.25*s,DT()*TAU,2.1*s,1.8*s,2.1*s,mulC(c,1.1));
   COL(x-0.3,z-0.3,x+0.3,z+0.3,y+th+3*s,'t');TREES.street++;}
 function banyan(x,z,s){const y=0.17,th=2.6*s,c=C3(0x2f5a2a),bark=C3(0x6a5a4a);
-  SB(x-0.42*s,y,z-0.42*s,x+0.42*s,y+th,z+0.42*s,bark,M.PLAIN);S(x,y+0.5*s,z,0.6,1.2*s,1.0*s,1.2*s,0,bark,M.PLAIN);
-  S(x,y+th+0.8*s,z,DT()*TAU,5.6*s,1.5*s,5.6*s,0,c,M.PLAIN);S(x+0.8*s,y+th+1.7*s,z-0.5*s,DT()*TAU,4.0*s,1.3*s,4.0*s,0,mulC(c,1.15),M.PLAIN);
-  S(x-1.2*s,y+th+0.4*s,z+0.9*s,DT()*TAU,3.4*s,1.0*s,3.4*s,0,mulC(c,0.9),M.PLAIN);
+  TRUNK.add(x,y+th*0.55,z,0.6,1.0*s,th*1.1,1.0*s,0,bark,M.SOFT);TRUNK.add(x,y+0.45*s,z,0.6,1.5*s,0.9*s,1.5*s,0,bark,M.SOFT);
+  leafAt(x,y+th+0.9*s,z,DT()*TAU,6.6*s,2.2*s,6.6*s,c);leafAt(x+0.9*s,y+th+1.8*s,z-0.6*s,DT()*TAU,4.6*s,1.8*s,4.6*s,mulC(c,1.12));
+  leafAt(x-1.3*s,y+th+0.5*s,z+1.0*s,DT()*TAU,4.0*s,1.5*s,4.0*s,mulC(c,0.9));
   for(let k=0;k<4;k++){const a=k/4*TAU+DT()*0.5,r=(1.2+DT()*1.3)*s,L=(1.2+DT()*1.1)*s;SD(x+Math.sin(a)*r,y+th+0.1*s-L/2,z+Math.cos(a)*r,0,0.05,L,0.05,0,bark,M.PLAIN,1);}
   COL(x-0.5*s,z-0.5*s,x+0.5*s,z+0.5*s,y+th+2*s,'t');TREES.banyan++;}
 {for(const row of BLK)for(const b of row){

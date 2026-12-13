@@ -54,12 +54,6 @@ function drawScooter(c,h0,t0,hl,tl){
   if(c.basket)cB(0,0.99,0.66,0.34,0.22,0.26,BASKET,M.PLAIN);
   if(c.quilt)cB(0,0.74,0.36,0.64,0.66,0.14,c.quilt,M.PLAIN,-0.15);
 }
-// scooter riders wear a helmet
-HOOKS.draw.push(()=>{
-  for(const c of cars){if(!c.m.scoot||!c.driver||c.dead||c===player.car||!c.rider)continue;const dx=c.x-cam.x,dz=c.z-cam.z;if(dx*dx+dz*dz>4900||!sphereIn(FR,c.x,1.4,c.z,1.2))continue;
-    const k=c.rider.sc||1,rl=c.br,hy=1.77*k,x2=-hy*Math.sin(rl),y2=hy*Math.cos(rl),hc=c.rider.helm,cs=Math.cos(c.h),sn=Math.sin(c.h),Y=c.y+(c.m.seat||0.35)-0.25,b=c.m.rb||0;
-    BO.push(c.x-sn*b+x2*cs,Y+y2,c.z-cs*b-x2*sn,c.h,0.35*k,0.22*k,0.37*k,0,hc[0],hc[1],hc[2],M.PLAIN,rl);}
-});
 // ---- where they appear: e-scooters everywhere, most of all among the houses and the old shops of the south ----
 function homeStreet(x,z){for(let i=0;i<4;i++){const bi=Math.floor((x+(i&1?6:-6))/P),bj=Math.floor((z+(i&2?6:-6))/P);
   if(bi>=0&&bi<N&&bj>=0&&bj<N){const d=BLK[bi][bj].d;if(d==='res'||d==='safe'||d==='south')return true;}}return false;}
@@ -85,7 +79,7 @@ HOOKS.ib.KERB=KERB;
 // riders sit on motorbikes and scooters (one object reused, no copy per frame)
 const RIDER={},SEAT={roll:0};
 function drawRider(c,who){const m=c.m,b=m.rb||0;Object.assign(RIDER,who);RIDER.x=c.x-Math.sin(c.h)*b;RIDER.z=c.z-Math.cos(c.h)*b;RIDER.y=c.y+(m.seat??0.35);RIDER.h=c.h;
-  RIDER.amp=0;RIDER.run=0;RIDER.bp=0;RIDER.ph=0;RIDER.punchT=0;RIDER.gunOut=false;SEAT.roll=c.br;drawPed(RIDER,SEAT);}
+  RIDER.amp=0;RIDER.run=0;RIDER.bp=0;RIDER.ph=0;RIDER.punchT=0;RIDER.gunOut=false;RIDER.helm=who.helm||null;SEAT.roll=c.br;drawPed(RIDER,SEAT);}
 // ---- the muscle car: smoke off the line, and the exhaust pops when you lift off at high revs ----
 HOOKS.step.push(dt=>{
   const c=player.car;if(!c||c.dead||!c.m.tail||c.air){if(c)c._g=c.gas;return;}

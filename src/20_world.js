@@ -49,12 +49,12 @@ const splitLots=(x0,z0,x1,z1,[nx,nz])=>{const o=[];for(let a=0;a<nx;a++)for(let 
 
 function tree(x,z,s,kind=0){
   const y=0.17,th=(kind===1?1.4:2.0)*s;
-  SB(x-0.18*s,y,z-0.18*s,x+0.18*s,y+th,z+0.18*s,PL.trunk,M.PLAIN);
-  if(kind===1){const c=pick(PL.pine,R0);for(let k=0;k<3;k++){const w=(2.6-k*0.75)*s;S(x,y+th+0.75*s+k*1.15*s,z,R0()*TAU,w,1.3*s,w,0,mulC(c,1+k*0.06),M.PLAIN);}}
+  TRUNK.add(x,y+th*0.55,z,R0()*TAU,0.46*s,th*1.1,0.46*s,0,PL.trunk,M.SOFT);
+  if(kind===1){const c=pick(PL.pine,R0);for(let k=0;k<3;k++){const w=(3.0-k*0.8)*s;CONE.add(x,y+th+0.8*s+k*1.1*s,z,R0()*TAU,w,1.7*s,w,0,mulC(c,1+k*0.08),M.SOFT,0,0,undefined,1);}}
   else{const c=kind===2?pick(PL.leafA,R0):pick(PL.leaf,R0);
-    S(x,y+th+1.1*s,z,R0()*TAU,2.6*s,2.2*s,2.6*s,0,c,M.PLAIN);
-    S(x+0.45*s,y+th+2.1*s,z-0.25*s,R0()*TAU,1.8*s,1.5*s,1.8*s,0,mulC(c,1.12),M.PLAIN);
-    S(x-0.5*s,y+th+1.7*s,z+0.4*s,R0()*TAU,1.5*s,1.3*s,1.5*s,0,mulC(c,0.9),M.PLAIN);}
+    leafAt(x,y+th+1.1*s,z,R0()*TAU,3.3*s,2.7*s,3.3*s,c);
+    leafAt(x+0.5*s,y+th+2.15*s,z-0.3*s,R0()*TAU,2.3*s,1.9*s,2.3*s,mulC(c,1.1));
+    leafAt(x-0.6*s,y+th+1.6*s,z+0.5*s,R0()*TAU,2.0*s,1.7*s,2.0*s,mulC(c,0.92));}
   COL(x-0.35,z-0.35,x+0.35,z+0.35,y+th+3*s,'t');
 }
 function parapet(x0,z0,x1,z1,y0){SB(x0,y0,z0,x1,y0+0.9,z1,PL.rail,M.PLAIN);}

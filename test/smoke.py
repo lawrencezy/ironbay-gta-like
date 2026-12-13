@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / 'test' / 'out'; OUT.mkdir(parents=True, exist_ok=True)
 URL = (ROOT / 'dist' / 'index.html').as_uri()
-ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
+ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-background-networking', '--disable-component-update', '--disable-sync', '--no-first-run', '--disable-default-apps']
 
 def run(page, js, arg=None):
     return page.evaluate(js, arg)

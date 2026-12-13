@@ -70,8 +70,16 @@ function geoIco(sub=1,jitter=0,seed=1,col=WHITE3,part=0,smooth=true){
   const rn=mulberry32(seed),R=V.map(()=>0.5*(1-jitter*rn())),g=new Geo();
   for(const [a,b,c] of T){const p=[a,b,c].map(i=>V[i].map(x=>x*R[i]));g.faceD(p,p[0],col,part,smooth&&!jitter?[V[a],V[b],V[c]]:null);}
   return g;}
+// a clump of leaves: a lumpy ball, each facet its own shade, darker underneath
+function geoLeaf(seed){
+  const b=geoIco(1,0.3,seed),g=new Geo(),rn=mulberry32(seed*7+3);
+  for(const f of b.F){const cy=(f.p[0][1]+f.p[1][1]+f.p[2][1])/3,k=0.8+0.42*(cy+0.5)+(rn()-0.5)*0.14;g.face(f.p,[k,k,k],0);}
+  return g;}
 // ---- registries: dynamic mesh batches are emptied and drawn every frame, static mesh sets are built once (render in 90_main.js) ----
 const MB=[],SM=[];
 function meshBatch(mesh,cap){const b=new Batch(cap,mesh);MB.push(b);return b;}
 // static things made of a mesh: list entries have the same 17 fields as ST (20_world.js)
-function staticMesh(mesh){const list=[],s=new StaticSet(list,mesh);SM.push(s);s.add=(x,y,z,yw,sx,sy,sz,pt,c,m,lod=0,rl=0,tag)=>{list.push([x,y,z,yw,sx,sy,sz,pt,c[0],c[1],c[2],m,rl,0,0,lod,tag]);};return s;}
+function staticMesh(mesh){const list=[],s=new StaticSet(list,mesh);SM.push(s);s.add=(x,y,z,yw,sx,sy,sz,pt,c,m,lod=0,rl=0,tag,p1=0)=>{list.push([x,y,z,yw,sx,sy,sz,pt,c[0],c[1],c[2],m,rl,p1,0,lod,tag]);};return s;}
+// trees: two clumps of leaves (they sway: p1 = 1), a cone for conifers, a tapering trunk
+const LEAF=[staticMesh(geoLeaf(11).mesh(24)),staticMesh(geoLeaf(29).mesh(24))],CONE=staticMesh(geoCyl(8,0.5,0.02,WHITE3,0,true).mesh(30)),TRUNK=staticMesh(geoCyl(7,0.5,0.34).mesh(50));
+const leafAt=(x,y,z,yw,sx,sy,sz,c,lod=0)=>LEAF[(Math.abs(x*7+z*13)|0)&1].add(x,y,z,yw,sx,sy,sz,0,c,M.SOFT,lod,0,undefined,1);

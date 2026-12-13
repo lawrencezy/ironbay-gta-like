@@ -22,7 +22,7 @@ precision highp float;
 layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;
 layout(location=2) in vec4 iA;layout(location=3) in vec4 iB;layout(location=4) in vec4 iC;layout(location=5) in vec4 iD;
 layout(location=6) in vec4 aC;
-uniform mat4 uVP,uLVP;
+uniform mat4 uVP,uLVP;uniform float uT;
 out vec3 vW;out vec3 vN;out vec3 vL;out vec3 vLN;out vec4 vSh;out vec4 vT;
 flat out vec4 vC;flat out vec3 vS;flat out float vSd;flat out vec4 vD;flat out float vPt;
 ${ROT_GLSL}
@@ -44,6 +44,7 @@ void main(){
   lp.x+=sr-sl;
   dg=clamp(kf*tf*1.3+kr*tr*1.3+(sl+sr)*5.,0.,1.);
  }
+ if(iC.w>25.5&&iD.y>0.5){float ph=uT*1.5+iA.x*0.9+iA.z*0.7,k=(aP.y+0.6)*0.035*min(iB.y,3.);lp.x+=sin(ph)*k;lp.z+=cos(ph*0.83+1.3)*k*0.8;}   // leaves sway
  vec3 w=rot(lp,iA.w,iB.w,iD.x)+iA.xyz;vec3 n=rot(normalize(ln),iA.w,iB.w,iD.x);
  vW=w;vN=n;vL=lp;vLN=aN;vC=iC;vS=max(iB.xyz,vec3(1e-4));vD=iD;vT=vec4(aC.rgb,dg);vPt=aC.a;
  vSd=fract(sin(dot(iA.xyz,vec3(12.9898,78.233,37.719)))*43758.5453);
