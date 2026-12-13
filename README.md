@@ -2,9 +2,17 @@
 
 **在线试玩：https://lawrencezy.github.io/ironbay-gta-like/** （手机横屏或电脑浏览器打开即可）
 
+![铁湾的黄昏：亮灯的天际线](docs/shot_title.jpg)
+
+| 白天市区 | 黄昏海滨 | 雨夜被通缉 |
+|---|---|---|
+| ![白天在市区开车](docs/shot_day.jpg) | ![黄昏的海滨路和摩天轮](docs/shot_dusk.jpg) | ![雨夜开着跑车被警察通缉](docs/shot_night.jpg) |
+
 一款原创的类 GTA 3D 开放世界网页游戏，手机横屏和电脑都能玩。舞台是虚构的港口岛城“铁湾”：刚回城的阿野在车行、码头、主播和警察之间周旋，四章十一个剧情任务；也可以自由开车、抢车、飞车、甩掉警察、接零活赚钱。
 
 整个游戏是一个 HTML 文件，没有外部依赖（只有标题字体从 Google Fonts 加载，加载不到就用系统字体）；图形、音效和电台音乐都是代码实时生成的。
+
+**每一行代码都是 AI 写的。** 主人用中文提要求，Claude 写代码、跑测试、截图自查、发布。没有用任何现成的模型、贴图、音频或游戏引擎：车身是用几条曲线放样出来的，楼里的房间是着色器里算出来的，音乐和音效是实时合成的。按提交记录的署名，v0.1–v0.5（玩法、剧情、警察、枪战、车损、城市生活）是 Claude Opus 5.5 写的，v0.6 的画面升级（车身建模、车漆反光、窗内房间、标题页）是 Claude Fable 5.2 写的。
 
 > 本项目是独立的原创作品，与 Rockstar Games、Take-Two Interactive 没有任何关系，也没有使用他们的任何素材。“GTA”是其商标，这里只用来说明游戏类型。
 
@@ -61,6 +69,8 @@ python3 life.py        # 路人行为、雨伞、夜市和广场舞、对爆炸�
 python3 carview.py sports            # 车模查看：一辆车六个角度拼成一张图；lineup、night、dmg=front 等见文件头
 python3 pedview.py                   # 人物查看：站、走、跑，前后左右
 python3 cam.py park 120,5,250,150,2,280 hour=22 w=2   # 任意机位的无界面截图，可指定时间和天气
+python3 title.py [phone]             # 标题页三个镜头各两帧
+python3 readme_shots.py              # 重拍 README 顶部的四张图（docs/shot_*.jpg）
 ```
 
 ## 发布
