@@ -269,7 +269,7 @@ void main(){
   if(met>0.)c=mix(c,col*(env*1.15+spc*1.4),met*0.92);
   else{float F=(0.1+0.9*fr)*min(shn,1.);c+=env*(F+(shn>1.2?0.22:0.))*ao+spc*(shn>1.2?0.45:shn);}
  }
- if(wt>0.){float fr=pow(1.-max(dot(N,V),0.),5.);c+=uHor*fr*wt*0.55;}
+ if(wt>0.){float fr=pow(1.-max(dot(N,V),0.),5.);c+=(uHor+uNt*vec3(0.3,0.21,0.11))*fr*wt*0.55;}   // wet ground mirrors the sky at a low angle, at night the glow of the lit city
  c+=em*uEm;
  o=vec4(mix(c,uFog,fog),1.);
 }`;
