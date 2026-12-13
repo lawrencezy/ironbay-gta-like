@@ -14,6 +14,9 @@ const ATLAS_ROWS=32; /* life: sign atlas is 4 x ATLAS_ROWS cells (15_tex.js) */
 M.SHOP=24; /* life: shopfront (p1=0, shutters at night), market stall (p1=1, tarp by day), air conditioner (p1=2) */
 M.CAR=25; /* meshes: vehicle bodies and wheels - paint, glass, lamps, tyres by the vertex part code (12_mesh.js, 34_carmesh.js) */
 M.SOFT=26; /* meshes: matt, lit softly (people, foliage): instance colour x vertex tint */
+M.ROOF=27; /* roof meshes: tiled slopes in the instance colour, gable ends in the wall colour packed in p1 */
+M.HOUSE=28; /* house walls: weatherboards, one row of windows with rooms behind, a front door on the side the fraction names
+               (.1 -x, .3 +x, .5 -z, .7 +z; +.05: in the last bay instead of the middle one; no fraction: no door, an upper floor) */
 // Every instance is a unit shape (a cube, or a mesh from 12_mesh.js) scaled by iB.xyz, turned by yaw iA.w / pitch iB.w / roll iD.x, moved to iA.xyz.
 // aC is the per-vertex tint (rgb) and part code (a) of a mesh; cubes leave it at the constant 1,1,1,0.
 // A car body (M.CAR) carries its damage in iD.y / iD.z (packed by carBits in 34_carmesh.js): the ends fold in, the sides dent.
@@ -254,6 +257,43 @@ void main(){
    if(pt==0||pt==16){float sc=step(0.9,h21(vec2(floor(vL.z*5.+vL.x*2.),floor(vL.y*70.+vL.x*23.))))*step(0.35,dg);col=mix(col,mix(col*0.6,vec3(0.5,0.52,0.54),sc),dg*0.7);shn*=1.-0.55*dg;}}
  }
  else if(m==26)wrap=0.45;
+ else if(m==27){
+  if(vPt>1.5)col*=0.6;
+  else if(vPt>0.5){float p=vD.y;col=vec3(floor(p/65536.),mod(floor(p/256.),256.),mod(p,256.))/255.;col*=0.93+0.07*step(0.22,fract(vL.y*4.2));}
+  else{float rw=floor(vL.y*3.3);col*=(0.82+0.18*step(0.28,fract(vL.y*3.3)))*(0.92+0.08*h21(vec2(floor(vL.z*1.7+rw*0.5),rw)));}
+ }
+ else if(m==28){
+  float v=vL.y+vS.y*0.5;
+  if(abs(vLN.y)<0.5){
+   bool fx=abs(vLN.x)>0.5;float wd=fx?vS.z:vS.x,u=(fx?vL.z:vL.x)+wd*0.5;
+   float nc=max(1.,floor(wd/3.4)),cw2=wd/nc,ci=floor(u/cw2),x=(fract(u/cw2)-0.5)*cw2;   // x: metres from the middle of the bay
+   float fid=dot(floor(vLN+0.5),vec3(3.,0.,7.));int side=fx?(vLN.x<0.?0:1):(vLN.z<0.?2:3);
+   bool door=prm>0.05&&int(prm*5.)==side&&ci==(fract(prm*5.)>0.6?nc-1.:floor(nc*0.5));
+   col*=0.93+0.07*step(0.22,fract(v*4.2));                                            // weatherboards
+   if(prm>0.05){col*=1.-0.3*step(v,0.3);ao=0.7+0.3*clamp(v/3.,0.,1.);}                  // plinth
+   if(door){
+    if(abs(x)<0.64&&v<2.2){col=vec3(0.87,0.86,0.83);                                    // frame
+     if(abs(x)<0.55&&v<2.1){float hd=h21(vec2(vSd*91.,fid));col=hd<0.3?vec3(0.5,0.12,0.1):hd<0.55?vec3(0.11,0.25,0.36):hd<0.8?vec3(0.34,0.22,0.12):vec3(0.14,0.3,0.2);
+      col*=0.8+0.2*step(0.07,abs(abs(x)-0.27))*step(0.07,abs(v-1.05));                   // panels
+      if(v>1.5&&v<1.86&&abs(x)<0.3){col=vec3(0.09,0.12,0.16);em=vec3(1.,0.8,0.5)*uNt*0.6;sp=0.8;}   // a pane, lit from the hall
+      if(length(vec2(x-0.42,v-1.02))<0.045)col=vec3(0.8,0.7,0.4);}}                       // knob
+    else if(abs(x)<0.9&&v<0.16)col=vec3(0.6,0.6,0.58);                                  // step
+    if(length(vec2(x-0.92,v-2.02))<0.1){col=vec3(0.92);em=vec3(1.,0.82,0.55)*uNt*2.2;}   // porch lamp
+   }else{
+    float w1=min(2.3,vS.y-0.5),ww=min(0.95,cw2*0.3),fe=min(ww-abs(x),min(v-0.95,w1-v));
+    if(fe>-0.09){
+     if(fe<0.||abs(x)<0.03||abs(v-(0.95+w1)*0.5)<0.03)col=vec3(0.88,0.87,0.84);          // frame and glazing bars
+     else{float hr=h21(vec2(ci+vSd*53.1+fid,4.7)),lit=step(0.42,hr)*uNt;
+      vec3 room=vec3(0.5,0.48,0.44);
+      if(uIM>0.5&&dist<110.){vec3 Tn=fx?vec3(-N.z,0.,N.x)*sign(vLN.x):vec3(N.z,0.,-N.x)*sign(vLN.z);
+       room=mix(room,roomC(vec2(x+cw2*0.5,v),vec2(cw2,vS.y),3.6,vec3(-dot(V,Tn),-V.y,dot(V,N)),hr),smoothstep(110.,60.,dist));}
+      float bl=h21(vec2(ci+9.1+fid,vSd*17.));if(bl>0.6&&v>w1-(w1-0.95)*(0.25+0.5*fract(bl*5.3)))room=vec3(0.84,0.8,0.72);   // a blind
+      float fr=pow(1.-max(dot(N,V),0.),3.);vec3 gls=mix(vec3(0.1,0.14,0.19),envR(reflect(-V,N)),0.3+0.5*fr);
+      col=mix(room*0.45,gls*0.7,0.3+0.5*fr);em=gls*0.3*(0.25+0.75*fr)*(1.-uNt)+room*vec3(1.,0.78,0.46)*lit*(0.75+0.4*fract(hr*9.));sp=0.9;}
+    }else if(v>0.8&&v<0.86&&abs(x)<ww+0.16)col*=1.25;                                     // sill
+   }
+  }else col*=0.8;
+ }
  float wt=uWet*step(0.5,N.y)*((m>=3&&m<=5)||m==19||m==20||m==0||m==14?1.:0.);
  col*=1.-0.4*wt;sp+=wt*1.5;
  float sh=shadowAt();

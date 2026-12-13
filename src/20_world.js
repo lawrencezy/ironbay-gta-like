@@ -139,10 +139,12 @@ function house(L,b){
   const [x0,z0,x1,z1,a]=L;
   const hw=7+R0()*3,hd=7+R0()*3,cx=(x0+x1)/2+(R0()-0.5)*2,cz=(z0+z1)/2+(R0()-0.5)*2,h=3.6+R0()*1.6,col=pick(PL.house,R0);
   const hx0=cx-hw/2,hx1=cx+hw/2,hz0=cz-hd/2,hz1=cz+hd/2;
-  SB(hx0,0.17,hz0,hx1,0.17+h,hz1,col,M.BLD2);let top=0.17+h;
-  if(R0()<0.45){const h2=2.8+R0()*0.8,rx0=hx0+hw*0.2,rx1=hx1-hw*0.1,rz0=hz0+hd*0.1,rz1=hz1-hd*0.2;
-    SB(rx0,top,rz0,rx1,top+h2,rz1,col,M.BLD2+0.6);SB(rx0-0.3,top+h2,rz0-0.3,rx1+0.3,top+h2+0.45,rz1+0.3,pick(PL.roof,R0),M.PLAIN);}
-  SB(hx0-0.35,top,hz0-0.35,hx1+0.35,top+0.45,hz1+0.35,pick(PL.roof,R0),M.PLAIN);
+  // walls with a front door toward the lot's street (M.HOUSE: the fraction names the side), an upper floor on some, pitched roofs.
+  // The seeded generator is asked exactly as before v0.6.2 (the city must not move); what is new takes its chances from the place.
+  SB(hx0,0.17,hz0,hx1,0.17+h,hz1,col,M.HOUSE+(a===0?0.1:0.3));let top=0.17+h,two=false;
+  if(R0()<0.45){two=true;const h2=2.8+R0()*0.8,rx0=hx0+hw*0.2,rx1=hx1-hw*0.1,rz0=hz0+hd*0.1,rz1=hz1-hd*0.2;
+    SB(rx0,top,rz0,rx1,top+h2,rz1,col,M.HOUSE);roofOn(rx0,rz0,rx1,rz1,top+h2,pick(PL.roof,R0),col);}
+  {const rc=pick(PL.roof,R0);if(two)SB(hx0-0.3,top,hz0-0.3,hx1+0.3,top+0.22,hz1+0.3,rc,M.PLAIN);else roofOn(hx0,hz0,hx1,hz1,top,rc,col);}
   COL(hx0,hz0,hx1,hz1,top+3,'b');FOOT.push([hx0,hz0,hx1,hz1,top]);BLDS.push({x0:hx0,z0:hz0,x1:hx1,z1:hz1,h,top,m:M.BLD2,d:'house',face:null,col});
   for(const [tx,tz] of [[x0+1.6,z0+1.6],[x1-1.6,z0+1.6],[x0+1.6,z1-1.6],[x1-1.6,z1-1.6]])if(R0()<0.45)tree(tx,tz,0.75+R0()*0.4,R0()<0.12?2:R0()<0.25?1:0);
   if(R0()<0.45){
@@ -156,9 +158,10 @@ function genSafe(b){
   SB(b.ix0,0.15,b.iz0,b.ix1,0.17,b.iz1,PL.grass,M.GRASS);
   for(const L of splitLots(b.ix0,b.iz0,b.ix1,b.iz1,[2,2]))if(L[4]===0)house(L,b);
   const wcol=C3(0xf3f1ea),x1=b.x1,cz=(b.z0+b.z1)/2;
-  SB(x1-21,0.17,cz-15,x1-9,5.4,cz,wcol,M.BLD2);SB(x1-21.4,5.4,cz-15.4,x1-8.6,5.9,cz+0.4,C3(0x2f3338),M.PLAIN);
-  SB(x1-19.5,5.9,cz-14,x1-13,8.8,cz-5,wcol,M.BLD2+0.6);SB(x1-19.8,8.8,cz-14.3,x1-12.7,9.2,cz-4.7,C3(0x2f3338),M.PLAIN);
-  SB(x1-9.02,0.17,cz-9.2,x1-8.88,3.2,cz-2.8,C3(0x3b4047),M.PLAIN);
+  // the white house: a modern one with flat roofs. On the street side a window, a double garage and the front door (the last bay)
+  SB(x1-21,0.17,cz-15,x1-9,5.4,cz,wcol,M.HOUSE+0.35);SB(x1-21.4,5.4,cz-15.4,x1-8.6,5.9,cz+0.4,C3(0x2f3338),M.PLAIN);
+  SB(x1-19.5,5.9,cz-14,x1-13,8.8,cz-5,wcol,M.HOUSE);SB(x1-19.8,8.8,cz-14.3,x1-12.7,9.2,cz-4.7,C3(0x2f3338),M.PLAIN);
+  SB(x1-9.03,0.17,cz-11.1,x1-8.86,2.75,cz-3.9,C3(0x3b4047),M.CONT);
   SB(x1-9,0.17,cz-9,x1-3,0.19,cz-3,PL.plaza,M.CONC);
   COL(x1-21,cz-15,x1-9,cz,9.2,'b');FOOT.push([x1-21,cz-15,x1-9,cz,9]);
   SB(x1-21,0.17,cz+3,x1-11,0.3,cz+13,PL.stone,M.PLAIN);SB(x1-20.5,0.17,cz+3.5,x1-11.5,0.27,cz+12.5,C3(0x2aa7c9),M.WATER);COL(x1-21,cz+3,x1-11,cz+13,0.3,'w');

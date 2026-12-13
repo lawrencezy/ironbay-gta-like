@@ -75,6 +75,18 @@ function geoLeaf(seed){
   const b=geoIco(1,0.3,seed),g=new Geo(),rn=mulberry32(seed*7+3);
   for(const f of b.F){const cy=(f.p[0][1]+f.p[1][1]+f.p[2][1])/3,k=0.8+0.42*(cy+0.5)+(rn()-0.5)*0.14;g.face(f.p,[k,k,k],0);}
   return g;}
+// roofs, on a unit base with the ridge along z: part 0 the tiled slopes, part 1 the gable ends (drawn in the wall colour),
+// part 2 the board under the eaves. The slopes start a little above the base, so the roof has an edge.
+function geoRoof(hip){
+  const g=new Geo(),e=0.5,k=0.07,r=hip?0.22:e,A=(x,y,z)=>[x,y,z];
+  for(const s of [-1,1]){
+    g.faceD([A(s*e,k,-e),A(s*e,k,e),A(0,1,r),A(0,1,-r)],[s,1,0],WHITE3,0);                 // slope
+    g.faceD([A(s*e,0,-e),A(s*e,0,e),A(s*e,k,e),A(s*e,k,-e)],[s,0,0],WHITE3,2);              // its edge
+    if(hip)g.faceD([A(-e,k,s*e),A(e,k,s*e),A(0,1,s*r)],[0,1,s],WHITE3,0);                   // hipped end: a tiled triangle
+    else g.faceD([A(-e,k,s*e),A(e,k,s*e),A(0,1,s*e)],[0,0,s],WHITE3,1);                     // gable end: wall
+    g.faceD([A(-e,0,s*e),A(e,0,s*e),A(e,k,s*e),A(-e,k,s*e)],[0,0,s],WHITE3,2);}
+  g.faceD([A(-e,0,-e),A(e,0,-e),A(e,0,e),A(-e,0,e)],[0,-1,0],WHITE3,2);
+  return g;}
 // ---- registries: dynamic mesh batches are emptied and drawn every frame, static mesh sets are built once (render in 90_main.js) ----
 const MB=[],SM=[];
 function meshBatch(mesh,cap){const b=new Batch(cap,mesh);MB.push(b);return b;}
@@ -82,4 +94,10 @@ function meshBatch(mesh,cap){const b=new Batch(cap,mesh);MB.push(b);return b;}
 function staticMesh(mesh){const list=[],s=new StaticSet(list,mesh);SM.push(s);s.add=(x,y,z,yw,sx,sy,sz,pt,c,m,lod=0,rl=0,tag,p1=0)=>{list.push([x,y,z,yw,sx,sy,sz,pt,c[0],c[1],c[2],m,rl,p1,0,lod,tag]);};return s;}
 // trees: two clumps of leaves (they sway: p1 = 1), a cone for conifers, a tapering trunk
 const LEAF=[staticMesh(geoLeaf(11).mesh(24)),staticMesh(geoLeaf(29).mesh(24))],CONE=staticMesh(geoCyl(8,0.5,0.02,WHITE3,0,true).mesh(30)),TRUNK=staticMesh(geoCyl(7,0.5,0.34).mesh(50));
+const ROOFG=staticMesh(geoRoof(false).mesh(4)),ROOFH=staticMesh(geoRoof(true).mesh(4)),pk3=c=>Math.round(c[0]*255)*65536+Math.round(c[1]*255)*256+Math.round(c[2]*255);
+// a pitched roof over a box: ridge along the longer side, eaves overhanging, hipped on some (by place, not by the seeded generator);
+// rc roof colour, wc the walls' colour for the gable ends; now and then a chimney
+function roofOn(x0,z0,x1,z1,y,rc,wc){const w=x1-x0,d=z1-z0,cx=(x0+x1)/2,cz=(z0+z1)/2,lng=w>d,span=(lng?d:w)+0.9,len=(lng?w:d)+0.9,hgt=span*0.28+0.35,hs=Math.abs(Math.floor(cx*3.1+cz*1.7));
+  (hs%5<2?ROOFH:ROOFG).add(cx,y,cz,lng?HPI:0,span,hgt,len,0,rc,M.ROOF,0,0,undefined,pk3(wc));
+  if(hs%3===0){const ox=lng?(hs%2?1:-1)*w*0.22:0,oz=lng?0:(hs%2?1:-1)*d*0.22;ST.push([cx+ox,y+hgt*0.75,cz+oz,0,0.62,hgt*0.9,0.62,0,0.52,0.25,0.2,M.PLAIN,0,0,0,0,undefined]);}}
 const leafAt=(x,y,z,yw,sx,sy,sz,c,lod=0)=>LEAF[(Math.abs(x*7+z*13)|0)&1].add(x,y,z,yw,sx,sy,sz,0,c,M.SOFT,lod,0,undefined,1);
