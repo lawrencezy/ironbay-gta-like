@@ -4,6 +4,7 @@ from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / 'test' / 'out'; OUT.mkdir(parents=True, exist_ok=True)
 URL = (ROOT / 'dist' / 'index.html').as_uri()
+WORLD_SIG = 'col 2722:4850724 spots 97:86545 glow 1103:1054157 bench 171:143866'
 ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-background-networking', '--disable-component-update', '--disable-sync', '--no-first-run', '--disable-default-apps']
 
 def run(page, js, arg=None):
@@ -29,6 +30,10 @@ def main():
         page.click('#go'); page.wait_for_timeout(500)
         adv(page, 3.0)
         st = run(page, "()=>({state:__ib.G.state,story:__ib.G.story,dlg:__ib.DLG.cur&&__ib.DLG.cur.text,call:__ib.DLG.call,ms:__ib.getMS()&&__ib.getMS().title,px:__ib.player.x,pz:__ib.player.z})")
+        # the generated city must stay where it was in v0.5.0 (see HOOKS.ib.worldSig in src/24_facade.js)
+        sig = run(page, "()=>__ib.worldSig()")
+        if sig != WORLD_SIG: errs.append('pageerror: THE CITY MOVED - a seeded generator draws differently. got ' + sig)
+        print('city signature', 'ok' if sig == WORLD_SIG else 'CHANGED')
         print('after start', st)
         page.screenshot(path=str(OUT / 's_start.png'))
         adv(page, 6.0)

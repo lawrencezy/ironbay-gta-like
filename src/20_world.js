@@ -49,7 +49,7 @@ const splitLots=(x0,z0,x1,z1,[nx,nz])=>{const o=[];for(let a=0;a<nx;a++)for(let 
 
 function tree(x,z,s,kind=0){
   const y=0.17,th=(kind===1?1.4:2.0)*s;
-  TRUNK.add(x,y+th*0.55,z,R0()*TAU,0.46*s,th*1.1,0.46*s,0,PL.trunk,M.SOFT);
+  TRUNK.add(x,y+th*0.55,z,x*1.7+z*2.3,0.46*s,th*1.1,0.46*s,0,PL.trunk,M.SOFT);   // no R0() here: the city must stay where it was
   if(kind===1){const c=pick(PL.pine,R0);for(let k=0;k<3;k++){const w=(3.0-k*0.8)*s;CONE.add(x,y+th+0.8*s+k*1.1*s,z,R0()*TAU,w,1.7*s,w,0,mulC(c,1+k*0.08),M.SOFT,0,0,undefined,1);}}
   else{const c=kind===2?pick(PL.leafA,R0):pick(PL.leaf,R0);
     leafAt(x,y+th+1.1*s,z,R0()*TAU,3.3*s,2.7*s,3.3*s,c);

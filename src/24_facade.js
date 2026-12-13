@@ -41,6 +41,11 @@ const FAC={ac:0,laundry:0,tank:0,solar:0};
 }
 // test hooks: what the detail modules added, and the static sets' sizes (built on the first frame)
 HOOKS.draw.push(()=>{if(!SG.chunks)SG.build();}); // the glow set is drawn only at night: build it with the first frame, not at dusk
+// a signature of the generated city: colliders, parking spots, lights, benches. test/smoke.py compares it with the value of v0.5.0 -
+// a change means a seeded generator (R0, DT ...) drew a different number of random numbers and every later building and prop has moved,
+// which breaks missions, saves and the tests that use fixed places.
+HOOKS.ib.worldSig=()=>{const sig=a=>{let s=0;for(const e of a){const v=Array.isArray(e)?e:[e.x0,e.z0,e.x1,e.z1,e.top,e.x,e.z];for(const n of v)if(typeof n==='number'&&isFinite(n))s=(s*1.0000001+n*1.37)%1e9;}return a.length+':'+Math.round(s);};
+  return 'col '+sig(COLS)+' spots '+sig(SPOTS)+' glow '+sig(GLW)+' bench '+sig(BENCHES);};
 HOOKS.ib.detail=()=>({stops:BUSSTOPS.length,bikes:BIKES.n,bikeRows:BIKES.rows,trees:TREES.street,banyans:TREES.banyan,neon:{...NEON},facade:{...FAC},
   stalls:MARKET.stalls.length,SO:SO.n,SG:SG.n,chunks:SO.chunks?SO.chunks.length:0});
 HOOKS.ib.staticDrawn=()=>{const d=Q.dist*(G.state==='title'?1.45:1);let n=0,g=0,cn=0;

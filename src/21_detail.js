@@ -65,7 +65,7 @@ function bikeAt(x,z,yw,kind,c){const cs=Math.cos(yw),sn=Math.sin(yw),P_=(lx,ly,l
 // ---- trees: street trees in tree pits along some pavements, and banyans with hanging roots in parks and gardens ----
 const TREES={street:0,banyan:0};
 function treeD(x,z,s){const y=0.17,th=2.1*s,c=pick(PL.leaf,DT);
-  TRUNK.add(x,y+th*0.55,z,DT()*TAU,0.42*s,th*1.1,0.42*s,0,PL.trunk,M.SOFT);
+  TRUNK.add(x,y+th*0.55,z,x*1.7+z*2.3,0.42*s,th*1.1,0.42*s,0,PL.trunk,M.SOFT);
   leafAt(x,y+th+1.0*s,z,DT()*TAU,3.0*s,2.5*s,3.0*s,c);leafAt(x+0.45*s,y+th+1.95*s,z-0.25*s,DT()*TAU,2.1*s,1.8*s,2.1*s,mulC(c,1.1));
   COL(x-0.3,z-0.3,x+0.3,z+0.3,y+th+3*s,'t');TREES.street++;}
 function banyan(x,z,s){const y=0.17,th=2.6*s,c=C3(0x2f5a2a),bark=C3(0x6a5a4a);
