@@ -12,30 +12,68 @@ const ROT_GLSL=`vec3 rot(vec3 p,float yw,float pt,float rl){
  float cy=cos(yw),sy=sin(yw);return vec3(p.x*cy+p.z*sy,p.y,-p.x*sy+p.z*cy);}`;
 const ATLAS_ROWS=32; /* life: sign atlas is 4 x ATLAS_ROWS cells (15_tex.js) */
 M.SHOP=24; /* life: shopfront (p1=0, shutters at night), market stall (p1=1, tarp by day), air conditioner (p1=2) */
+M.CAR=25; /* meshes: vehicle bodies and wheels - paint, glass, lamps, tyres by the vertex part code (12_mesh.js, 34_carmesh.js) */
+M.SOFT=26; /* meshes: matt, lit softly (people, foliage): instance colour x vertex tint */
+// Every instance is a unit shape (a cube, or a mesh from 12_mesh.js) scaled by iB.xyz, turned by yaw iA.w / pitch iB.w / roll iD.x, moved to iA.xyz.
+// aC is the per-vertex tint (rgb) and part code (a) of a mesh; cubes leave it at the constant 1,1,1,0.
+// A car body (M.CAR) carries its damage in iD.y / iD.z (packed by carBits in 34_carmesh.js): the ends fold in, the sides dent.
 const VS=`#version 300 es
 precision highp float;
 layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;
 layout(location=2) in vec4 iA;layout(location=3) in vec4 iB;layout(location=4) in vec4 iC;layout(location=5) in vec4 iD;
+layout(location=6) in vec4 aC;
 uniform mat4 uVP,uLVP;
-out vec3 vW;out vec3 vN;out vec3 vL;out vec3 vLN;out vec4 vSh;
-flat out vec4 vC;flat out vec3 vS;flat out float vSd;flat out vec4 vD;
+out vec3 vW;out vec3 vN;out vec3 vL;out vec3 vLN;out vec4 vSh;out vec4 vT;
+flat out vec4 vC;flat out vec3 vS;flat out float vSd;flat out vec4 vD;flat out float vPt;
 ${ROT_GLSL}
 void main(){
- vec3 lp=aP*iB.xyz;vec3 w=rot(lp,iA.w,iB.w,iD.x)+iA.xyz;vec3 n=rot(aN,iA.w,iB.w,iD.x);
- vW=w;vN=n;vL=lp;vLN=aN;vC=iC;vS=max(iB.xyz,vec3(1e-4));vD=iD;
+ vec3 lp=aP*iB.xyz;vec3 ln=aN/max(iB.xyz,vec3(1e-4));float dg=0.;
+ if(iC.w>24.5&&iC.w<25.5&&iD.y>0.5){
+  int a=int(iD.y+0.5),b=int(iD.z+0.5);
+  float f=float(a&31)/22.,r=float((a>>5)&31)/22.,dl=float((a>>10)&31)/22.,dr=float((a>>15)&31)/22.;
+  float hl=iB.z*0.5,hw=iB.x*0.5,zl=(float(b&63)/63.-0.5)*iB.z,zr=(float((b>>6)&63)/63.-0.5)*iB.z;
+  float kf=min(1.,f*1.5),kr=min(1.,r*1.5);
+  float tf=clamp((lp.z-hl+1.3)/1.3,0.,1.),tr=clamp((-lp.z-hl+1.15)/1.15,0.,1.);
+  float wr=sin(lp.x*6.1+lp.y*9.3+iA.x*3.)*0.5+0.5,up=smoothstep(0.38,0.62,aP.y);
+  lp.z-=kf*tf*tf*(0.3+0.22*wr);lp.z+=kr*tr*tr*(0.26+0.18*wr);
+  lp.y+=(kf*sin(tf*3.1416)*(0.07+0.1*wr)+kr*sin(tr*3.1416)*(0.06+0.08*wr))*up;
+  lp.x*=1.-0.07*(kf*tf+kr*tr)*wr;
+  float low=smoothstep(0.92,0.55,aP.y);
+  float sl=exp(-pow((lp.z-zl)/0.62,2.))*min(0.3,dl*0.45)*smoothstep(0.,hw*0.85,lp.x)*low;
+  float sr=exp(-pow((lp.z-zr)/0.62,2.))*min(0.3,dr*0.45)*smoothstep(0.,hw*0.85,-lp.x)*low;
+  lp.x+=sr-sl;
+  dg=clamp(kf*tf*1.3+kr*tr*1.3+(sl+sr)*5.,0.,1.);
+ }
+ vec3 w=rot(lp,iA.w,iB.w,iD.x)+iA.xyz;vec3 n=rot(normalize(ln),iA.w,iB.w,iD.x);
+ vW=w;vN=n;vL=lp;vLN=aN;vC=iC;vS=max(iB.xyz,vec3(1e-4));vD=iD;vT=vec4(aC.rgb,dg);vPt=aC.a;
  vSd=fract(sin(dot(iA.xyz,vec3(12.9898,78.233,37.719)))*43758.5453);
  vSh=uLVP*vec4(w+n*0.07,1.);
  gl_Position=uVP*vec4(w,1.);
 }`;
 const FS=`#version 300 es
 precision highp float;precision highp sampler2DShadow;
-in vec3 vW;in vec3 vN;in vec3 vL;in vec3 vLN;in vec4 vSh;
-flat in vec4 vC;flat in vec3 vS;flat in float vSd;flat in vec4 vD;
-uniform vec3 uCam,uSun,uSunC,uAmbS,uAmbG,uFog,uHor;
+in vec3 vW;in vec3 vN;in vec3 vL;in vec3 vLN;in vec4 vSh;in vec4 vT;
+flat in vec4 vC;flat in vec3 vS;flat in float vSd;flat in vec4 vD;flat in float vPt;
+uniform vec3 uCam,uSun,uSunC,uAmbS,uAmbG,uFog,uHor,uZen;
 uniform float uFogK,uFogS,uT,uNt,uGlow,uEm,uWet,uShK,uShTx;
 uniform sampler2DShadow uShadow;uniform sampler2D uAtlas;
 out vec4 o;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+// what a shiny surface mirrors: the sky, a band of far buildings along the horizon (lit windows at night), the road below
+vec3 envR(vec3 R){
+ float y=R.y;vec3 sky=mix(uHor,uZen,smoothstep(0.,0.6,y));
+ float az=atan(R.z,R.x)*5.1,ai=floor(az);float bh=(0.04+0.2*h21(vec2(ai,3.7)))*step(0.25,h21(vec2(ai,9.1)));
+ vec3 bld=mix(uAmbG*0.6+uAmbS*0.4,uHor,0.42)+uNt*vec3(0.55,0.4,0.2)*step(0.62,h21(floor(vec2(az*3.,y*46.))))*0.6;
+ sky=mix(sky,bld,(1.-smoothstep(bh-0.012,bh+0.012,y))*0.85);
+ vec3 gnd=vec3(0.17,0.175,0.19)*(uAmbS*0.9+uSunC*0.6*max(uSun.y,0.))+uAmbG*0.12;
+ return mix(gnd,sky,smoothstep(-0.03,0.015,y));
+}
+// street lamps mirrored at night: they stand at the same two places in every 56 m block (20_world.js), 5.5 m up
+float lampsR(vec3 P,vec3 R){
+ if(R.y<0.1)return 0.;
+ vec2 g=mod(P.xz+R.xz*((5.5-P.y)/R.y),56.),a=g-vec2(32.,49.9),b=g-vec2(49.9,24.);
+ return (exp(-dot(a,a)*0.07)+exp(-dot(b,b)*0.07))*smoothstep(0.1,0.3,R.y);
+}
 float shadowAt(){
  if(uShK<0.001)return 1.;
  vec3 p=vSh.xyz/vSh.w*0.5+0.5;
@@ -48,7 +86,7 @@ float shadowAt(){
 }
 void main(){
  float mw=vC.w+0.001;int m=int(floor(mw));float prm=fract(mw);
- vec3 N=normalize(vN);vec3 col=vC.rgb,em=vec3(0.);float sp=0.;
+ vec3 N=normalize(vN);vec3 col=vC.rgb*vT.rgb,em=vec3(0.);float sp=0.,shn=0.,met=0.,wrap=0.;
  vec3 V=uCam-vW;float dist=length(V);V/=dist;
  float fog=1.-exp(-pow(max(dist-uFogS,0.)*uFogK,2.));
  vec3 q=vL/(vS*0.5);
@@ -76,7 +114,7 @@ void main(){
    float wx=m==1?0.1:0.27,wy=m==1?0.2:0.28;
    float win=step(wx,f.x)*step(f.x,1.-wx)*step(wy,f.y)*step(f.y,0.86);
    win*=step(ch*0.95,v)*step(v,vS.y-0.7);
-   float fid=dot(vLN,vec3(3.,0.,7.));
+   float fid=dot(floor(vLN+0.5),vec3(3.,0.,7.));
    float hh=h21(cell+vec2(vSd*91.7+fid,vSd*37.3));
    float lit=step(0.52,hh)*uNt;
    float fr=pow(1.-max(dot(N,V),0.),3.);
@@ -139,13 +177,51 @@ void main(){
     col=mix(tarp,col,op);em=col*op*0.16;}}
   else col*=0.72;
  }
+ else if(m==25){
+  // vehicle meshes. part: 0 paint (instance colour) · 1-4 glass: windscreen, rear, left, right · 5 trim · 6 chrome · 7 8 head lamps · 9 10 tail lamps
+  //  11 tyre · 12 wheel rim · 13 underside · 14 plate · 15 cabin · 16 paint in the vertex colour · 17 lamp that is always lit
+  // vD.z >> 12: lamps broken (4 bits: head L R, tail L R), head lamps on, braking, reversing, burnt out · vD.w: glass state, 2 bits a pane
+  int pt=int(vPt+0.5),fb=int(vD.z+0.5)>>12,gs=int(vD.w+0.5);bool dead=(fb&128)!=0;
+  col=vT.rgb;
+  if(pt==0){col*=vC.rgb;shn=1.;}
+  else if(pt<=4){int g=(gs>>((pt-1)*2))&3;col=vec3(0.022,0.03,0.038);shn=1.7;
+   if(g==2){col=vec3(0.008);shn=0.;}
+   else if(g==1){   // cracked: the edges of a web of cells, finer toward the middle of the pane
+    vec2 q=(pt<=2?vec2(vL.x,vL.y+vL.z*0.45):vec2(vL.z,vL.y))*4.2,ip=floor(q),fp=fract(q);float d1=9.,d2=9.;
+    for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 o=vec2(float(i),float(j)),r=o+vec2(h21(ip+o+vSd),h21(ip+o+vSd+7.7))-fp;float d=dot(r,r);if(d<d1){d2=d1;d1=d;}else if(d<d2)d2=d;}
+    float ln=1.-smoothstep(0.,0.07,sqrt(d2)-sqrt(d1));col=mix(col,vec3(0.7,0.76,0.8),ln*0.9+0.12);shn=mix(shn,0.3,ln);}}
+  else if(pt==5)shn=0.2;
+  else if(pt==6){shn=1.4;met=1.;}
+  else if(pt<=10){bool broke=((fb>>(pt-7))&1)!=0;
+   if(broke||dead)col=pt<9?vec3(0.09,0.1,0.11):vec3(0.09,0.03,0.03);
+   else if(pt<9){if((fb&16)!=0){col=vec3(1.,0.95,0.82);em=col*1.7;}else{col=vec3(0.78,0.8,0.8);shn=1.3;}}
+   else{bool brk=(fb&32)!=0,rev=(fb&64)!=0;col=rev?vec3(1.,0.95,0.84):brk?vec3(1.,0.13,0.07):vec3(0.46,0.045,0.035);em=col*(rev?1.3:brk?1.9:0.25+0.5*uNt);if(!brk&&!rev)shn=0.7;}}
+  else if(pt==11)shn=0.08;
+  else if(pt==12){shn=1.1;met=0.8;}
+  else if(pt==16)shn=1.;
+  else if(pt==17)em=col*(0.6+1.2*uNt);
+  if(dead){if(pt!=0)col*=0.2;shn*=0.12;met=0.;em=vec3(0.);}
+  if(pt<11||pt>12)ao=0.62+0.38*smoothstep(0.,0.5,vL.y);
+  float dg=vT.a;
+  if(dg>0.01){vec3 fn=normalize(cross(dFdx(vW),dFdy(vW)));if(dot(fn,V)<0.)fn=-fn;N=normalize(mix(N,fn,min(1.,dg*2.5)));
+   if(pt==0||pt==16){float sc=step(0.9,h21(vec2(floor(vL.z*5.+vL.x*2.),floor(vL.y*70.+vL.x*23.))))*step(0.35,dg);col=mix(col,mix(col*0.6,vec3(0.5,0.52,0.54),sc),dg*0.7);shn*=1.-0.55*dg;}}
+ }
+ else if(m==26)wrap=0.45;
  float wt=uWet*step(0.5,N.y)*((m>=3&&m<=5)||m==19||m==20||m==0||m==14?1.:0.);
  col*=1.-0.4*wt;sp+=wt*1.5;
  float sh=shadowAt();
- float dif=max(dot(N,uSun),0.)*sh;
+ float dif=max((dot(N,uSun)+wrap)/(1.+wrap),0.)*sh;
  vec3 amb=mix(uAmbG,uAmbS,N.y*0.5+0.5);
  vec3 c=col*(amb+uSunC*dif)*ao;
  if(sp>0.){vec3 H=normalize(uSun+V);c+=uSunC*pow(max(dot(N,H),0.),70.)*sp*0.6*sh;}
+ if(shn>0.){
+  vec3 R=reflect(-V,N);float fr=pow(1.-max(dot(N,V),0.),5.);
+  vec3 env=envR(R);if(uNt>0.05)env+=vec3(1.,0.74,0.42)*lampsR(vW,R)*uNt*1.5;
+  vec3 H=normalize(uSun+V);float nh=max(dot(N,H),0.);
+  vec3 spc=uSunC*(pow(nh,260.)*3.+pow(nh,48.)*0.5+pow(nh,10.)*0.1)*sh;
+  if(met>0.)c=mix(c,col*(env*1.15+spc*1.4),met*0.92);
+  else{float F=(0.1+0.9*fr)*min(shn,1.);c+=env*(F+(shn>1.2?0.22:0.))*ao+spc*(shn>1.2?0.45:shn);}
+ }
  if(wt>0.){float fr=pow(1.-max(dot(N,V),0.),5.);c+=uHor*fr*wt*0.55;}
  c+=em*uEm;
  o=vec4(mix(c,uFog,fog),1.);
@@ -155,7 +231,7 @@ precision highp float;
 layout(location=0) in vec3 aP;layout(location=2) in vec4 iA;layout(location=3) in vec4 iB;layout(location=4) in vec4 iC;layout(location=5) in vec4 iD;
 uniform mat4 uLVP;
 ${ROT_GLSL}
-void main(){float m=floor(iC.w+0.001);vec3 s=iB.xyz;if(m>9.5&&m<13.5||m>16.5&&m<18.5||m>21.5)s=vec3(0.);
+void main(){float m=floor(iC.w+0.001);vec3 s=iB.xyz;if(m>9.5&&m<13.5||m>16.5&&m<18.5||m>21.5&&m<24.5)s=vec3(0.);
  gl_Position=uLVP*vec4(rot(aP*s,iA.w,iB.w,iD.x)+iA.xyz,1.);}`;
 const DFS=`#version 300 es
 precision mediump float;void main(){}`;
@@ -216,7 +292,7 @@ function mkProg(vs,fs,names){const p=gl.createProgram();
     if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(sh));gl.attachShader(p,sh);}
   gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
   const u={};for(const n of names)u[n]=gl.getUniformLocation(p,n);return {p,u};}
-const BOX=mkProg(VS,FS,['uVP','uLVP','uCam','uSun','uSunC','uAmbS','uAmbG','uFog','uHor','uFogK','uFogS','uT','uNt','uGlow','uEm','uWet','uShK','uShTx','uShadow','uAtlas']);
+const BOX=mkProg(VS,FS,['uVP','uLVP','uCam','uSun','uSunC','uAmbS','uAmbG','uFog','uHor','uZen','uFogK','uFogS','uT','uNt','uGlow','uEm','uWet','uShK','uShTx','uShadow','uAtlas']);
 const DEP=mkProg(DVS,DFS,['uLVP']);
 const SKY=mkProg(FSQ,SKY_FS,['uIVP','uCam','uSunD','uSunC','uZen','uHor','uAmb','uNt','uT','uCloud','uCloudQ','uEm']);
 const BRIGHT=mkProg(FSQ,BRIGHT_FS,['uTex','uPx','uThr']);
@@ -234,9 +310,13 @@ const cubeV=[],cubeI=[];
 const cubeVB=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,cubeVB);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(cubeV),gl.STATIC_DRAW);
 const cubeIB=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,cubeIB);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(cubeI),gl.STATIC_DRAW);
 const STRIDE=64;
-function mkVAO(ib){const v=gl.createVertexArray();gl.bindVertexArray(v);
-  gl.bindBuffer(gl.ARRAY_BUFFER,cubeVB);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,cubeIB);
+gl.vertexAttrib4f(6,1,1,1,0);   // tint and part code of a cube (meshes bring their own per vertex)
+// instances `ib` of the unit cube, or of a mesh (12_mesh.js: 10 floats a vertex - position, normal, tint, part code)
+function mkVAO(ib,mesh){const v=gl.createVertexArray();gl.bindVertexArray(v);
+  if(mesh){gl.bindBuffer(gl.ARRAY_BUFFER,mesh.vb);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,40,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,40,12);
+    gl.enableVertexAttribArray(6);gl.vertexAttribPointer(6,4,gl.FLOAT,false,40,24);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,mesh.ib);}
+  else{gl.bindBuffer(gl.ARRAY_BUFFER,cubeVB);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,cubeIB);}
   gl.bindBuffer(gl.ARRAY_BUFFER,ib);for(let k=0;k<4;k++){gl.enableVertexAttribArray(2+k);gl.vertexAttribPointer(2+k,4,gl.FLOAT,false,STRIDE,k*16);gl.vertexAttribDivisor(2+k,1);}
   gl.bindVertexArray(null);return v;}
 const fsVAO=gl.createVertexArray();gl.bindVertexArray(fsVAO);
@@ -244,19 +324,20 @@ const fsVB=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,fsVB);gl.bufferData(g
 gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);gl.bindVertexArray(null);
 
 class Batch{
-  constructor(cap){this.cap=cap;this.f=new Float32Array(cap*16);this.n=0;this.buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);gl.bufferData(gl.ARRAY_BUFFER,this.f.byteLength,gl.DYNAMIC_DRAW);this.vao=mkVAO(this.buf);this.up=false;}
-  push(x,y,z,yw,sx,sy,sz,pt,r,g,b,m,rl=0,p1=0){if(this.n>=this.cap)return;const o=this.n++*16,f=this.f;
-    f[o]=x;f[o+1]=y;f[o+2]=z;f[o+3]=yw;f[o+4]=sx;f[o+5]=sy;f[o+6]=sz;f[o+7]=pt;f[o+8]=r;f[o+9]=g;f[o+10]=b;f[o+11]=m;f[o+12]=rl;f[o+13]=p1;f[o+14]=0;f[o+15]=0;}
+  constructor(cap,mesh){this.cap=cap;this.f=new Float32Array(cap*16);this.n=0;this.buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);gl.bufferData(gl.ARRAY_BUFFER,this.f.byteLength,gl.DYNAMIC_DRAW);
+    this.cnt=mesh?mesh.n:36;this.vao=mkVAO(this.buf,mesh);this.up=false;}
+  push(x,y,z,yw,sx,sy,sz,pt,r,g,b,m,rl=0,p1=0,p2=0,p3=0){if(this.n>=this.cap)return;const o=this.n++*16,f=this.f;
+    f[o]=x;f[o+1]=y;f[o+2]=z;f[o+3]=yw;f[o+4]=sx;f[o+5]=sy;f[o+6]=sz;f[o+7]=pt;f[o+8]=r;f[o+9]=g;f[o+10]=b;f[o+11]=m;f[o+12]=rl;f[o+13]=p1;f[o+14]=p2;f[o+15]=p3;}
   pc(x,y,z,yw,sx,sy,sz,pt,c,m,rl=0){this.push(x,y,z,yw,sx,sy,sz,pt,c[0],c[1],c[2],m,rl);}
   upload(){if(this.n){gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);gl.bufferSubData(gl.ARRAY_BUFFER,0,this.f,0,this.n*16);}this.up=true;}
-  draw(){if(!this.n)return;if(!this.up)this.upload();gl.bindVertexArray(this.vao);gl.drawElementsInstanced(gl.TRIANGLES,36,gl.UNSIGNED_SHORT,0,this.n);}
+  draw(){if(!this.n)return;if(!this.up)this.upload();gl.bindVertexArray(this.vao);gl.drawElementsInstanced(gl.TRIANGLES,this.cnt,gl.UNSIGNED_SHORT,0,this.n);}
 }
 // static world geometry, in 72 m chunks; built on first use so that modules after 20_world.js can still add to it at load time.
 // e[15] of an item is its detail class: 0 normal, 1 small things (drawn to 42% of the view distance), 2 tiny (28%).
 // A chunk holds its items in class order, so a far chunk draws only a prefix: still one draw call per chunk.
 const LODK=[1,0.42,0.28];
 class StaticSet{
-  constructor(list){this.list=list;this.chunks=null;this.n=0;this.tags=new Map();}
+  constructor(list,mesh){this.list=list;this.mesh=mesh;this.cnt=mesh?mesh.n:36;this.chunks=null;this.n=0;this.tags=new Map();}
   build(){
     const CH=72,list=this.list;
     const items=list.map((e,i)=>({e,i,l:e[15]|0,k:Math.max(e[4],e[6])>100?-1:Math.floor((e[0]+120)/CH)*100+Math.floor((e[2]+120)/CH)}));
@@ -269,7 +350,7 @@ class StaticSet{
       cur.x0=Math.min(cur.x0,e[0]-ex);cur.x1=Math.max(cur.x1,e[0]+ex);cur.y0=Math.min(cur.y0,e[1]-ex);cur.y1=Math.max(cur.y1,e[1]+ex);cur.z0=Math.min(cur.z0,e[2]-ex);cur.z1=Math.max(cur.z1,e[2]+ex);});
     for(const c of this.chunks){c.cx=(c.x0+c.x1)/2;c.cy=(c.y0+c.y1)/2;c.cz=(c.z0+c.z1)/2;c.r=Math.hypot(c.x1-c.x0,c.y1-c.y0,c.z1-c.z0)/2;}
     this.f=f;this.orig=f.slice();this.n=items.length;
-    this.buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);gl.bufferData(gl.ARRAY_BUFFER,f,gl.STATIC_DRAW);this.vao=mkVAO(this.buf);
+    this.buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);gl.bufferData(gl.ARRAY_BUFFER,f,gl.STATIC_DRAW);this.vao=mkVAO(this.buf,this.mesh);
   }
   // how many of a chunk's items to draw at this distance (dd = view distance; 0 = all)
   cut(c,cx,cz,dd){if(c.k===-1||!dd)return c.count;const d=Math.hypot(c.cx-cx,c.cz-cz)-c.r;if(d>dd)return 0;
@@ -277,7 +358,7 @@ class StaticSet{
   draw(fr,cx,cz,dd){if(!this.chunks)this.build();gl.bindVertexArray(this.vao);gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);let n=0;
     for(const c of this.chunks){const cnt=this.cut(c,cx,cz,dd);if(!cnt)continue;if(c.k!==-1&&!sphereIn(fr,c.cx,c.cy,c.cz,c.r))continue;
       for(let k=0;k<4;k++)gl.vertexAttribPointer(2+k,4,gl.FLOAT,false,STRIDE,c.start*STRIDE+k*16);
-      gl.drawElementsInstanced(gl.TRIANGLES,36,gl.UNSIGNED_SHORT,0,cnt);n+=cnt;}
+      gl.drawElementsInstanced(gl.TRIANGLES,this.cnt,gl.UNSIGNED_SHORT,0,cnt);n+=cnt;}
     return n;}
   show(tag,vis){if(!this.chunks)this.build();const a=this.tags.get(tag);if(!a)return;gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);
     for(const i of a){const o=i*16+4;for(let j=0;j<3;j++)this.f[o+j]=vis?this.orig[o+j]:0;gl.bufferSubData(gl.ARRAY_BUFFER,o*4,this.f,o,3);}}

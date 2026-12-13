@@ -5,7 +5,7 @@ const BOXCOL=[0xf5c518,0x1e88e5,0xf5c518,0xe53935].map(C3),QUILT=[0x2a3a6b,0x7a1
 // per-car details chosen once: the pickup's load, the muscle car's stripes, the scooter's box / basket / quilt and its rider in a helmet
 function modelExtras(c){const m=c.m;
   if(m.bed)c.cargo=ri(0,4);
-  if(m.muscle){const dk=c.col[0]+c.col[1]+c.col[2]<0.9;c.stripe=rnd()<0.75?(dk||rnd()<0.6?STRIPEW:STRIPEK):null;}
+  if(m.muscle){const dk=c.col[0]+c.col[1]+c.col[2]<0.9;c.stripe=rnd()<0.75?(dk||rnd()<0.6?STRIPEW:STRIPEK):null;c.mesh=c.stripe===STRIPEW?'muscle_w':c.stripe?'muscle_k':null;}
   if(m.scoot){c.box=rnd()<0.3?pick(BOXCOL):null;c.quilt=!c.box&&rnd()<0.18?pick(QUILT):null;c.basket=!c.box&&rnd()<0.45;
     c.cruise=7+rnd()*2.4;c.lat0=2.1;c.rider={};dressUp(c.rider);c.rider.hs=0;c.rider.helm=pick(HELM);}
 }

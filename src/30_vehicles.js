@@ -267,7 +267,22 @@ function drawCar(c,near){
   DENTC[0]=col[0]*0.62;DENTC[1]=col[1]*0.62;DENTC[2]=col[2]*0.62;TRIMC[0]=col[0]*0.82;TRIMC[1]=col[1]*0.82;TRIMC[2]=col[2]*0.82;
   const cF=dm?Math.min(1,dm.f*1.5):0,cR=dm?Math.min(1,dm.r*1.5):0;   // how far each end is caved in (shows early, saturates)
   let top=ht,cz=0,zFront=l/2,zBack=-l/2,lampY=0,tailY=0;
-  if(m.k==='car'){
+  const cm=CARM[c.mesh||c.model],MS_=cm&&cm.S;
+  if(cm){
+    // a lofted body (34_carmesh.js): one instance; dents, lamps and glass are worked out in the shader from carBits
+    const B=carBits(c,dm,hl===HEAD,braking,rev);
+    zFront=l/2-cF*0.36;zBack=-l/2+cR*0.32;cz=MS_.roofZ;top=MS_.roofY;
+    cm.push(dX,dY,dZ,h,w,ht,l,dP,col[0],col[1],col[2],M.CAR,dR,B[0],B[1],B[2]);
+    if(near&&!dead){if(!dm||dm.f<0.5)cB(0,MS_.noseY,zFront+0.02,0.46,0.12,0.02,PLATE,M.PLAIN);if(!dm||dm.r<0.5)cB(0,MS_.tailY,zBack-0.02,0.46,0.12,0.02,PLATE,M.PLAIN);}
+    if(dm&&!dead){if(dm.bf===1)bumper(dm,1,yb+0.14,zFront-0.03,w*0.8,c);if(dm.bb===1)bumper(dm,-1,yb+0.14,zBack+0.03,w*0.8,c);}
+    if(m.bed)drawModelExtras(c,dm,near,yb+m.bh,zBack,zFront,top);
+    if(m.taxi)cB(0,top+0.1,cz,0.7,0.2,0.26,TAXIL,M.NLAMP);
+    if(m.k==='bus'&&near)SIGNB(c,0,2.86,4.99-cF*0.36,1.9,0.42,'ad_fm');
+    if(m.police){const on=(c.chase||c.siren)&&!dead,f=(G.simT*7+c.flash)%2<1;
+      cB(0.33,top+0.07,cz,0.55,0.15,0.28,on&&f?POLR:POLRD,on&&f?M.EMIS:M.PLAIN);
+      cB(-0.33,top+0.07,cz,0.55,0.15,0.28,on&&!f?POLB:POLBD,on&&!f?M.EMIS:M.PLAIN);
+      if(on){const gx=f?0.33:-0.33,gc=f?POLR:POLB,r=rotF(gx,top+0.35,cz);BG.push(dX+r[0],dY+r[1],dZ+r[2],0,4.5,4.5,4.5,0,gc[0]*0.9,gc[1]*0.9,gc[2]*0.9,M.GLOW);}}
+  }else if(m.k==='car'){
     const bh=m.bh,cab=m.cab,zr=cab[0],zf=cab[1],ws=cab[2],rs=cab[3],ch=ht-bh-yb,cw=w*0.86,tY=yb+bh;
     zFront=l/2-cF*Math.min(0.55,(l/2-zf)*0.38);zBack=-l/2+cR*Math.min(0.45,(zr+l/2)*0.42);
     const zb0=m.bed?zr-0.04:zBack;
@@ -349,6 +364,8 @@ function drawCar(c,near){
   const st=c.steer*0.45;
   if(m.scoot){wheel(c,0,0.62,st,0.24,0.1,near,cs,sn);wheel(c,0,-0.6,0,0.24,0.12,near,cs,sn);}
   else if(m.k==='moto'){wheel(c,0,0.72,st,0.32,0.14,near,cs,sn);wheel(c,0,-0.72,0,0.32,0.16,near,cs,sn);}
+  else if(MS_){const zs=MS_.wzs,r=MS_.r,tw=MS_.tw||0.3;
+    for(let i=0;i<zs.length;i++)for(let s=-1;s<=1;s+=2)wheel(c,s*MS_.wx[i],zs[i],i?0:st,r,i?MS_.twr||tw:tw,near,cs,sn);}
   else{const wz=l/2-(l>8?1.6:l>6?1.15:0.8),wx=w/2-0.13,r=m.k==='truck'||m.k==='bus'||m.k==='armored'?0.45:m.bed?0.37:0.33,rw=m.muscle?0.38:0.3;
     for(let s=-1;s<=1;s+=2){wheel(c,s*wx,wz,st,r,0.3,near,cs,sn);wheel(c,s*(wx+(rw-0.3)*0.5),-wz,0,r,rw,near,cs,sn);if(l>6)wheel(c,s*wx,-wz+1.35,0,r,0.3,near,cs,sn);}}
   BA.push(dX,c.y+0.05,dZ,h,w+0.4,0.02,l+0.4,0,0.28,0,0,M.SHADOW);
@@ -359,8 +376,7 @@ function drawCar(c,near){
     if(near)for(let s=-1;s<=1;s+=2){if(moto?s<0:(s>0?h0:h1))continue;const r=rotF(moto?0:s*(w/2-0.32),moto?(m.scoot?1.09:0.98):yb+0.4,moto?zFront-(m.scoot?0.25:0.05):zFront+0.15);BG.push(dX+r[0],dY+r[1],dZ+r[2],0,0.9,0.9,0.9,0,0.9*k,0.85*k,0.7*k,M.GLOW);}}
   if(braking&&nt>0.2&&near)for(let s=-1;s<=1;s+=2){if(moto?s<0||t0:(s>0?t0:t1))continue;const r=rotF(moto?0:s*(w/2-0.28),moto?(m.scoot?0.58:0.78):yb+0.5,zBack-(moto?0.02:0.15));BG.push(dX+r[0],dY+r[1],dZ+r[2],0,0.8,0.8,0.8,0,0.9*nt,0.1*nt,0.05*nt,M.GLOW);}
 }
+// a wheel mesh (34_carmesh.js): the tyre and rim spin about the axle (pitch); the far ones have fewer sides and a plain rim
 function wheel(c,lx,lz,steer,r,tw,near,cs,sn){const yw=c.h-steer,x=c.x+lx*cs+lz*sn,z=c.z-lx*sn+lz*cs,y=c.y+r;
-  BO.push(x,y,z,yw,tw,r*1.9,r*2,0,TIRE[0],TIRE[1],TIRE[2],M.PLAIN);
-  if(near){BO.push(x,y,z,yw,tw*0.96,r*2,r*1.5,0,TIRE[0],TIRE[1],TIRE[2],M.PLAIN);const ox=lx>0?0.03:-0.03,hx=c.x+(lx+ox)*cs+lz*sn,hz=c.z-(lx+ox)*sn+lz*cs;
-    BO.push(hx,y,hz,yw,tw+0.02,r*1.05,r*1.05,c.spin,RIM[0],RIM[1],RIM[2],M.PLAIN);BO.push(hx,y,hz,yw,tw+0.04,r*0.42,r*0.42,c.spin+0.785,TIRE[0]*2,TIRE[1]*2,TIRE[2]*2,M.PLAIN);}}
+  (near?WHEELN:WHEELF).push(x,y,z,yw,tw,r*2,r*2,c.spin,0,0,0,M.CAR,0,0,c.dead?524288:0,0);}
 function SIGNB(c,lx,ly,lz,w,h,key){const r=rotP(lx,ly,lz,c.h,c.bp,c.br);BO.push(c.x+r[0],c.y+c.hy+r[1],c.z+r[2],c.h,w,h,0.04,c.bp,0.2,0.2,0.2,M.SIGN,c.br,ATLAS.cells[key]);}

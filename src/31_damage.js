@@ -122,9 +122,9 @@ function crushFace(dm,end,zE,yc,sy,w,col){
 function bumper(dm,end,y,z,w,c){
   const st=dm?(end>0?dm.bf:dm.bb):0;if(st===2)return;
   if(st===0){cB(0,y,z,w*0.98,0.26,0.12,DARK,M.PLAIN);return;}
-  const s=end>0?dm.sf:dm.sb,L=w*0.98,sw=Math.sin(G.simT*9+c.id)*0.05*Math.min(1,c.spd/8),a=Math.asin(clamp((y-0.06)/L,0,1))*0.95+sw;
+  const s=end>0?dm.sf:dm.sb,L=w*0.98,hh=CARM[c.mesh||c.model]?0.15:0.26,sw=Math.sin(G.simT*9+c.id)*0.05*Math.min(1,c.spd/8),a=Math.asin(clamp((y-0.06)/L,0,1))*0.95+sw;
   const cx=-s*L/2+s*Math.cos(a)*L/2,cy=y-Math.sin(a)*L/2;
-  cBx(cx,cy,z+end*0.06,L,0.26,0.12,DARK,M.PLAIN,0,-end*s*0.12,-s*a);
+  cBx(cx,cy,z+end*0.06,L,hh,hh>0.2?0.12:0.07,DARK,M.PLAIN,0,-end*s*0.12,-s*a);
 }
 // glass of a car-shaped body: side windows gone (black) or cracked, cracked windscreen / rear window
 function carGlassDamage(c,dm,near,tY,ch,cw,zf,ws,zr,rs,cz,roofL){

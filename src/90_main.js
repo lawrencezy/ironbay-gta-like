@@ -304,7 +304,7 @@ function render(dt){
   if(cv.width!==W2||cv.height!==H2){cv.width=W2;cv.height=H2;}
   const env=skyEnv(G.hour),title=G.state==='title',dd=Q.dist*(title?1.45:1);
   m4.persp(PR,cam.fov,W2/H2,0.35,dd*1.7);m4.look(VW,cam.x,cam.y,cam.z,cam.tx,cam.ty,cam.tz);m4.mul(VP,PR,VW);m4.inv(IVP,VP);frustum(VP,FR);
-  BO.n=BA.n=BG.n=0;BO.up=BA.up=BG.up=false;
+  BO.n=BA.n=BG.n=0;BO.up=BA.up=BG.up=false;for(const b of MB){b.n=0;b.up=false;}
   const hood=!!(player.car&&CAM_MODES[G.camMode].hood&&!player.car.dead);
   for(const c of cars){if(hood&&c===player.car)continue;const dx=c.x-cam.x,dz=c.z-cam.z,d2=dx*dx+dz*dz;if(d2<dd*dd&&sphereIn(FR,c.x,1.5,c.z,c.m.l))drawCar(c,d2<3600);}
   for(const p of peds){const dx=p.x-cam.x,dz=p.z-cam.z;if(dx*dx+dz*dz<dd*dd*0.5&&sphereIn(FR,p.x,1,p.z,1.5))drawPed(p);}
@@ -317,7 +317,7 @@ function render(dt){
   if(shOn){const fx=cam.tx-cam.x,fz=cam.tz-cam.z,fl=Math.hypot(fx,fz)||1;shTx=lightMatrix(cam.tx+fx/fl*Q.shR*0.4,cam.tz+fz/fl*Q.shR*0.4,Q.shR,env.sun);
     gl.bindFramebuffer(gl.FRAMEBUFFER,SH.fb);gl.viewport(0,0,SH.size,SH.size);gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);gl.cullFace(gl.FRONT);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.5,3);
-    gl.useProgram(DEP.p);gl.uniformMatrix4fv(DEP.u.uLVP,false,SH.LVP);SO.draw(SH.FR,0,0,0);BO.draw();
+    gl.useProgram(DEP.p);gl.uniformMatrix4fv(DEP.u.uLVP,false,SH.LVP);SO.draw(SH.FR,0,0,0);BO.draw();for(const b of MB)b.draw();for(const s of SM)s.draw(SH.FR,0,0,0);
     gl.disable(gl.POLYGON_OFFSET_FILL);gl.cullFace(gl.BACK);}
   gl.bindFramebuffer(gl.FRAMEBUFFER,post?(RT.ms||RT.scene):null);gl.viewport(0,0,W2,H2);
   const fl=G.flash>0?1+G.flash*2.5:1;
@@ -333,10 +333,10 @@ function render(dt){
   gl.useProgram(BOX.p);const u=BOX.u;
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,shOn?SH.tex:SH_DUMMY);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,ATLAS.tex);gl.activeTexture(gl.TEXTURE0);
   gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniformMatrix4fv(u.uLVP,false,SH.LVP);gl.uniform3f(u.uCam,cam.x,cam.y,cam.z);gl.uniform3fv(u.uSun,env.sun);gl.uniform3fv(u.uSunC,mulC(env.sunC,fl));
-  gl.uniform3fv(u.uAmbS,mulC(env.ambS,fl));gl.uniform3fv(u.uAmbG,env.ambG);gl.uniform3fv(u.uFog,env.fog);gl.uniform3fv(u.uHor,env.hor);
+  gl.uniform3fv(u.uAmbS,mulC(env.ambS,fl));gl.uniform3fv(u.uAmbG,env.ambG);gl.uniform3fv(u.uFog,env.fog);gl.uniform3fv(u.uHor,env.hor);gl.uniform3fv(u.uZen,env.zen);
   const fs=dd*0.2;gl.uniform1f(u.uFogS,fs);gl.uniform1f(u.uFogK,1.5*env.fogMul*(title?0.62:1)/(dd*0.95-fs));gl.uniform1f(u.uT,G.simT);gl.uniform1f(u.uNt,env.nt);gl.uniform1f(u.uGlow,1);
   gl.uniform1f(u.uEm,em);gl.uniform1f(u.uWet,G.wet*(1-env.nt*0.2));gl.uniform1f(u.uShK,shOn?env.shK:0);gl.uniform1f(u.uShTx,shTx);
-  SO.draw(FR,cam.x,cam.z,dd);BO.draw();
+  SO.draw(FR,cam.x,cam.z,dd);BO.draw();for(const b of MB)b.draw();for(const s of SM)s.draw(FR,cam.x,cam.z,dd);
   gl.enable(gl.BLEND);gl.depthMask(false);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);BA.draw();
   gl.blendFunc(gl.ONE,gl.ONE);
   if(env.nt>0.02){gl.uniform1f(u.uGlow,env.nt*(1+G.wet*0.6));SG.draw(FR,cam.x,cam.z,dd*0.75);gl.uniform1f(u.uGlow,1);}
