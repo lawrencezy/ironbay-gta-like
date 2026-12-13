@@ -25,8 +25,8 @@ const SPORTCOL=[0xe2391c,0xffc21a,0x1f8fff,0x141414,0xf1f1f1,0x19b37a].map(C3);
 const MUSCLECOL=[0xe8661c,0x1c3f94,0x121214,0xf2b705,0x1f6b3a,0xb01e1e,0x5a2a6e].map(C3);
 const PICKCOL=[0xf0f0ec,0xf0f0ec,0xb9bdc2,0x3a3d42,0x2f4a37,0x6e2222,0xc9b48a].map(C3);
 const SCOOTCOL=[0xf4f4f2,0xd8322a,0x6cc3e8,0xf2a6c0,0x1a1b1e,0xb6bbc1,0x8fd6b0,0xf2c230].map(C3);
-const TIRE=C3(0x161718),RIM=C3(0x9aa0a6),DARK=C3(0x26282b),HEAD=C3(0xfff4d6),TAILD=C3(0x6a0d0d),TAILB=C3(0xff2a1a),BLUE=C3(0x1d5fd6),PLATE=C3(0xe8e8e0);
-const HEADOFF=C3(0xcfcfc2),HEADX=C3(0x2e3236),TAILX=C3(0x2a0b0b),GLASSX=C3(0x050607),TRUCKBOX=C3(0xe6e4de),TRUCKDENT=C3(0xa6a49f),TAXIL=C3(0xfdf6d2),POLHOOD=C3(0x1d1f24),ARMBAND=C3(0xd8b13a);
+const TIRE=C3(0x161718),DARK=C3(0x26282b),HEAD=C3(0xfff4d6),TAILD=C3(0x6a0d0d),TAILB=C3(0xff2a1a),PLATE=C3(0xe8e8e0);
+const HEADOFF=C3(0xcfcfc2),HEADX=C3(0x2e3236),TAILX=C3(0x2a0b0b),TAXIL=C3(0xfdf6d2);
 const POLR=[1,0.12,0.1],POLRD=[0.4,0.07,0.07],POLB=[0.15,0.35,1],POLBD=[0.07,0.12,0.4];
 let CIDN=0,POL_MUL=1;
 class Car{
@@ -282,77 +282,6 @@ function drawCar(c,near){
       cB(0.33,top+0.07,cz,0.55,0.15,0.28,on&&f?POLR:POLRD,on&&f?M.EMIS:M.PLAIN);
       cB(-0.33,top+0.07,cz,0.55,0.15,0.28,on&&!f?POLB:POLBD,on&&!f?M.EMIS:M.PLAIN);
       if(on){const gx=f?0.33:-0.33,gc=f?POLR:POLB,r=rotF(gx,top+0.35,cz);BG.push(dX+r[0],dY+r[1],dZ+r[2],0,4.5,4.5,4.5,0,gc[0]*0.9,gc[1]*0.9,gc[2]*0.9,M.GLOW);}}
-  }else if(m.k==='car'){
-    const bh=m.bh,cab=m.cab,zr=cab[0],zf=cab[1],ws=cab[2],rs=cab[3],ch=ht-bh-yb,cw=w*0.86,tY=yb+bh;
-    zFront=l/2-cF*Math.min(0.55,(l/2-zf)*0.38);zBack=-l/2+cR*Math.min(0.45,(zr+l/2)*0.42);
-    const zb0=m.bed?zr-0.04:zBack;
-    bodySlab(dm,yb+bh/2,bh,zb0,zFront,w,col,DENTC);
-    trimSlab(dm,yb+bh*0.32,bh*0.2,Math.max(zb0,-l*0.49),Math.min(zFront,l*0.49),w+0.03,TRIMC);
-    const roofL=zf-ws-(zr+rs);cz=(zf-ws+zr+rs)/2;
-    const gone=dead,g0=gone||!!(dm&&dm.g0===2),g1=gone||!!(dm&&dm.g1===2);
-    cB(0,tY+ch/2,cz,cw,ch,Math.max(0.2,roofL),col,M.GLASS);
-    cB(0,tY+ch+0.03,cz,cw+0.04,0.07,Math.max(0.2,roofL)+0.06,col,M.PLAIN);
-    // sloped glass as thick boxes whose outer face is the slope: the rest sinks into body and cabin, filling the side triangles
-    const wl=Math.hypot(ws,ch),rl=Math.hypot(rs,ch),wt=ws*ch/wl,rt=rs*ch/rl;
-    cB(0,tY+ch/2-ws/wl*wt/2,zf-ws/2-ch/wl*wt/2,cw,wt,wl,g0?GLASSX:col,g0?M.PLAIN:M.GLASS,Math.atan2(ch,ws));
-    if(rs>0.05)cB(0,tY+ch/2-rs/rl*rt/2,zr+rs/2+ch/rl*rt/2,cw,rt,rl,g1?GLASSX:col,g1?M.PLAIN:M.GLASS,-Math.atan2(ch,rs));
-    else cB(0,tY+ch/2,zr,cw,ch,0.08,g1?GLASSX:col,g1?M.PLAIN:M.GLASS);
-    if(dm||dead)carGlassDamage(c,dm,near,tY,ch,cw,zf,ws,zr,rs,cz,roofL);
-    if(cF>0.12)crumpleEnd(dm,1,zFront,zf,tY,yb,bh,w,col);
-    if(cR>0.12&&!m.bed)crumpleEnd(dm,-1,zBack,zr,tY,yb,bh,w,col);
-    bumper(dm,1,yb+0.14,zFront-0.03,w,c);bumper(dm,-1,yb+0.14,zBack+0.03,w,c);
-    lampY=yb+bh*0.64;tailY=yb+bh*0.7;
-    for(let s=-1;s<=1;s+=2){
-      const hb=s>0?h0:h1,tb=s>0?t0:t1;
-      cB(s*(w/2-0.32),lampY,zFront+0.01,0.44,0.15,0.06,hb?HEADX:hl,hb?M.PLAIN:M.EMIS);cB(s*(w/2-0.28),tailY,zBack-0.01,0.4,0.14,0.06,tb?TAILX:rev?HEAD:tl,tb?M.PLAIN:M.EMIS);
-      if(near)cB(s*(cw/2+0.12),tY+0.12,zf-ws-0.1,0.18,0.12,0.1,col,M.PLAIN);}
-    if(near){if(!dm||!dm.bf)cB(0,yb+0.3,zFront+0.02,0.5,0.14,0.03,PLATE,M.PLAIN);if(!dm||!dm.bb)cB(0,yb+0.3,zBack-0.02,0.5,0.14,0.03,PLATE,M.PLAIN);}
-    top=tY+ch+0.07;
-    if(m.spoiler){cB(0,tY+0.3,zBack+0.25,w*0.92,0.06,0.36,col,M.PLAIN);for(let s=-1;s<=1;s+=2)cB(s*0.6,tY+0.13,zBack+0.25,0.08,0.26,0.12,DARK,M.PLAIN);}
-    if(m.bed||m.muscle)drawModelExtras(c,dm,near,tY,zBack,zFront,top);
-    if(m.taxi)cB(0,top+0.13,cz,0.75,0.24,0.28,TAXIL,M.NLAMP);
-    if(m.police){const on=(c.chase||c.siren)&&!dead,f=(G.simT*7+c.flash)%2<1;
-      cB(0.33,top+0.09,cz,0.55,0.17,0.3,on&&f?POLR:POLRD,on&&f?M.EMIS:M.PLAIN);
-      cB(-0.33,top+0.09,cz,0.55,0.17,0.3,on&&!f?POLB:POLBD,on&&!f?M.EMIS:M.PLAIN);
-      for(let s=-1;s<=1;s+=2)cB(s*(w/2+0.005),yb+bh*0.55,0,0.02,0.2,l*0.72,BLUE,M.PLAIN);
-      cB(0,yb+bh+0.005,zf+0.4,w*0.92,0.02,l*0.22,POLHOOD,M.PLAIN);
-      if(on){const gx=f?0.33:-0.33,gc=f?POLR:POLB,r=rotF(gx,top+0.35,cz);BG.push(dX+r[0],dY+r[1],dZ+r[2],0,4.5,4.5,4.5,0,gc[0]*0.9,gc[1]*0.9,gc[2]*0.9,M.GLOW);}}
-  }else if(m.k==='van'||m.k==='armored'){
-    const bh=ht-yb;zFront=l/2-cF*0.45;zBack=-l/2+cR*0.4;
-    bodySlab(dm,yb+bh/2,bh,zBack,zFront,w,col,DENTC);
-    const gf=zFront-l*0.03,g0=dead||!!(dm&&dm.g0===2);
-    cB(0,yb+bh*0.76,gf-l*0.11,w*1.01,bh*0.26,l*0.22,col,M.GLASS);
-    if(m.k==='van')cB(0,yb+bh*0.76,-l*0.12,w*1.01,bh*0.2,l*0.42,col,M.GLASS);
-    else{cB(0,yb+bh+0.06,0,w*0.7,0.12,l*0.5,mulC(col,0.8),M.PLAIN);cB(0,yb+bh*0.45,0,w*1.02,0.3,l*0.9,ARMBAND,M.PLAIN);}
-    if(m.k==='van'&&(dm||dead))flatGlassDamage(dm,near,g0,dm?dm.g0:0,0,yb+bh*0.76,gf+0.006,w*0.9,bh*0.24,c);
-    if(cF>0.12)crushFace(dm,1,zFront,yb+bh*0.3,bh*0.55,w,col);
-    bumper(dm,1,yb+0.15,zFront-0.03,w,c);
-    lampY=yb+0.6;tailY=yb+0.75;
-    for(let s=-1;s<=1;s+=2){const hb=s>0?h0:h1,tb=s>0?t0:t1;
-      cB(s*(w/2-0.3),lampY,zFront+0.01,0.42,0.16,0.06,hb?HEADX:hl,hb?M.PLAIN:M.EMIS);cB(s*(w/2-0.2),tailY,zBack-0.01,0.3,0.25,0.06,tb?TAILX:tl,tb?M.PLAIN:M.EMIS);}
-  }else if(m.k==='truck'){
-    zFront=l/2-cF*0.4;zBack=-l/2+cR*0.4;
-    const cabZ=(l/2-2.2+zFront)/2,cabL=zFront-(l/2-2.2);
-    cB(0,yb+1.1,cabZ,w,2.2,cabL,col,M.PLAIN);cB(0,yb+1.7,zFront-0.55,w*1.01,0.85,1.15,col,M.GLASS);
-    const bz1=1.4,bz0=zBack+0.05;bodySlab(dm,yb+1.6,ht-yb-0.1,bz0,bz1,w*1.03,TRUCKBOX,TRUCKDENT);
-    bumper(dm,1,yb+0.15,zFront-0.03,w,c);
-    if(dm||dead)flatGlassDamage(dm,near,dead||!!(dm&&dm.g0===2),dm?dm.g0:0,0,yb+1.75,zFront+0.03,w*0.9,0.7,c);
-    if(cF>0.12)crushFace(dm,1,zFront,yb+0.55,0.6,w,col);
-    lampY=yb+0.55;tailY=yb+0.6;
-    for(let s=-1;s<=1;s+=2){const hb=s>0?h0:h1,tb=s>0?t0:t1;
-      cB(s*(w/2-0.3),lampY,zFront+0.01,0.42,0.16,0.06,hb?HEADX:hl,hb?M.PLAIN:M.EMIS);cB(s*(w/2-0.2),tailY,zBack-0.01,0.3,0.25,0.06,tb?TAILX:tl,tb?M.PLAIN:M.EMIS);}
-  }else if(m.k==='bus'){
-    const bh=ht-yb;zFront=l/2-cF*0.45;zBack=-l/2+cR*0.4;
-    bodySlab(dm,yb+bh/2,bh,zBack,zFront,w,col,DENTC);cB(0,yb+bh*0.68,(zFront+zBack)/2,w*1.01,bh*0.36,(zFront-zBack)*0.94,col,M.GLASS);
-    const g0=dead||!!(dm&&dm.g0===2);
-    cB(0,yb+bh*0.62,zFront+0.005,w*0.92,bh*0.55,0.04,g0?GLASSX:col,g0?M.PLAIN:M.GLASS);cB(0,yb+bh+0.05,0,w*0.95,0.1,l*0.9,PLATE,M.PLAIN);
-    cB(w/2+0.01,yb+bh*0.45,l*0.38-cF*0.45,0.02,bh*0.8,1.1,POLHOOD,M.PLAIN);
-    if(dm&&!g0)flatGlassDamage(dm,near,false,dm.g0,0,yb+bh*0.62,zFront+0.03,w*0.88,bh*0.5,c);
-    if(cF>0.12)crushFace(dm,1,zFront,yb+0.5,0.7,w,col);
-    lampY=yb+0.55;tailY=yb+0.7;
-    for(let s=-1;s<=1;s+=2){const hb=s>0?h0:h1,tb=s>0?t0:t1;
-      cB(s*(w/2-0.35),lampY,zFront+0.01,0.45,0.18,0.06,hb?HEADX:hl,hb?M.PLAIN:M.EMIS);cB(s*(w/2-0.25),tailY,zBack-0.01,0.3,0.3,0.06,tb?TAILX:tl,tb?M.PLAIN:M.EMIS);}
-    if(near)SIGNB(c,0,yb+bh*0.93,zFront+0.03,1.9,0.42,'ad_fm');
   }else if(m.scoot){
     drawScooter(c,h0,t0,hl,tl);
   }else{ // motorbike
@@ -366,8 +295,6 @@ function drawCar(c,near){
   else if(m.k==='moto'){wheel(c,0,0.72,st,0.32,0.14,near,cs,sn);wheel(c,0,-0.72,0,0.32,0.16,near,cs,sn);}
   else if(MS_){const zs=MS_.wzs,r=MS_.r,tw=MS_.tw||0.3;
     for(let i=0;i<zs.length;i++)for(let s=-1;s<=1;s+=2)wheel(c,s*MS_.wx[i],zs[i],i?0:st,r,i?MS_.twr||tw:tw,near,cs,sn);}
-  else{const wz=l/2-(l>8?1.6:l>6?1.15:0.8),wx=w/2-0.13,r=m.k==='truck'||m.k==='bus'||m.k==='armored'?0.45:m.bed?0.37:0.33,rw=m.muscle?0.38:0.3;
-    for(let s=-1;s<=1;s+=2){wheel(c,s*wx,wz,st,r,0.3,near,cs,sn);wheel(c,s*(wx+(rw-0.3)*0.5),-wz,0,r,rw,near,cs,sn);if(l>6)wheel(c,s*wx,-wz+1.35,0,r,0.3,near,cs,sn);}}
   BA.push(dX,c.y+0.05,dZ,h,w+0.4,0.02,l+0.4,0,0.28,0,0,M.SHADOW);
   // head-lamp beam and glows: only from lamps that still work
   const moto=m.k==='moto',nh=moto?(h0?0:2):(h0?0:1)+(h1?0:1);

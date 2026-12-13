@@ -5,7 +5,7 @@
 //  g0 g1 g2 g3  windscreen, rear, left, right glass: 0 whole, 1 cracked, 2 gone · cu cv / ru rv  where the front / rear crack starts
 //  nh hx  bullet holes: count, [side, along, up] x 6
 const DMK=1/38;   // hp of damage that crumples one end completely
-const CRK=[0.86,0.9,0.93],FROST=[0.92,0.95,1],SCRAPE=C3(0xb9bdc1),HOLEC=C3(0x0b0b0c),SHARD=[0.75,0.88,0.95],SHARDR=[0.9,0.15,0.1];
+const HOLEC=C3(0x0b0b0c),SHARD=[0.75,0.88,0.95],SHARDR=[0.9,0.15,0.1];
 function newDm(){return {f:0,r:0,L:0,R:0,zL:0,zR:0,h0:0,h1:0,t0:0,t1:0,bf:0,bb:0,sf:1,sb:1,g0:0,g1:0,g2:0,g3:0,cu:0,cv:0.4,ru:0,rv:0.4,nh:0,hx:null};}
 // an impact that cost `dmg` hp at world point (x,z): share it between the ends and sides by where it landed
 function carDent(c,dmg,x,z){
@@ -87,37 +87,8 @@ function debrisDraw(){
     BO.push(q.x,q.y,q.z,q.h,q.sx,q.sy,q.sz,q.pt,DARK[0],DARK[1],DARK[2],M.PLAIN,q.rl);}
 }
 
-// ---- drawing helpers, called from drawCar with the car's frame set (cB / cBx) ----
-const SEGZ=new Float32Array(12);
-const dentAt=(z,zc,d)=>{const e=Math.abs(z-zc);return e<0.28?d:e<0.78?d*0.5:0;};
-// a full-width block of the body from za to zb; side dents push its sides in (deepest in the middle), with a bare-metal scrape
-function bodySlab(dm,yc,sy,za,zb,wd,cc,dc,trim){
-  const dL=dm&&dm.L>0.07?Math.min(0.3,dm.L*0.45):0,dR=dm&&dm.R>0.07?Math.min(0.3,dm.R*0.45):0;
-  if(!dL&&!dR){cB(0,yc,(za+zb)/2,wd,sy,zb-za,cc,M.PLAIN);return;}
-  let n=0;SEGZ[n++]=za;SEGZ[n++]=zb;
-  if(dL){const z=dm.zL;SEGZ[n++]=z-0.78;SEGZ[n++]=z-0.28;SEGZ[n++]=z+0.28;SEGZ[n++]=z+0.78;}
-  if(dR){const z=dm.zR;SEGZ[n++]=z-0.78;SEGZ[n++]=z-0.28;SEGZ[n++]=z+0.28;SEGZ[n++]=z+0.78;}
-  for(let i=0;i<n;i++)SEGZ[i]=clamp(SEGZ[i],za,zb);
-  for(let i=1;i<n;i++){const v=SEGZ[i];let j=i-1;while(j>=0&&SEGZ[j]>v){SEGZ[j+1]=SEGZ[j];j--;}SEGZ[j+1]=v;}
-  for(let i=0;i<n-1;i++){const a=SEGZ[i],b=SEGZ[i+1];if(b-a<0.01)continue;const mz=(a+b)/2,iL=dL?dentAt(mz,dm.zL,dL):0,iR=dR?dentAt(mz,dm.zR,dR):0;
-    cB((iR-iL)/2,yc,mz,wd-iL-iR,sy,b-a,(iL||iR)&&!trim?dc:cc,M.PLAIN);}
-  if(trim)return;
-  if(dL&&dm.zL>za+0.3&&dm.zL<zb-0.3)cB(wd/2-dL+0.006,yc+sy*0.12,dm.zL,0.012,0.045,1.05,SCRAPE,M.PLAIN);
-  if(dR&&dm.zR>za+0.3&&dm.zR<zb-0.3)cB(-(wd/2-dR+0.006),yc-sy*0.08,dm.zR,0.012,0.045,1.05,SCRAPE,M.PLAIN);
-}
-function trimSlab(dm,yc,sy,za,zb,wd,cc){bodySlab(dm,yc,sy,za,zb,wd,cc,cc,true);}
-// a caved-in end of a car: the bonnet / boot lid folds up into a ridge and the nose / tail folds back
-function crumpleEnd(dm,end,zE,zG,tY,yb,bh,w,col){
-  const k=Math.min(1,(end>0?dm.f:dm.r)*1.5),len=Math.abs(zE-zG);if(len<0.3)return;
-  const pk=0.06+k*0.26,zm=zG+(zE-zG)*0.55,a1=Math.abs(zm-zG),a2=Math.abs(zE-zm);
-  cB(0,tY+pk/2+0.01,(zG+zm)/2,w*0.9,0.05,Math.hypot(a1,pk),col,M.PLAIN,-end*Math.atan2(pk,a1));
-  cB(0,tY+pk/2+0.01,(zm+zE)/2,w*0.9,0.05,Math.hypot(a2,pk),DENTC,M.PLAIN,end*Math.atan2(pk,a2));
-  crushFace(dm,end,zE,yb+bh*0.48,bh*0.8,w,col);
-}
-function crushFace(dm,end,zE,yc,sy,w,col){
-  const k=Math.min(1,(end>0?dm.f:dm.r)*1.5),s0=end>0?dm.sf:dm.sb;
-  for(let s=-1;s<=1;s+=2){const a=(s===s0?0.32:0.14)*k;cBx(s*w*0.25,yc,zE-end*0.05,w*0.5,sy,0.12,DENTC,M.PLAIN,0,end*s*a,0);}
-}
+// ---- drawing helpers, called from drawCar with the car's frame set (cB / cBx). Dents, lamps and glass of the body mesh itself
+// are drawn by the shader from carBits (34_carmesh.js); here are only the loose parts: a hanging bumper, bullet holes ----
 // bumper: bolted on, hanging off one end (it swings and drags), or gone
 function bumper(dm,end,y,z,w,c){
   const st=dm?(end>0?dm.bf:dm.bb):0;if(st===2)return;
@@ -125,32 +96,6 @@ function bumper(dm,end,y,z,w,c){
   const s=end>0?dm.sf:dm.sb,L=w*0.98,hh=CARM[c.mesh||c.model]?0.15:0.26,sw=Math.sin(G.simT*9+c.id)*0.05*Math.min(1,c.spd/8),a=Math.asin(clamp((y-0.06)/L,0,1))*0.95+sw;
   const cx=-s*L/2+s*Math.cos(a)*L/2,cy=y-Math.sin(a)*L/2;
   cBx(cx,cy,z+end*0.06,L,hh,hh>0.2?0.12:0.07,DARK,M.PLAIN,0,-end*s*0.12,-s*a);
-}
-// glass of a car-shaped body: side windows gone (black) or cracked, cracked windscreen / rear window
-function carGlassDamage(c,dm,near,tY,ch,cw,zf,ws,zr,rs,cz,roofL){
-  const dead=c.dead,rl=Math.max(0.2,roofL);
-  for(let s=-1;s<=1;s+=2){const g=dead?2:(s>0?dm.g2:dm.g3);if(!g)continue;const x=s*(cw/2+0.008);
-    if(g===2)cB(x,tY+ch*0.47,cz,0.012,ch*0.78,rl*0.94,GLASSX,M.PLAIN);
-    else if(near)sideCrack(x,tY+ch*0.5,cz+s*0.12*rl,Math.min(ch*0.7,rl*0.8)*0.5);}
-  if(!near||!dm||dead)return;
-  if(dm.g0===1)slopeCrack(1,tY,ch,zf,ws,cw,dm.cu,dm.cv);
-  if(dm.g1===1){if(rs>0.05)slopeCrack(-1,tY,ch,zr,rs,cw,dm.ru,dm.rv);else flatCrack(dm.ru*cw,tY+ch*dm.rv,zr-0.05,ch*0.35,-1);}
-}
-// a flat upright pane facing forward (vans, trucks, buses): gone -> black, cracked -> a star
-function flatGlassDamage(dm,near,gone,lv,x,y,z,wd,hh,c){
-  if(gone){cB(x,y,z,wd,hh,0.012,GLASSX,M.PLAIN);return;}
-  if(lv===1&&near&&dm)flatCrack(x+dm.cu*wd*0.8,y+(dm.cv-0.5)*hh*0.6,z,Math.min(wd,hh)*0.35,1);
-}
-function frost(lx,ly,lz,sx,sy,sz,pt){const r=rotF(lx,ly,lz);BA.push(dX+r[0],dY+r[1],dZ+r[2],dH,sx,sy,sz,dP+pt,FROST[0],FROST[1],FROST[2],M.SMOKE+0.6,dR);}
-function sideCrack(x,y,z,r){for(let i=0;i<3;i++)cBx(x,y,z,0.014,0.02,r*(2-i*0.35),CRK,M.PLAIN,0.35+i*1.05,0,0);frost(x,y,z,0.02,r*1.6,r*1.6,0);}
-function flatCrack(x,y,z,r,end){for(let i=0;i<3;i++)cBx(x,y,z,r*(2-i*0.35),0.02,0.014,CRK,M.PLAIN,0,0,0.35+i*1.05);frost(x,y,z+end*0.004,r*1.6,r*1.6,0.02,0);}
-// sloped windscreen / rear window: lines across and up the glass with a ring round the impact (a web), and a frosted patch
-function slopeCrack(end,tY,ch,zB,run,cw,cu,cv){
-  const L=Math.hypot(run,ch),ny=run/L,nz=end*ch/L,pt=end*Math.atan2(ch,run),ey=ch/L,ez=-end*run/L;
-  const x=cu*cw,y=tY+cv*ch+ny*0.012,z=zB-end*cv*run+nz*0.012,r=Math.min(cw,L)*0.3,q=r*0.45;
-  cB(x,y,z,r*2.2,0.012,0.022,CRK,M.PLAIN,pt);cB(x,y,z,0.022,0.012,Math.min(r*1.8,L*0.9),CRK,M.PLAIN,pt);
-  for(let s=-1;s<=1;s+=2){cB(x,y+s*q*ey,z+s*q*ez,q*1.25,0.012,0.02,CRK,M.PLAIN,pt);cB(x+s*q,y,z,0.02,0.012,q*1.25,CRK,M.PLAIN,pt);}
-  frost(x,y+ny*0.004,z+nz*0.004,r*1.9,0.02,r*1.9,pt);
 }
 function bulletHoles(dm,m){
   const yb=0.3,top=m.k==='car'?yb+m.bh:m.h-0.35,hx=dm.hx;

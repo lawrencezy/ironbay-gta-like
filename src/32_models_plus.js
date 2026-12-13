@@ -1,6 +1,6 @@
 // ================= more vehicles: pickup (open bed with a load), muscle car, electric scooter; where they show up =================
 const WOOD=C3(0xa8793f),WOODD=C3(0x7a5528),MELON=C3(0x2e7d32),MELOND=C3(0x1b4d1f),TARP=C3(0x2f6fb5),STRAP=C3(0xd8b13a),CARTON=C3(0xc9a874),BEDF=C3(0x2b2d30);
-const STRIPEW=C3(0xf3f3ef),STRIPEK=C3(0x141416),CHROME=C3(0xc9ccd0);
+const STRIPEW=C3(0xf3f3ef),STRIPEK=C3(0x141416);
 const BOXCOL=[0xf5c518,0x1e88e5,0xf5c518,0xe53935].map(C3),QUILT=[0x2a3a6b,0x7a1f2b,0x3d4a2a].map(C3),HELM=[0xf2c230,0xe8e8e8,0xd9483b,0x2f7fbf,0xf28c28].map(C3),BASKET=C3(0x3b3e42),SEATC=C3(0x141414);
 // per-car details chosen once: the pickup's load, the muscle car's stripes, the scooter's box / basket / quilt and its rider in a helmet
 function modelExtras(c){const m=c.m;
@@ -27,17 +27,6 @@ function drawModelExtras(c,dm,near,tY,zBack,zFront,top){
     else if(c.cargo===3){cB(0,y0+0.33,zc,iw,0.66,L-0.2,TARP,M.PLAIN);cB(0,y0+0.72,zc+L*0.05,iw*0.8,0.18,L*0.6,TARP,M.PLAIN);
       for(let s=-1;s<=1;s+=2)cB(0,y0+0.42,zc+s*L*0.25,iw+0.04,0.7,0.06,STRAP,M.PLAIN);}
     else if(c.cargo===4){cB(-iw*0.2,y0+0.45,zc-L*0.18,iw*0.5,0.9,L*0.45,CARTON,M.PLAIN);cB(iw*0.25,y0+0.3,zc+L*0.22,iw*0.42,0.6,L*0.4,CARTON,M.PLAIN);}
-  }
-  if(m.muscle){
-    const cab=m.cab,zf=cab[1],zr=cab[0],ws=cab[2],rs=cab[3],caved=dm&&dm.f>0.08;
-    if(!caved)cB(0,tY+0.07,zf+0.8,0.56,0.14,0.78,mulC(col,0.75),M.PLAIN);   // bonnet scoop
-    if(!caved)cB(0,tY+0.08,zf+1.19,0.5,0.1,0.02,DARK,M.PLAIN);
-    if(c.stripe&&!c.dead){const sc=c.stripe;for(let s=-1;s<=1;s+=2){const x=s*0.17;
-      if(!caved)cB(x,tY+0.004,(zf+zFront)/2,0.17,0.01,zFront-zf-0.02,sc,M.PLAIN);
-      cB(x,top-0.001,(zr+rs+zf-ws)/2,0.17,0.01,zf-ws-(zr+rs)+0.05,sc,M.PLAIN);
-      cB(x,tY+0.004,(zBack+zr)/2,0.17,0.01,zr-zBack-0.02,sc,M.PLAIN);}}
-    cB(0,tY+0.07,zBack+0.12,w*0.9,0.06,0.22,col,M.PLAIN,-0.22);   // ducktail
-    if(!(dm&&dm.bb===2))for(let s=-1;s<=1;s+=2)cB(s*0.5,yb+0.05,zBack-0.03,0.09,0.08,0.2,CHROME,M.PLAIN);   // twin pipes
   }
 }
 // electric scooter: low deck, leg shield, seat over a rear body, small wheels; many carry a delivery box or a basket
