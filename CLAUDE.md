@@ -3,11 +3,16 @@
 铁湾 Iron Bay: an original GTA-like open-world game in one HTML file, for phones (landscape) and desktop browsers.
 Live at https://lawrencezy.github.io/ironbay-gta-like/. The owner reads on a phone: reply in Chinese, briefly.
 
+**Work in progress: the v0.6 visual upgrade. Read `HANDOFF.md` first** - the goal, the working rules (branch `dev`, small
+commits pushed often, release to `main` by stage), the technical notes and the ordered task list. Update its log before you stop.
+
 - **Build**: `node build.js` concatenates `src/NN_*.js` in number order into an IIFE inside `src/shell.html` -> `dist/index.html`
   (`dist/` is not committed). Module map: README.md -> 开发.
-- **Test** (Playwright + Chrome with SwiftShader, `cd test`): `smoke.py` after any change; `story.py`, `missions.py`, `extras.py`,
+- **Test** (Playwright + Chrome with SwiftShader, `cd test`): `smoke.py` after any change; `./all.sh` runs the twelve scripts and
+  prints ok / FAIL for each (about five minutes); `story.py`, `missions.py`, `extras.py`,
   `combat.py`, `combat2.py`, `fight.py` (the gang fights played for real), `fun.py`, `cars.py`, `life.py` when their area changes; `drive.py <model>` prints handling numbers; `views.py` / `ui.py` take screenshots
-  into `test/out/` - look at them. Tests drive the game through `window.__ib` (exported at the end of `src/90_main.js`) with
+  into `test/out/` - look at them; `carview.py <model>`, `pedview.py` and `cam.py <name> x,y,z,tx,ty,tz` show a vehicle, the people
+  and any view of the city (options in each file's first lines). Tests drive the game through `window.__ib` (exported at the end of `src/90_main.js`) with
   `window.__NOLOOP=true`; keep those hooks working.
 - **Real GPU / phone check**: the owner's Mac through lawrencezy/win-ai-2 (skill win-ai-devbox): attach `dist/index.html`, serve
   it with `http.server`, open it in headless Chrome (`channel='chrome'`, `--use-angle=metal`), measure frames with
@@ -16,6 +21,10 @@ Live at https://lawrencezy.github.io/ironbay-gta-like/. The owner reads on a pho
   start it (measured 2026-12-12). After pushing game changes, start it yourself:
   `gh api -X POST repos/lawrencezy/ironbay-gta-like/actions/workflows/pages.yml/dispatches -f ref=main`, then wait for
   `gh api repos/lawrencezy/ironbay-gta-like/actions/runs --jq '.workflow_runs[0].conclusion'` to say `success`.
+- **The city must not move**: it is generated from seeded random numbers (`R0`, `DT`); one call more or fewer in the
+  generators shifts every later building and prop and breaks missions, saves and tests. `smoke.py` compares `__ib.worldSig()`.
+- **Meshes** (v0.6): besides cubes the renderer draws procedural meshes with the same instance format - `src/12_mesh.js`
+  (`Geo`, `meshBatch`, `staticMesh`), vehicles in `src/34_carmesh.js` (`CARSPEC`), materials `M.CAR` / `M.SOFT` in `src/10_gl.js`.
 - **Feature modules** plug in through `HOOKS` in `src/00_core.js` (step, draw, hud, ctx, reset, map, ib) and keep their own
   saved data with `kv(name)` / `kvSet(name,obj)`; parallel work in separate worktrees merged cleanly this way (v0.5).
 - **Versions**: `CHANGELOG.md`, `VER` in `src/00_core.js`, and a branch `version/<x.y.z>` per release (sessions cannot push tags).
