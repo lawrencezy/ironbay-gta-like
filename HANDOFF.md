@@ -134,4 +134,5 @@
 
 ## 9. 进度日志（新的写在最上面）
 
+- **2026-12-13 晚（Claude Fable 5.2）**：正在做 B1（窗内有房间）和 B2（立面样式），在 `dev` 上。
 - **2026-12-13（Claude Fable 5.2）**：做完阶段 A，发布 v0.6.0。新增 `src/12_mesh.js`、`src/34_carmesh.js`，改了 `10_gl.js`、`30_vehicles.js`、`31_damage.js`、`32_models_plus.js`、`35_people.js`、`20_world.js`、`21_detail.js`、`90_main.js`；删掉了旧的方块车身和只有它们用的车损绘制函数。新增工具 `test/all.sh`、`carview.py`、`pedview.py`、`cam.py`，`smoke.py` 加了城市签名检查。中途踩过一次坑：树干多调了一次 `R0()`，整座城移位，三个测试失败，已修并加了检查。真显卡检查（Mac，Apple M5 Pro，Metal）：`REALGPU OK`，白天开车、雨夜五星追捕、夜市三个场景在高中低三档和手机尺寸下都是 60 帧，没有着色器报错；高画质一帧的开销 0.6 毫秒（v0.5.0 是 0.57）。下一步：阶段 B1。
