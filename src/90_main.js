@@ -335,7 +335,7 @@ function render(dt){
   gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniformMatrix4fv(u.uLVP,false,SH.LVP);gl.uniform3f(u.uCam,cam.x,cam.y,cam.z);gl.uniform3fv(u.uSun,env.sun);gl.uniform3fv(u.uSunC,mulC(env.sunC,fl));
   gl.uniform3fv(u.uAmbS,mulC(env.ambS,fl));gl.uniform3fv(u.uAmbG,env.ambG);gl.uniform3fv(u.uFog,env.fog);gl.uniform3fv(u.uHor,env.hor);gl.uniform3fv(u.uZen,env.zen);
   const fs=dd*0.2;gl.uniform1f(u.uFogS,fs);gl.uniform1f(u.uFogK,1.5*env.fogMul*(title?0.62:1)/(dd*0.95-fs));gl.uniform1f(u.uT,G.simT);gl.uniform1f(u.uNt,env.nt);gl.uniform1f(u.uGlow,1);
-  gl.uniform1f(u.uEm,em);gl.uniform1f(u.uWet,G.wet*(1-env.nt*0.2));gl.uniform1f(u.uShK,shOn?env.shK:0);gl.uniform1f(u.uShTx,shTx);
+  gl.uniform1f(u.uIM,G.qi>=1&&!title?1:0);gl.uniform1f(u.uEm,em);gl.uniform1f(u.uWet,G.wet*(1-env.nt*0.2));gl.uniform1f(u.uShK,shOn?env.shK:0);gl.uniform1f(u.uShTx,shTx);
   SO.draw(FR,cam.x,cam.z,dd);BO.draw();for(const b of MB)b.draw();for(const s of SM)s.draw(FR,cam.x,cam.z,dd);
   gl.enable(gl.BLEND);gl.depthMask(false);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);BA.draw();
   gl.blendFunc(gl.ONE,gl.ONE);

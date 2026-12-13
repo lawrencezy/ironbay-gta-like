@@ -56,10 +56,25 @@ precision highp float;precision highp sampler2DShadow;
 in vec3 vW;in vec3 vN;in vec3 vL;in vec3 vLN;in vec4 vSh;in vec4 vT;
 flat in vec4 vC;flat in vec3 vS;flat in float vSd;flat in vec4 vD;flat in float vPt;
 uniform vec3 uCam,uSun,uSunC,uAmbS,uAmbG,uFog,uHor,uZen;
-uniform float uFogK,uFogS,uT,uNt,uGlow,uEm,uWet,uShK,uShTx;
+uniform float uIM,uFogK,uFogS,uT,uNt,uGlow,uEm,uWet,uShK,uShTx;
 uniform sampler2DShadow uShadow;uniform sampler2D uAtlas;
 out vec4 o;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.,1.)),f.x),f.y);}
+// asphalt: fine grain, soft blotches, here and there a darker patch where the road was mended
+vec3 asph(vec2 p){float pt=step(0.87,h21(floor(p*vec2(0.21,0.13)+3.7)))*step(0.12,fract(p.x*0.21+3.7))*step(0.1,fract(p.y*0.13+3.7));
+ return vec3(0.2,0.205,0.22)*(0.86+0.1*vn(p*2.3)+0.09*vn(p*0.29))*(1.-0.1*pt);}
+// the room behind a window (interior mapping): p = where the eye's ray enters, in metres from the lower left corner of the cell sz;
+// D = the room's depth; d = the ray (along the wall, up, inward); hr = the room's random number. The colour of what the ray hits:
+// back wall (with a door or shelf), side walls, ceiling or floor, darker toward the back.
+vec3 roomC(vec2 p,vec2 sz,float D,vec3 d,float hr){
+ float tx=d.x>0.?(sz.x-p.x)/max(d.x,1e-4):p.x/max(-d.x,1e-4),ty=d.y>0.?(sz.y-p.y)/max(d.y,1e-4):p.y/max(-d.y,1e-4),tz=D/max(d.z,1e-4),t=min(tx,min(ty,tz));
+ vec3 h=vec3(p,0.)+d*t;
+ vec3 wall=mix(vec3(0.8,0.73,0.62),vec3(0.58,0.69,0.75),step(0.55,hr))*(0.72+0.4*fract(hr*7.3));
+ vec3 c=t==tz?wall:(t==tx?wall*0.76:(d.y>0.?vec3(0.92,0.92,0.88):vec3(0.37,0.32,0.27)));
+ if(t==tz){vec2 q=h.xy/sz;c*=1.-0.38*step(abs(q.x-0.25-0.5*fract(hr*13.7)),0.11)*step(q.y,0.66);}
+ return c*(1.-0.5*h.z/D);
+}
 // what a shiny surface mirrors: the sky, a band of far buildings along the horizon (lit windows at night), the road below
 vec3 envR(vec3 R){
  float y=R.y;vec3 sky=mix(uHor,uZen,smoothstep(0.,0.6,y));
@@ -106,31 +121,62 @@ void main(){
  if(m==7){o=vec4(mix(col*uEm,uFog,fog*0.75),1.);return;}
  float ao=1.;
  if(m==1||m==2){
+  // building walls: 1 offices (a share of the towers are glass curtain walls), 2 flats. Windows are worked out from the wall's size;
+  // behind each pane is a room (roomC), by day dim under the mirrored sky, at night lit or dark by the room's number.
   float v=vL.y+vS.y*0.5;
   if(abs(vLN.y)<0.5){
    bool fx=abs(vLN.x)>0.5;float wd=fx?vS.z:vS.x;float u=(fx?vL.z:vL.x)+wd*0.5;
-   float cw=m==1?2.7:3.8,ch=m==1?3.4:3.1;
+   bool cwl=m==1&&vS.y>26.&&fract(vSd*7.31)<0.45;
+   float cw=m==1?(cwl?1.9:2.7):3.8,ch=m==1?3.4:3.1;
    float nc=max(1.,floor(wd/cw));float cw2=wd/nc;
    vec2 cell=vec2(floor(u/cw2),floor(v/ch));vec2 f=vec2(fract(u/cw2),fract(v/ch));
-   float wx=m==1?0.1:0.27,wy=m==1?0.2:0.28;
-   float win=step(wx,f.x)*step(f.x,1.-wx)*step(wy,f.y)*step(f.y,0.86);
-   win*=step(ch*0.95,v)*step(v,vS.y-0.7);
+   float wx=cwl?0.035:(m==1?0.1:0.27),wy=cwl?0.22:(m==1?0.2:0.28),wtp=cwl?0.97:0.86;
+   float body=step(ch*0.95,v)*step(v,vS.y-0.7);
+   float win=step(wx,f.x)*step(f.x,1.-wx)*step(wy,f.y)*step(f.y,wtp)*body;
    float fid=dot(floor(vLN+0.5),vec3(3.,0.,7.));
    float hh=h21(cell+vec2(vSd*91.7+fid,vSd*37.3));
    float lit=step(0.52,hh)*uNt;
    float fr=pow(1.-max(dot(N,V),0.),3.);
-   vec3 gls=mix(vec3(0.12,0.17,0.23),uHor,0.3+0.5*fr);
+   float tv=fract(vSd*3.7);   // curtain walls come in teal, blue and bronze glass
+   vec3 tint=cwl?(tv<0.4?vec3(0.06,0.2,0.23):tv<0.78?vec3(0.08,0.14,0.28):vec3(0.24,0.17,0.09)):vec3(0.1,0.14,0.19);
+   vec3 gls=mix(tint,envR(reflect(-V,N)),(cwl?0.5:0.34)+0.5*fr);
    vec3 warm=mix(vec3(1.,0.76,0.42),vec3(0.78,0.9,1.),step(0.82,h21(cell+7.31)));
-   col=mix(col,gls,win);em+=gls*win*0.2*(1.-uNt)+warm*win*lit*(0.56+0.4*h21(cell+2.13));sp=win*0.9; /* life: lit windows a little dimmer, so they stay amber */
-   // window frames and floor lines
-   col*=1.-0.12*step(0.93,f.y)*step(ch*0.95,v);
-   if(m==1){float g=step(0.45,v)*step(v,ch*0.82)*step(0.06,fract(u/4.))*step(fract(u/4.),0.94);col=mix(col,gls*0.9,g);em+=vec3(1.,0.84,0.6)*g*uNt*0.38;sp=max(sp,g*0.9);}
+   // the ground floor of an office block: shop windows in bays of 4 m
+   float bay=fract(u/4.),g=m==1?step(0.45,v)*step(v,ch*0.82)*step(0.06,bay)*step(bay,0.94):0.;
+   float mk=max(win,g);
+   if(!cwl){
+    col*=1.-0.12*step(0.93,f.y)*step(ch*0.95,v);                                  // a line at every floor
+    if(m==2){float bk=smoothstep(70.,25.,dist)*step(fract(vSd*5.1),0.5);col*=1.-0.08*bk*step(fract(v*5.2),0.16);   // courses of brick on half of the flats
+     col*=1.+0.28*body*step(wx-0.03,f.x)*step(f.x,1.03-wx)*step(wy-0.035,f.y)*step(f.y,wy);}}   // window sills
+   else{float sp2=(1.-step(wy,f.y)*step(f.y,wtp))*body;col=mix(col,mix(col*0.5,tint*2.2,0.35),sp2);    // the solid band between floors
+    col=mix(col,vec3(0.09,0.1,0.11),body*(1.-step(wx,f.x)*step(f.x,1.-wx)));}                           // mullions
+   col*=1.+0.1*step(vS.y-0.7,v)-0.18*step(vS.y-0.82,v)*step(v,vS.y-0.7);            // cornice
+   if(mk>0.5){
+    vec3 room=vec3(0.5,0.48,0.44);float hs=hh;
+    if(uIM>0.5&&dist<150.){
+     vec3 Tn=fx?vec3(-N.z,0.,N.x)*sign(vLN.x):vec3(N.z,0.,-N.x)*sign(vLN.z),d=vec3(-dot(V,Tn),-V.y,dot(V,N));
+     vec3 rc;
+     if(g>0.5){hs=h21(vec2(floor(u/4.)+vSd*31.,fid+2.));rc=roomC(vec2(bay*4.,v),vec2(4.,ch),7.,d,hs)*1.1;}
+     else rc=roomC(vec2(f.x*cw2,f.y*ch),vec2(cw2,ch),m==1?5.:3.6,d,h21(cell+vec2(vSd*53.1+fid,4.7)));
+     room=mix(room,rc,smoothstep(150.,85.,dist));}
+    if(g>0.5)lit=step(0.28,hs)*uNt*1.25;
+    else{
+     // a blind or curtain part of the way down, in some rooms; the lintel's shadow on the pane
+     float bl=h21(cell+vec2(9.1+fid,vSd*17.));
+     if(!cwl&&bl>0.55&&f.y>wtp-(wtp-wy)*(0.2+0.65*fract(bl*5.3)))room=mix(vec3(0.84,0.81,0.74),vec3(0.55,0.62,0.66),step(0.8,bl));
+     room*=1.-0.35*(1.-uNt)*step(wtp-0.06,f.y);}
+    // frame and glazing bar
+    float fe=g>0.5?min(min(bay-0.06,0.94-bay)*4.,min(v-0.45,ch*0.82-v)):min(min(f.x-wx,1.-wx-f.x)*cw2,min(f.y-wy,wtp-f.y)*ch);
+    float frm=cwl?0.:1.-step(m==1?0.05:0.07,min(fe,m==2?abs(f.x-0.5)*cw2+0.035:9.));
+    vec3 pane=mix(room*0.45,gls*0.7,0.3+0.5*fr);
+    col=mix(pane,m==2?vec3(0.8,0.8,0.78):vec3(0.1,0.105,0.11),frm);
+    em+=(gls*(cwl?0.5:0.36)*(0.25+0.75*fr)*(1.-uNt)+room*warm*lit*(0.7+0.5*h21(cell+2.13)))*(1.-frm);sp=(1.-frm)*0.9;
+   }
   }else col*=0.78;
   if(prm<0.5)ao=0.68+0.32*clamp(v/4.,0.,1.);
  }else if(m==3||m==4){
   bool ax=m==3;float acr=ax?vL.z:vL.x,lo=ax?vL.x:vL.z;float hw=(ax?vS.z:vS.x)*0.5,hl=(ax?vS.x:vS.z)*0.5;
-  col=vec3(0.2,0.205,0.22)*(0.88+0.12*h21(floor(vW.xz*1.7)));
-  col*=0.94+0.06*h21(floor(vW.xz*0.13));
+  col=asph(vW.xz);
   col=mix(col,vec3(0.92,0.71,0.13),step(abs(abs(acr)-0.2),0.08));
   col=mix(col,vec3(0.84),step(abs(abs(acr)-(hw-0.45)),0.09));
   float sg=ax?1.:-1.;
@@ -139,7 +185,7 @@ void main(){
   float mh=step(length(vec2(lo-hl*0.35,acr+hw*0.45)),0.42);col=mix(col,vec3(0.13),mh);
   sp=0.08;
  }else if(m==5){
-  col=vec3(0.2,0.205,0.22)*(0.88+0.12*h21(floor(vW.xz*1.7)));
+  col=asph(vW.xz);
   float hx=vS.x*0.5,hz=vS.z*0.5;float dx=hx-abs(vL.x),dz=hz-abs(vL.z);
   float a=step(0.5,dx)*step(dx,2.9)*step(0.5,fract(vL.z*0.9))*step(2.95,dz);
   float b=step(0.5,dz)*step(dz,2.9)*step(0.5,fract(vL.x*0.9))*step(2.95,dx);
@@ -151,11 +197,11 @@ void main(){
   col=mix(vec3(0.03,0.16,0.21),vec3(0.05,0.27,0.31),0.5+0.5*sin(p.x*0.03+p.y*0.05+t*0.2));
   em=uHor*(0.05+0.36*fr);sp=2.2;
  }else if(m==8){float fr=pow(1.-max(dot(N,V),0.),3.);col=vec3(0.05,0.07,0.1);em=uHor*(0.15+0.6*fr);sp=1.4;}
- else if(m==9){col*=0.84+0.24*h21(floor(vW.xz*0.9));}
- else if(m==14){col*=0.93+0.1*h21(floor(vW.xz*2.1));}
+ else if(m==9){col*=0.82+0.2*vn(vW.xz*0.55)+0.1*vn(vW.xz*3.1);}
+ else if(m==14){col*=0.92+0.07*vn(vW.xz*1.3)+0.05*vn(vW.xz*7.);}
  else if(m==15){em=col*uNt*1.6;col*=0.55;}
  else if(m==16){if(abs(vLN.y)<0.5){bool fx=abs(vLN.x)>0.5;float u=fx?vL.z:vL.x;col*=0.8+0.2*step(0.5,fract(u*2.6));}}
- else if(m==19){col=vec3(0.22,0.225,0.24)*(0.92+0.08*h21(floor(vW.xz*1.7)));float row=abs(abs(vL.z)-7.5);
+ else if(m==19){col=asph(vW.xz)*1.08;float row=abs(abs(vL.z)-7.5);
   col=mix(col,vec3(0.82),step(fract(vW.x/3.),0.06)*step(row,2.8)*step(abs(vL.x),vS.x*0.5-2.));}
  else if(m==20){col*=0.9+0.1*h21(floor(vW.xz/2.6));col*=1.-0.16*max(step(fract(vW.x/2.6),0.04),step(fract(vW.z/2.6),0.04));}
  else if(m==21){
@@ -293,7 +339,7 @@ function mkProg(vs,fs,names){const p=gl.createProgram();
     if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(sh));gl.attachShader(p,sh);}
   gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
   const u={};for(const n of names)u[n]=gl.getUniformLocation(p,n);return {p,u};}
-const BOX=mkProg(VS,FS,['uVP','uLVP','uCam','uSun','uSunC','uAmbS','uAmbG','uFog','uHor','uZen','uFogK','uFogS','uT','uNt','uGlow','uEm','uWet','uShK','uShTx','uShadow','uAtlas']);
+const BOX=mkProg(VS,FS,['uVP','uLVP','uCam','uSun','uSunC','uAmbS','uAmbG','uFog','uHor','uZen','uFogK','uFogS','uT','uNt','uGlow','uEm','uWet','uShK','uShTx','uShadow','uAtlas','uIM']);
 const DEP=mkProg(DVS,DFS,['uLVP']);
 const SKY=mkProg(FSQ,SKY_FS,['uIVP','uCam','uSunD','uSunC','uZen','uHor','uAmb','uNt','uT','uCloud','uCloudQ','uEm']);
 const BRIGHT=mkProg(FSQ,BRIGHT_FS,['uTex','uPx','uThr']);
