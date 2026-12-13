@@ -1,5 +1,5 @@
 // ================= core: constants, math, shared state =================
-const VER='0.6.0'
+const VER='0.6.1'
 // extension points for feature modules: push functions here instead of editing the main loop
 //  step(dt) while playing · draw() each frame · hud(dt) each frame · ctx() returns {label,fn} or null · reset() on respawn
 //  map(c,to,dpr,big) draws on the minimap (big=false) / big map (big=true) · ib: extra test hooks merged into window.__ib
@@ -41,7 +41,7 @@ function sidePt(i,j,side,off=0,inset=1.5){
 }
 
 // shared game state (filled in by the other modules)
-const G={state:'title',money:0,heat:0,hour:17.7,startHour:16,simT:0,seenT:0,bustT:0,evade:0,polSpawnT:0,overT:0,nitro:1,drift:0,driftIdle:0,air:0,
+const G={state:'title',money:0,heat:0,hour:18.9,startHour:16,simT:0,seenT:0,bustT:0,evade:0,polSpawnT:0,overT:0,nitro:1,drift:0,driftIdle:0,air:0,
   stats:{missions:0,stolen:0,escaped:0,drift:0,top:0,lamps:0,jumps:0,story:0},rs:1,qi:IS_TOUCH?1:2,sound:true,music:0.6,drive:'pedal',camSens:1,showFps:false,tips:{},
   story:0,weather:0,weatherT:0,wet:0,cloud:0.35,rainK:0,lastSeen:null,searchR:0,radio:0,camMode:0,
   up:{eng:0,grip:0,nit:0,arm:0},photos:{},wp:null,arms:{},wi:'fist',armor:0};

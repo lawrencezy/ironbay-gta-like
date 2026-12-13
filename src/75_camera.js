@@ -2,14 +2,32 @@
 const cam={x:300,y:120,z:300,tx:300,ty:0,tz:300,yaw:-HPI,ptch:0,fov:1.1,dragT:0,dx:0,dy:0,shake:0,occ:1,d:5,hh:2,side:0.45,lh:1.45,inCar:false};
 const CAM_MODES=[{name:'近景',foot:[3.4,0.12,0.5],car:[0.8,0.13]},{name:'标准',foot:[4.6,0.16,0.42],car:[1,0.17]},{name:'远景',foot:[7.5,0.3,0.1],car:[1.4,0.27]},{name:'车头',foot:[4.6,0.16,0.42],car:[1,0.17],hood:true}];
 function cycleCam(){G.camMode=(G.camMode+1)%CAM_MODES.length;toast('视角：'+CAM_MODES[G.camMode].name+(CAM_MODES[G.camMode].hood&&!player.car?'（开车时生效）':''));save();}
-function refPoint(){return G.state==='title'?{x:330,z:310,y:0}:(player.car||player);}
+function refPoint(){return G.state==='title'?TITLE.ref:(player.car||player);}
+// ---- title screen: three slow shots of the city at dusk, taking turns - the skyline from a drone, a car driven toward the
+// camera, a street corner. The game's name and buttons are on the left, so the subject is kept right of the middle. ----
+const TITLE={ref:{x:330,z:310,y:0},k:-1,car:null,h:0,cx:336,cz:280};
+function titleCam(dt,asp){
+  const T=12,t=G.simT+3,k=Math.floor(t/T)%3,u=(t%T)/T,e=u*u*(3-2*u),R=TITLE.ref;
+  cam.fov=clamp(2*Math.atan(Math.tan(0.8)/asp),0.9,1.35);
+  if(k!==TITLE.k){TITLE.k=k;TITLE.car=null;
+    if(k===1){let bd=1e9;for(const c of cars){if(c.dead||!c.driver||c.mode==='police'||c.m.k!=='car'||c.spd<5)continue;const d=Math.hypot(c.x-330,c.z-310);if(d<bd){bd=d;TITLE.car=c;TITLE.h=c.h;}}}
+    if(k===2){   // the downtown crossing with the most lights round it
+      let bn=-1;for(let i=4;i<=8;i++)for(let j=3;j<=7;j++){let n=0;for(const g of GLW)if(g[1]<26&&Math.abs(g[0]-i*P)<46&&Math.abs(g[2]-j*P)<46)n++;if(n>bn){bn=n;TITLE.cx=i*P;TITLE.cz=j*P;}}}}
+  const c=TITLE.car;
+  if(k===1&&c&&!c.dead&&cars.includes(c)){
+    TITLE.h=dampAng(TITLE.h,c.h,2.5,dt);const fx=Math.sin(TITLE.h),fz=Math.cos(TITLE.h),rx=fz,rz=-fx,d=7.6-1.6*e,sd=3.3-1.1*e;
+    cam.x=c.x+fx*d-rx*sd;cam.z=c.z+fz*d-rz*sd;cam.y=0.9+0.35*e;
+    const dx=c.x-cam.x,dz=c.z-cam.z,l=Math.hypot(dx,dz)||1;cam.tx=c.x+dz/l*1.9;cam.tz=c.z-dx/l*1.9;cam.ty=0.95;R.x=c.x;R.z=c.z;return;}
+  if(k===2){const x=TITLE.cx,z=TITLE.cz;cam.x=x+0.1;cam.z=z+24-3*e;cam.y=1.05+0.5*e;cam.tx=x+2.5;cam.tz=z-40;cam.ty=8.5-1.5*e;R.x=x;R.z=z;return;}   // on the centre line, the traffic passes on both sides
+  const a=G.simT*0.035+0.6;cam.x=330+Math.sin(a)*215;cam.z=310+Math.cos(a)*215;cam.y=60-12*e;cam.tx=330-Math.cos(a)*38;cam.tz=310+Math.sin(a)*38;cam.ty=38;R.x=330;R.z=310;
+}
 function inView(x,z){const fx=cam.tx-cam.x,fz=cam.tz-cam.z,l=Math.hypot(fx,fz)||1,dx=x-cam.x,dz=z-cam.z,d=Math.hypot(dx,dz)||1;return (dx*fx+dz*fz)/(d*l)>0.3;}
 function carNear(x,z,r){for(const c of cars)if((c.x-x)**2+(c.z-z)**2<r*r)return true;return false;}
 const distTo=(x,z)=>{const p=refPoint();return Math.hypot(x-p.x,z-p.z);};
 function lookBack(){return !!(player.car&&G.state==='play'&&(keys.KeyB||btn.lb));}  /* fun: hold B or the 后视 button */
 function updateCamera(dt){
   const asp=cv.clientWidth/Math.max(1,cv.clientHeight);
-  if(G.state==='title'){const a=G.simT*0.04,cx=330,cz=310;cam.x=cx+Math.sin(a)*300;cam.z=cz+Math.cos(a)*300;cam.y=125;cam.tx=cx;cam.ty=22;cam.tz=cz;cam.fov=clamp(2*Math.atan(Math.tan(0.86)/asp),0.95,1.42);return;}
+  if(G.state==='title'){titleCam(dt,asp);return;}
   if(cam.shot){if(cam.shot(dt))return;cam.shot=null;}  /* fun: a scripted shot (stunt jump, dialogue) owns the camera while it returns true */
   const car=player.car,tgt=car||player,mode=CAM_MODES[G.camMode],lb=lookBack();
   if(cam.dx||cam.dy){const k=0.006*G.camSens;cam.yaw-=cam.dx*k;cam.ptch=clamp(cam.ptch+cam.dy*k*0.7,-0.22,0.8);cam.dx=cam.dy=0;cam.dragT=1.8;}

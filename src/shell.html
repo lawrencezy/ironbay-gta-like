@@ -184,13 +184,15 @@ button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 #title h1 span{display:block;font:800 clamp(24px,4.6vmin,44px)/1 var(--st);color:var(--y);margin-top:8px}
 #title p{margin:0;max-width:33em;font-size:16px;opacity:.9}
 #rot{font-size:13px;opacity:.75}
-#ver{position:absolute;right:calc(16px + var(--sr));bottom:12px;font-size:12px;opacity:.55}
+#cred{position:absolute;right:calc(16px + var(--sr));bottom:12px;font-size:12px;display:flex;gap:10px;align-items:center;color:rgba(246,243,236,.62)}
+#cred a{color:var(--y);text-decoration:none;padding:6px 2px;touch-action:manipulation}
+#cred a:hover{text-decoration:underline}
 </style>
 <h1>铁湾<span>IRON BAY</span></h1>
 <p>阿野回到铁湾，口袋里只剩一把旧车钥匙。车行的老鲍、码头的霍姐、开直播的小K、不太守规矩的周警官……还有正在“拆旧迎新”的金湾地产。</p>
 <div class="row"><button class="btn" id="go">开始游戏</button><button class="btn o" id="help1">操作说明</button></div>
 <div id="rot" hidden>横屏体验更佳</div>
-<div id="ver"></div>
+<div id="cred"><span>全部代码由 AI（Claude）编写 · 开源</span><a href="https://github.com/lawrencezy/ironbay-gta-like" target="_blank" rel="noopener">GitHub ↗</a><span id="ver"></span></div>
 </div>
 
 <div id="pause" class="modal" hidden>
