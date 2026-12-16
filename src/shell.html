@@ -7,6 +7,13 @@
 <meta name="description" content="原创类 GTA 开放世界网页游戏：手机横屏打开就能玩。飙车、抢车、枪战、甩掉警察，四章原创剧情。">
 <meta property="og:title" content="铁湾 Iron Bay">
 <meta property="og:description" content="原创类 GTA 开放世界网页游戏：手机横屏打开就能玩。飙车、抢车、枪战、甩掉警察，四章原创剧情。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://lawrencezy.github.io/ironbay-gta-like/">
+<meta property="og:image" content="https://lawrencezy.github.io/ironbay-gta-like/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://lawrencezy.github.io/ironbay-gta-like/og.jpg">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%23ffd000%22/%3E%3Cpath d=%22M3 4h10v2H9v7H7V6H3z%22 fill=%22%23111%22/%3E%3C/svg%3E">
@@ -105,6 +112,7 @@ button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 .touch #toasts{top:50%}
 @media (max-aspect-ratio:1/1){#obj{top:calc(var(--mm) + 112px);max-width:calc(100vw - 24px)}#toasts{top:40%}#evade,.touch #evade{top:calc(var(--mm) + 270px)}#mbar{top:calc(var(--mm) + 178px)}.touch #dlg{width:calc(100vw - 24px);bottom:auto;top:calc(var(--mm) + 176px)}.touch #banner{top:46%}}
 @media (min-aspect-ratio:1/1){.touch #hud:has(#dlg:not([hidden])) #tip{margin-top:36px}}
+@media (max-height:430px) and (min-aspect-ratio:1/1){.touch #dlg{padding:7px 12px 8px 8px;gap:10px}.touch #dlgAv{width:38px;height:38px}.touch #dlgT{font-size:14px;line-height:1.4}.touch #tip{font-size:13px;padding:6px 10px;line-height:1.4}}
 </style>
 <div id="tl"><canvas id="mm" aria-label="小地图，点击打开大地图"></canvas><div class="bar" id="hp"><i></i></div><div class="bar" id="ar" hidden><i></i></div><div class="bar" id="chp" hidden><i></i></div><div id="fps" hidden></div><div id="radio"></div><div id="tip" hidden></div></div>
 <div id="tr"><div id="money" class="st">$0</div><div id="clk">16:00</div><div id="heat" aria-label="警戒等级"><b></b><b></b><b></b><b></b><b></b></div><div id="wpn" hidden></div></div>
