@@ -15,6 +15,7 @@ M.SHOP=24; /* life: shopfront (p1=0, shutters at night), market stall (p1=1, tar
 M.CAR=25; /* meshes: vehicle bodies and wheels - paint, glass, lamps, tyres by the vertex part code (12_mesh.js, 34_carmesh.js) */
 M.SOFT=26; /* meshes: matt, lit softly (people, foliage): instance colour x vertex tint */
 M.ROOF=27; /* roof meshes: tiled slopes in the instance colour, gable ends in the wall colour packed in p1 */
+M.AO=29; /* contact shading on the ground: a strip that darkens toward its local -z side and fades at its ends (66_q13_ao.js) */
 M.HOUSE=28; /* house walls: weatherboards, one row of windows with rooms behind, a front door on the side the fraction names
                (.1 -x, .3 +x, .5 -z, .7 +z; +.05: in the last bay instead of the middle one; no fraction: no door, an upper floor) */
 // Every instance is a unit shape (a cube, or a mesh from 12_mesh.js) scaled by iB.xyz, turned by yaw iA.w / pitch iB.w / roll iD.x, moved to iA.xyz.
@@ -110,6 +111,7 @@ void main(){
  float fog=1.-exp(-pow(max(dist-uFogS,0.)*uFogK,2.));
  vec3 q=vL/(vS*0.5);
  if(m==10){float r=length(q.xz);o=vec4(0.,0.,0.,(1.-smoothstep(0.3,1.,r))*vC.r*(1.-fog));return;}
+ if(m==29){float e=smoothstep(1.,-1.,q.z);o=vec4(0.02,0.02,0.03,vC.r*e*e*smoothstep(1.,0.8,abs(q.x))*(1.-0.4*uShK)*(1.-fog));return;}
  if(m==23){float e=smoothstep(1.,0.6,abs(q.x));o=vec4(0.04,0.04,0.045,vC.r*e*(1.-fog));return;}
  if(m==13){vec3 t=q-vLN*dot(q,vLN);float r=length(t);float a=(1.-smoothstep(0.15,1.,r))*prm;
   vec3 c=col*(mix(uAmbG,uAmbS,0.7)+uSunC*0.45);o=vec4(mix(c,uFog,fog),a*(1.-fog*0.7));return;}

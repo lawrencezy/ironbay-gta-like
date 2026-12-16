@@ -338,7 +338,7 @@ function render(dt){
   const fs=dd*0.2;gl.uniform1f(u.uFogS,fs);gl.uniform1f(u.uFogK,1.5*env.fogMul*(title?0.62:1)/(dd*0.95-fs));gl.uniform1f(u.uT,G.simT);gl.uniform1f(u.uNt,env.nt);gl.uniform1f(u.uGlow,1);
   gl.uniform1f(u.uIM,G.qi>=1?1:0);gl.uniform1f(u.uEm,em);gl.uniform1f(u.uWet,G.wet*(1-env.nt*0.2));gl.uniform1f(u.uShK,shOn?env.shK:0);gl.uniform1f(u.uShTx,shTx);
   SO.draw(FR,cam.x,cam.z,dd);BO.draw();for(const b of MB)b.draw();for(const s of SM)s.draw(FR,cam.x,cam.z,dd);
-  gl.enable(gl.BLEND);gl.depthMask(false);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);BA.draw();
+  gl.enable(gl.BLEND);gl.depthMask(false);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);AO.draw(FR,cam.x,cam.z,dd*0.6);BA.draw();
   gl.blendFunc(gl.ONE,gl.ONE);
   if(env.nt>0.02){gl.uniform1f(u.uGlow,env.nt*(1+G.wet*0.6));SG.draw(FR,cam.x,cam.z,dd*0.75);gl.uniform1f(u.uGlow,1);}
   BG.draw();
