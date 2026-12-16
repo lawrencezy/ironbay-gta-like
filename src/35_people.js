@@ -15,7 +15,7 @@ function nearestOnArea(a,x,z){const w=a.x1-a.x0,d=a.z1-a.z0;
 function dressUp(p){
   p.skin=pick(SKIN);p.hair=pick(HAIR);p.shirt=pick(SHIRT);p.pants=pick(PANTS);p.shoe=pick(SHOE);
   p.fem=rnd()<0.5;p.hs=p.fem?pick([1,1,2,2,0]):pick([0,0,0,3,4]);p.skirt=p.fem&&rnd()<0.35;p.jk=rnd()<0.3?pick(SHIRT):null;p.cap=pick([0xd9483b,0x1d4fa3,0x141414,0xf2c230].map(C3));
-  p.sc=(p.fem?0.93:0.98)+rnd()*0.1;p.phone=rnd()<0.25;p.ss=!p.jk&&rnd()<0.45;
+  p.sc=(p.fem?0.93:0.98)+rnd()*0.1;p.phone=rnd()<0.25;p.ss=!p.jk&&rnd()<0.45;p.pack=rnd()<0.2?pick(PACKS):null;
 }
 class Ped{
   constructor(area,s){this.area=area;this.s=s;this.dir=rnd()<0.5?1:-1;this.spd=1.05+rnd()*0.65;this.state='walk';dressUp(this);
@@ -24,7 +24,7 @@ class Ped{
     this.yo=0;this.vx=0;this.vz=0;this.vy=0;this.bp=0;this.bpT=0;this.t=0;this.fx=0;this.fz=0;this.hitCd=0;this.look=0;}
 }
 const player={x:0,z:0,y:0.15,h:0,vx:0,vz:0,vy:0,ph:0,amp:0,run:0,bp:0,bpT:0,yo:0,hp:100,car:null,state:'foot',sc:1,hurtT:0,air:false,
-  skin:C3(0xe0ac69),hair:C3(0x161616),shirt:C3(0xd9482b),pants:C3(0x2a2f38),shoe:C3(0xf0f0f0),hs:0,jk:C3(0xd9482b),tee:true,fem:false,skirt:false,phone:false};
+  skin:C3(0xe0ac69),hair:C3(0x161616),shirt:C3(0xd9482b),pants:C3(0x2a2f38),shoe:C3(0xf0f0f0),hs:0,jk:C3(0xd9482b),tee:true,fem:false,skirt:false,phone:false,pack:C3(0x3b4a3a)};
 function knock(p,c,isPlayer){
   const sp=c.spd;p.state='down';p.t=isPlayer?1.6:3+rnd()*1.5;
   p.vx=c.vx*0.75+(rnd()-0.5)*2;p.vz=c.vz*0.75+(rnd()-0.5)*2;p.vy=2+sp*0.12;p.yo=Math.max(p.yo||0,0.05);
@@ -61,7 +61,7 @@ function scare(p,ax,az,vx,vz){
   p.fx=px;p.fz=pz;p.state='flee';p.t=1.2+rnd()*0.8;
 }
 // ---- drawing ----
-const PHONEC=C3(0x111111),TEEW=C3(0xf4f4f0),UMBS=C3(0x2a2b30),CANEC=C3(0x6a4a2c),SEAT0={roll:0},EYEC=C3(0x17171b);
+const PHONEC=C3(0x111111),TEEW=C3(0xf4f4f0),UMBS=C3(0x2a2b30),CANEC=C3(0x6a4a2c),SEAT0={roll:0},EYEC=C3(0x17171b),MOUTHC=C3(0x6e2a26),STRAPC=C3(0x1c1e22),PACKS=[0x3b4a3a,0x2b3a5c,0x5a2f2f,0x3a3a3e,0xb58a3c].map(C3);
 // rounded parts for people near the camera: limbs and bodies, and a rounder shape for heads and hair
 const PBODY=meshBatch(geoRBox(0.2).mesh(),1500),PHEAD=meshBatch(geoRBox(0.34).mesh(),260);
 // life poses (set by pedPose for the city's own people): elbow and hand of the right arm (0..5) and the left arm (6..11), body space
@@ -139,6 +139,9 @@ function drawPed(p,seat){
   // torso
   const tc=p.jk||p.shirt;part(0,1.25,0,0.5,0.5,0.29,tc,0);part(0,0.95,0,0.43,0.24,0.25,p.pants,0);
   if(p.jk&&p.tee!==false)part(0,1.25,0.142,0.18,0.44,0.02,p.shirt===p.jk?TEEW:p.shirt,0,0,0,BO);
+  // backpack (Aya always has one, about one walker in five): a rounded pack with a top flap and pocket, straps over the shoulders
+  if(p.pack&&!seat){const pc=p.pack;part(0,1.24,-0.235,0.42,0.5,0.19,pc,0);part(0,1.45,-0.24,0.43,0.1,0.21,pc,0);part(0,1.1,-0.34,0.3,0.18,0.06,pc,0);
+    for(const s of [-1,1]){part(0.13*s,1.25,0.152,0.07,0.46,0.025,STRAPC,0,0,0,BO);part(0.13*s,1.505,-0.02,0.075,0.03,0.33,STRAPC,0,0,0,BO);}}
   // arms + hands
   for(const s of [-1,1]){
     if(POSE.m&(s<0?1:2)){const o=s<0?0:6;limb(0.33*s,1.44,0,ARM[o],ARM[o+1],ARM[o+2],0.14,0.16,tc);limb(ARM[o],ARM[o+1],ARM[o+2],ARM[o+3],ARM[o+4],ARM[o+5],0.13,0.15,p.ss?p.skin:tc);
@@ -168,7 +171,9 @@ function drawPed(p,seat){
   const cl2=Math.cos(lk),sl2=Math.sin(lk),cn=Math.cos(nod),snd=Math.sin(nod);
   const head=(ox,oy,oz,sx,sy,sz,cc,B=BH)=>{const y1=oy*cn-oz*snd,z0=oy*snd+oz*cn,x1=ox*cl2+z0*sl2,z1=-ox*sl2+z0*cl2;part(x1,hy+y1,z1,sx,sy,sz,cc,nod,0,lk,B);};
   head(0,0,0,0.27,0.3,0.27,p.skin);part(0,1.49,0,0.13,0.1,0.13,p.skin,0);
-  if(nearP&&!p.helm){for(const s of [-1,1])head(0.065*s,0.025,0.131,0.045,0.055,0.02,EYEC,BO);}
+  if(nearP&&!p.helm){const bl=((G.simT+p.sc*91)%4.3)<0.1;   // eyes blink every few seconds; brows and a mouth up close
+    for(const s of [-1,1]){head(0.065*s,0.025,0.131,0.04,bl?0.008:0.05,0.02,EYEC,BO);head(0.068*s,0.075,0.132,0.065,0.016,0.02,p.hair,BO);}
+    head(0,-0.075,0.132,0.075,0.016,0.02,MOUTHC,BO);}
   const hc=p.hair;
   if(p.helm)head(0,0.07,-0.01,0.35,0.26,0.37,p.helm);
   else if(p.hs===0)head(0,0.11,-0.035,0.3,0.17,0.27,hc);
