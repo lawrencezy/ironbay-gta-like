@@ -338,7 +338,14 @@ void main(){
  float y=d.y;
  vec3 c=mix(uHor,uZen,smoothstep(-0.02,0.55,y));
  float s=max(dot(d,uSunD),0.);float up=smoothstep(-0.12,0.02,uSunD.y);
- c+=uSunC*(pow(s,900.)*5.*uEm+pow(s,10.)*0.22)*up;
+ c+=uSunC*(pow(s,900.)*5.*uEm+pow(s,10.)*0.22+pow(s,3.)*0.1)*up;   // disc, glow, and a wide soft halo
+ // dusk and dawn: indigo zenith -> magenta-violet middle band -> orange-gold horizon on the sun's side
+ float dk=smoothstep(0.42,0.08,uSunD.y)*smoothstep(-0.2,-0.03,uSunD.y);
+ if(dk>0.001){vec2 hd=d.xz/max(length(d.xz),1e-4),sh=uSunD.xz/max(length(uSunD.xz),1e-4);float sd=0.5+0.5*dot(hd,sh);
+  float lum=dot(uHor,vec3(0.3,0.5,0.2));
+  float band=smoothstep(0.02,0.14,y)*(1.-smoothstep(0.2,0.52,y));
+  c=mix(c,vec3(0.62,0.2,0.52)*(0.3+0.9*lum),band*dk*(0.32+0.3*(1.-sd)));
+  c+=vec3(1.,0.46,0.14)*(0.3+0.9*lum)*dk*smoothstep(0.16,0.0,y)*smoothstep(-0.06,0.0,y)*(0.08+0.5*sd*sd*sd);}
  float mn=max(dot(d,normalize(vec3(-0.35,0.62,-0.45))),0.);
  c+=vec3(0.85,0.9,1.)*(pow(mn,1800.)*2.5*uEm+pow(mn,40.)*0.04)*uNt;
  if(uNt>0.01&&y>0.04){vec2 g=d.xz/(y+0.35)*240.;float st=hh(floor(g));c+=vec3(step(0.9968,st)*uNt*smoothstep(0.04,0.3,y)*(0.55+0.45*sin(uT*2.7+st*91.)))*(1.-uCloud);}
