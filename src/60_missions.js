@@ -92,7 +92,7 @@ const STORY=[
    {t:'deliver',x:DOWN.x,z:DOWN.z,r:8,minHp:70,time:150,text:'把车送到金融街，车况保持在 70% 以上'},
    {t:'say',lines:[['kehu','嗯……车况还行。刚才我在楼上看你过弯，挺稳。'],['kehu','跑腿费拿着吧。'],['ye','（这活儿比送外卖强多了。）']]}],
   reward:600},
- {ch:1,title:'家人们',giver:'k',call:true,retry:{x:SITES_POS.race.x,z:SITES_POS.race.z-14,car:'sports'},
+ {ch:1,title:'家人们',giver:'k',call:true,retry:{x:SITES_POS.race.x,z:SITES_POS.race.z+8,car:'sports'},
   pre:[['k','家人们！今天直播间请来一位神秘新人，陪我跑一圈海滨大道！'],['ye','……我什么时候答应了？'],['k','老鲍说你车开得好。输了请全场奶茶，赢了这把钱你拿走！海滨车会门口见！']],
   steps:[{t:'goto',x:SITES_POS.race.x,z:SITES_POS.race.z,r:10,car:true,text:'开车去海滨车会门口'},
    {t:'race',nodes:nodesRace,rivals:[{name:'小K',col:0x39ff9a},{name:'阿彪',col:0xf1f1f1}],text:'跑赢小K'},
@@ -143,7 +143,7 @@ const STORY=[
      ['bao','西岭保住了！走，今晚烧烤我请，老王烧烤，管够！'],['huo','铁湾欠你一个人情。码头的活，随时来。'],['k','家人们！今晚的大新闻，主角是我兄弟！']]}],
   reward:5000},
  // ---- chapter 4: he strikes back ----
- {ch:4,title:'回马枪',giver:'bao',call:true,retry:{x:BAO.x,z:BAO.z-50,car:'sports'},
+ {ch:4,title:'回马枪',giver:'bao',call:true,retry:{x:BAO.x,z:BAO.z+50,car:'sports'},
   pre:[['bao','阿野！快来车行！钱总的人堵在门口，说要砸了我的店！'],['ye','新闻都出来了，他还敢？'],['bao','他是疯了！你快来！']],
   steps:[{t:'spawn',what:'gang',x:BAO.x,z:BAO.z-7,n:5,as:'gang'},
    {t:'goto',x:BAO.x,z:BAO.z-12,r:24,text:'赶去鲍记车行'},
@@ -223,7 +223,7 @@ function spawnFor(s){
   if(s.what==='car'){for(let i=cars.length-1;i>=0;i--)if(Math.hypot(cars[i].x-s.x,cars[i].z-s.z)<4&&cars[i]!==player.car)cars.splice(i,1);
     const c=new Car(s.model,s.x,s.z,s.h,'parked');if(s.col)c.col=C3(s.col);c.mission=true;cars.push(c);MS.ents[s.as]=c;}
   else if(s.what==='tail'){const c=new Car('suv',s.x,s.z,s.h,'ai');c.col=C3(0x141518);c.mission=true;c.route=laneRoute(s.nodes);c.route.push(s.end);c.wi=0;c.maxV=12.5;c.stopAt=true;c.wr=8;c.hold=true;cars.push(c);MS.ents[s.as]=c;}
-  else if(s.what==='armored'){const c=new Car('armored',s.x,s.z,s.h,'ai');c.mission=true;c.route=laneRoute(s.nodes);c.route.push([DROP.x-6,DROP.z]);c.wi=0;c.maxV=13;c.stopAt=true;c.hold=true;cars.push(c);MS.ents[s.as]=c;}
+  else if(s.what==='armored'){const c=new Car('armored',s.x,s.z,s.h,'ai');c.mission=true;c.route=laneRoute(s.nodes);c.route.push([DROP.x-6,DROP.z]);c.wi=0;c.wr=12;c.maxV=13;c.stopAt=true;c.hold=true;cars.push(c);MS.ents[s.as]=c;}
   else if(s.what==='gang'){const arr=[];for(let i=0;i<s.n;i++){const a=i/s.n*TAU+0.4,r=4+(i%3)*3.5;const q=makeShooter(s.x+Math.cos(a)*r,s.z+Math.sin(a)*r*0.6,'thug',i%2&&s.gun?s.gun:'pistol');q.alert=false;q.mission=true;q.side=i%2?1:-1;arr.push(q);}MS.ents[s.as]=arr;}
   else if(s.what==='bosscar'){const c=new Car('suv',s.x,s.z,s.h,'ai');c.col=C3(0x101114);c.hp=c.hpMax=260;c.mission=true;c.route=laneRoute(s.nodes);const e=s.nodes[s.nodes.length-1];c.route.push([e[0]*P,e[1]*P-12]);c.wi=0;c.maxV=21;c.stopAt=true;c.hold=true;cars.push(c);MS.ents[s.as]=c;}
   else if(s.what==='boss'){const c=MS.ents[s.from],fx=Math.sin(c.h),fz=Math.cos(c.h);const b=spawnPedAt(c.x-fz*2,c.z+fx*2,false);b.state='escape';b.boss=true;b.mission=true;b.hp=150;b.seed=1;
@@ -251,6 +251,7 @@ function storyTick(dt){
   switch(s.t){
     case 'say':if(!dlgBusy())nextStep();break;
     case 'enter':{const want=s.which==='mine'?cars.find(o=>o.mine):s.which==='any'?null:MS.ents[s.which];
+      if(want&&want.dead&&s.which!=='mine'){failStory('车被毁了');return;}
       if(want)MS.target={x:want.x,z:want.z};
       if(c&&(!want||c===want)){if(s.which==='car'||s.which==='truck')MS.ents.car=c;nextStep();}break;}
     case 'goto':{const tg=ent?{x:ent.x,z:ent.z}:MS.target;MS.target=tg;
@@ -273,7 +274,7 @@ function storyTick(dt){
         MS.target=MS.cps[MS.ci];}
       let place=1;for(const r of MS.ents.rivals){const rp=r.finT?999:r.wi;if(rp>MS.ci||(rp===MS.ci&&Math.hypot(r.x-MS.cps[MS.ci].x,r.z-MS.cps[MS.ci].z)<Math.hypot(pp.x-MS.cps[MS.ci].x,pp.z-MS.cps[MS.ci].z)))place++;}
       MS.text=`${s.text} · 第 ${place} 名 · 检查点 ${MS.ci+1}/${MS.cps.length}`;break;}
-    case 'tail':{const t=ent;MS.target={x:t.x,z:t.z};if(!c){MS.text='上车继续跟';}
+    case 'tail':{const t=ent;if(t.dead){failStory('目标车被毁了');return;}MS.target={x:t.x,z:t.z};if(!c){MS.text='上车继续跟';}
       const d=Math.hypot(pp.x-t.x,pp.z-t.z);MS.tailD=d;
       if(d<s.near)MS.close+=dt;else MS.close=Math.max(0,MS.close-dt*0.5);
       if(d>s.far)MS.lost+=dt;else MS.lost=0;
@@ -293,7 +294,7 @@ function storyTick(dt){
       else if(Math.hypot(pp.x-b.x,pp.z-b.z)>190){failStory('让他跑了');return;}break;}
     case 'stop':{const t=ent;MS.target={x:t.x,z:t.z};
       if(t.done&&!t.stalled){failStory(s.fail||'押运车到了码头');return;}
-      if(t.hp<160&&!t.stalled){t.stalled=true;t.mode='parked';t.driver=false;t.gas=0;t.brake=1;const fx=Math.sin(t.h),fz=Math.cos(t.h);spawnPedAt(t.x+fz*2,t.z-fx*2,true);toast('押运车被撞停了！','y');nextStep();}
+      if(t.hp<160&&!t.stalled){t.stalled=true;t.mode='parked';t.driver=false;t.gas=0;t.brake=1;const fx=Math.sin(t.h),fz=Math.cos(t.h);spawnPedAt(t.x+fz*2,t.z-fx*2,true);toast((t.model==='armored'?'押运车':'钱总的车')+'被撞停了！','y');nextStep();}
       else MS.text=`${s.text} · 车况 ${Math.max(0,Math.round((t.hp-160)/100*100))}%`;break;}
   }
 }

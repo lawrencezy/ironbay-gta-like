@@ -1,5 +1,5 @@
 // ================= core: constants, math, shared state =================
-const VER='0.6.2'
+const VER='0.7.0'
 // extension points for feature modules: push functions here instead of editing the main loop
 //  step(dt) while playing · draw() each frame · hud(dt) each frame · ctx() returns {label,fn} or null · reset() on respawn
 //  map(c,to,dpr,big) draws on the minimap (big=false) / big map (big=true) · ib: extra test hooks merged into window.__ib

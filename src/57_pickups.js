@@ -7,7 +7,7 @@ for(const [i,j,s,kind] of [[1,3,1,'hp'],[5,2,3,'hp'],[8,6,0,'hp'],[3,10,2,'hp'],
 function pickupDrop(q){const ch=q.swat?0.75:q.team==='thug'?0.6:0.5;if(rnd()>ch)return;
   const gun=q.gun==='smg'?'smg':'pistol';if(DROPS.length>=14)DROPS.shift();
   DROPS.push({x:q.x+(rnd()-0.5)*0.8,z:q.z+(rnd()-0.5)*0.8,gun,n:gun==='smg'?30:12,t:45});}
-function takeAmmo(o){const k=G.arms[o.gun]?o.gun:G.arms.pistol?'pistol':G.arms.smg?'smg':null;if(!k)return false;
+function takeAmmo(o){const k=G.arms[o.gun]?o.gun:G.arms.pistol?'pistol':G.arms.smg?'smg':G.arms.shotgun?'shotgun':null;if(!k)return false;
   const a=G.arms[k],n=k===o.gun?o.n:WEAPONS[k].mag;if(a.ammo>=999)return false;a.ammo=Math.min(999,a.ammo+n);
   toast(WEAPONS[k].name+'子弹 +'+n,'y');sfx('reload');return true;}
 function pickupsStep(dt){

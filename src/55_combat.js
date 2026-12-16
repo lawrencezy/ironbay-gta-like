@@ -9,8 +9,8 @@ const TRACERS=[];
 const GUNST={cool:0,reload:0,lock:null,lockT:0,flash:0,reportT:0,lastShot:-99,dry:0};
 function gunOwned(k){return k==='fist'||!!G.arms[k];}
 function giveGun(k,ammo){const W=WEAPONS[k];if(!G.arms[k])G.arms[k]={mag:W.mag,ammo:0};G.arms[k].ammo+=ammo;G.wi=k;save();}
-function cycleWeapon(dir=1){let i=WORDER.indexOf(G.wi);for(let n=0;n<3;n++){i=(i+dir+3)%3;if(gunOwned(WORDER[i]))break;}G.wi=WORDER[i];GUNST.reload=0;sfx('blip');save();}
-function armed(){return G.wi!=='fist'&&!!G.arms[G.wi];}
+function cycleWeapon(dir=1){const L=WORDER.length;let i=WORDER.indexOf(G.wi);for(let n=0;n<L;n++){i=(i+dir+L)%L;if(wpnUsable(WORDER[i]))break;}G.wi=WORDER[i];GUNST.reload=0;ARMS.foot=null;sfx('blip');save();}
+function armed(){return G.wi!=='fist'&&!WEAPONS[G.wi].melee&&!!G.arms[G.wi];}
 // ---- who can be shot: people (not yet down) and cars, in front of the camera, in sight ----
 function aimTargets(){
   const p=player,W=WEAPONS[G.wi],fx=Math.sin(cam.yaw),fz=Math.cos(cam.yaw),R=W.range||30,lvl=heatLevel();let best=null,bs=1e9;
@@ -27,6 +27,7 @@ function gunTip(o){const h=o.h,cs=Math.cos(h),sn=Math.sin(h),k=o.sc||1;return [o
 // ---- the player fires one shot ----
 function playerShoot(){
   const W=WEAPONS[G.wi],a=G.arms[G.wi];if(!a)return;
+  if(W.pel||W.throw){armsFire(W,a);return;} // shotgun and Molotov: 64_arms.js
   if(GUNST.reload>0||GUNST.cool>0)return;
   if(a.mag<=0){if(a.ammo>0){GUNST.reload=W.reload;sfx('reload');}else if(G.simT-GUNST.dry>1.2){GUNST.dry=G.simT;sfx('click');toast('没子弹了，去黑市枪店买');}return;}
   a.mag--;GUNST.cool=W.rate;GUNST.flash=0.05;GUNST.lastShot=G.simT;sfx(W.snd);
@@ -147,8 +148,10 @@ function renderGunShop(box){
   const row=(name,desc,label,price,ok,fn)=>{const r=document.createElement('div');r.className='opt';const info=document.createElement('span');info.innerHTML='<b></b><small></small>';
     info.firstChild.textContent=name;info.lastChild.textContent=desc;const b=document.createElement('button');b.className='btn'+(ok&&G.money>=price?'':' o');b.textContent=label;b.disabled=!ok||G.money<price;
     b.onclick=()=>{if(G.money<price)return;G.money-=price;fn();sfx('coin');save();renderShop();};r.append(info,b);box.appendChild(r);};
-  for(const k of ['pistol','smg']){const W=WEAPONS[k],a=G.arms[k];
-    if(!a)row(W.name,k==='pistol'?'稳，准，便宜 · 弹匣 12 发，送 24 发子弹':'连发，近距离火力猛 · 弹匣 30 发，送 60 发子弹','买 $'+fmt(W.price),W.price,true,()=>giveGun(k,W.pack));
+  for(const k of WORDER){const W=WEAPONS[k],a=G.arms[k];if(!W.price)continue;
+    if(W.melee){row(W.name,W.desc,a?'已有':'买 $'+fmt(W.price),W.price,!a,()=>{G.arms[k]={mag:0,ammo:0};G.wi=k;});continue;}
+    if(W.throw){const n=a?a.mag:0;row(W.name,W.desc+' · 现有 '+n+'/'+W.mag,n>=W.mag?'带满了':'买 1 个 $'+W.price,W.price,n<W.mag,()=>{if(!G.arms[k])G.arms[k]={mag:0,ammo:0};G.arms[k].mag++;if(!n)G.wi=k;});continue;}
+    if(!a)row(W.name,W.desc,'买 $'+fmt(W.price),W.price,true,()=>giveGun(k,W.pack));
     else row(W.name+'子弹','现有 '+(a.mag+a.ammo)+' 发','加 '+W.pack+' 发 $'+W.ammoPrice,W.ammoPrice,a.ammo<600,()=>{a.ammo+=W.pack;});}
   row('防弹衣','挡掉大部分子弹伤害，打烂了再来买',G.armor>=99?'已穿好':'穿上 $'+ARMOR_PRICE,ARMOR_PRICE,G.armor<99,()=>{G.armor=100;});
 }

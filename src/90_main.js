@@ -12,7 +12,7 @@ function load(){try{let s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');
   if(s.up&&typeof s.up==='object')for(const k in G.up)G.up[k]=clamp((s.up[k]|0),0,3);
   if(s.photos&&typeof s.photos==='object')for(const k in s.photos)if(+k>=0&&+k<PHOTOS.length)G.photos[k]=1;
   if(s.paint>=0&&s.paint<PAINTS.length)G.paint=s.paint|0;
-  if(s.arms&&typeof s.arms==='object')for(const k of ['pistol','smg'])if(s.arms[k]){const W=WEAPONS[k];G.arms[k]={mag:clamp(s.arms[k].mag|0,0,W.mag),ammo:clamp(s.arms[k].ammo|0,0,999)};}
+  if(s.arms&&typeof s.arms==='object')for(const k of WORDER)if(k!=='fist'&&s.arms[k]){const W=WEAPONS[k];G.arms[k]={mag:clamp(s.arms[k].mag|0,0,W.mag),ammo:clamp(s.arms[k].ammo|0,0,999)};}
   if(WORDER.includes(s.wi)&&gunOwned(s.wi))G.wi=s.wi;if(typeof s.armor==='number')G.armor=clamp(s.armor,0,100);return true;}catch(e){return false;}}
 
 // ---------- impacts, damage, heat ----------

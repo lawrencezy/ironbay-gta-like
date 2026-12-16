@@ -102,8 +102,8 @@ function updateHUD(dt){
   const lvl=heatLevel(),hb=$('heat').children;for(let i=0;i<5;i++){const on=i<lvl;if(hb[i]._on!==on){hb[i]._on=on;hb[i].className=on?'on':'';}}
   const chasing=lvl>0&&G.seenT<0.5;if($('heat')._c!==chasing){$('heat')._c=chasing;$('heat').className=chasing?'chase':'';}
   setW($('hp').firstElementChild,player.hp/100);show($('ar'),G.armor>0.5);if(G.armor>0.5)setW($('ar').firstElementChild,G.armor/100);
-  const anyGun=!!(G.arms.pistol||G.arms.smg);show($('wpn'),anyGun&&(!player.car||!useTouch)); /* combat: shown in the car on keyboards (drive-by) */
-  if(anyGun){const a=G.arms[G.wi];setText($('wpn'),a?WEAPONS[G.wi].name+'  '+a.mag+' / '+a.ammo+(GUNST.reload>0?'  换弹…':''):'拳头');}
+  const anyGun=anyArms();show($('wpn'),anyGun&&(!player.car||!useTouch)); /* combat: shown in the car on keyboards (drive-by) */
+  if(anyGun)setText($('wpn'),wpnLabel());
   {const r=$('ret'),L=GUNST.lock,on=!!(L&&armed()&&(player.car||player.state==='foot'));show(r,on); /* combat: also for the drive-by */
     if(on){const m=VP,x=L.ped?L.ped.x:L.car.x,y=L.y,z=L.ped?L.ped.z:L.car.z,cw=m[3]*x+m[7]*y+m[11]*z+m[15];
       if(cw>0.1){const sx=(m[0]*x+m[4]*y+m[8]*z+m[12])/cw,sy=(m[1]*x+m[5]*y+m[9]*z+m[13])/cw;r.style.transform=`translate(${((sx*0.5+0.5)*innerWidth).toFixed(1)}px,${((0.5-sy*0.5)*innerHeight).toFixed(1)}px)`;
@@ -122,8 +122,8 @@ function updateHUD(dt){
   const ca=contextAction(),nc=!car&&player.state==='foot'?nearestCar():null;
   if(useTouch){const pedal=G.drive==='pedal';
     show($('tGas'),!!car&&pedal);show($('tBrk'),!!car&&pedal);show($('tHb'),!!car);show($('tNit'),!!car);show($('tRad'),!!car);show($('tHorn'),!!car);
-    show($('tJump'),!car);show($('tSpr'),!car);show($('tPunch'),!car);setText($('tPunch'),armed()?'开枪':'打');$('tPunch').classList.toggle('gun',armed());
-    show($('tWpn'),!car&&(!!G.arms.pistol||!!G.arms.smg));show($('tEnter'),!!car||!!nc);setText($('tEnter'),car?'下车':'上车');
+    show($('tJump'),!car);show($('tSpr'),!car);show($('tPunch'),!car);setText($('tPunch'),atkLabel());$('tPunch').classList.toggle('gun',armed());
+    show($('tWpn'),!car&&anyArms());show($('tEnter'),!!car||!!nc);setText($('tEnter'),car?'下车':'上车');
     show($('tAct'),!!ca);if(ca)setText($('tAct'),ca.label);show($('prompt'),false);
   }else{let t='';if(ca)t='E|'+ca.label;else if(nc)t='F|上车';
     show($('prompt'),!!t);if(t){const [k,l]=t.split('|');setText($('pk'),k);setText($('pl'),l);}}

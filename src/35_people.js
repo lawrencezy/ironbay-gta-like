@@ -146,13 +146,13 @@ function drawPed(p,seat){
     let a=-sw*s*0.85*(1+run*0.5);if(seat)a=-1.0;
     const phone=!civ&&p.phone&&(p.state==='idle'||p.state==='wait')&&s===1;if(phone)a=-2.3;
     if(s===-1&&p.punchT>0)a=-1.65*Math.sin(clamp(1-p.punchT/0.34,0,1)*PI);
-    const gun=s===-1&&!seat&&(p.gunOut||(p===player&&p.aimT>0&&G.wi!=='fist'));if(gun)a=-1.5;
+    const gun=s===-1&&!seat&&(p.gunOut||(p===player&&p.aimT>0&&G.wi!=='fist'));if(gun)a=-1.5;if(s===-1&&p===player&&!seat)a=armsArm(a);
     // upper arm and forearm: a little bend at the elbow, more when running; straight when pointing, punching or holding a phone
     const eb=phone||gun||(s===-1&&p.punchT>0)?0:seat?0.55:0.14+0.5*run*(p.amp||0),a2=a-eb,ex=0.33*s,ey=1.44-0.27*Math.cos(a),ez=-0.27*Math.sin(a),hy2=ey-0.27*Math.cos(a2),hz2=ez-0.27*Math.sin(a2);
     limb(ex,1.46,0,ex,ey,ez,0.14,0.16,tc);limb(ex,ey+0.015,ez,ex,hy2,hz2,0.13,0.15,p.ss?p.skin:tc);
     part(ex,hy2-0.06*Math.cos(a2),hz2-0.06*Math.sin(a2),0.12,0.13,0.13,p.skin,a2);
     if(phone)part(0.3,1.44-0.66*Math.cos(a),-0.66*Math.sin(a),0.05,0.16,0.09,PHONEC,a);
-    if(gun)part(0.33*s,1.44-0.74*Math.cos(a),-0.74*Math.sin(a),0.07,0.3,0.13,GUNC,a);}
+    if(s===-1&&!seat&&(gun||p===player))armsModel(p,part,a,gun);}
   // things in hand: phone, umbrella, walking stick
   if(POSE.phone){const hx=ARM[9],hy=ARM[10],hz=ARM[11];
     if(POSE.phone===1)part(hx-0.02,hy+0.05,hz+0.03,0.09,0.02,0.16,PHONEC,-0.5);
@@ -175,5 +175,6 @@ function drawPed(p,seat){
   else if(p.hs===1){head(0,0.11,-0.035,0.31,0.18,0.28,hc);head(0,-0.06,-0.14,0.3,0.4,0.09,hc);}
   else if(p.hs===2){head(0,0.11,-0.035,0.31,0.18,0.28,hc);head(0,0.04,-0.2,0.12,0.2,0.12,hc);}
   else if(p.hs===4){head(0,0.13,-0.01,0.31,0.14,0.31,p.cap);head(0,0.1,0.19,0.27,0.035,0.16,p.cap,BO);}
+  if(p.dress)p.dress(p,head,part); // extra clothes: hats, sunglasses, top details (66_q10_wear.js)
   if(!seat)BA.push(X,ground(X,Z)+0.04,Z,0,0.85,0.02,0.85,0,0.3,0,0,M.SHADOW);
 }

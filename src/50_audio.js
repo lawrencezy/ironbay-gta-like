@@ -144,7 +144,7 @@ function newSong(){const st=STATIONS[RADIO.st],r=Math.random;
   RADIO.song={bpm:lerp(st.bpm[0],st.bpm[1],r()),root:40+Math.floor(r()*8),prog:pick(st.prog),motif:Array.from({length:16},()=>r()<0.62?Math.floor(r()*8):-1),
     arp:Array.from({length:16},()=>Math.floor(r()*4)),bars:28+8*Math.floor(r()*3),title:pick(SONG_A)+pick(SONG_B),swing:st.kit==='lofi'?0.18:0};
   RADIO.step=0;}
-function radioName(){return RADIO.st>=STATIONS.length?'电台已关闭':STATIONS[RADIO.st].name+' · 《'+RADIO.song.title+'》';}
+function radioName(){return RADIO.st>=STATIONS.length?'电台已关闭':STATIONS[RADIO.st].name+(RADIO.song?' · 《'+RADIO.song.title+'》':'');}
 function radioNext(){RADIO.st=(RADIO.st+1)%(STATIONS.length+1);G.radio=RADIO.st;if(RADIO.st<STATIONS.length){newSong();if(AU.ctx)RADIO.next=AU.ctx.currentTime+0.1;}showRadio();save();}
 function showRadio(){const el=$('radio');if(!el)return;el.textContent=radioName();el.classList.add('on');clearTimeout(showRadio.t);showRadio.t=setTimeout(()=>el.classList.remove('on'),3200);}
 function radioUpdate(){

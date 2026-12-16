@@ -66,6 +66,7 @@ function photosDraw(){
 
 // ---- punching on foot ----
 function punch(){
+  if(batSwing())return; // the bat: 64_arms.js
   const p=player;if(p.car||p.state!=='foot'||p.punchT>0)return;p.punchT=0.34;sfx('punch');
   const fx=Math.sin(p.h),fz=Math.cos(p.h);let best=null,bd=2.1;
   for(const q of peds){if(q.state==='down'||q.hitCd>0)continue;const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);if(d<bd&&(dx*fx+dz*fz)/(d||1)>0.35){bd=d;best=q;}}
