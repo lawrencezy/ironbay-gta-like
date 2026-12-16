@@ -4,9 +4,9 @@ from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / 'test' / 'out'; OUT.mkdir(parents=True, exist_ok=True)
 URL = (ROOT / 'dist' / 'index.html').as_uri()
-# v0.7.0 appended 11 colliders (kiosks, the marina stand, the heli kiosk, the property boards) and one parking spot (the taxi at the safehouse);
+# v0.7.0 appended 11 colliders (kiosks, the marina stand, the heli kiosk, the property boards), 65 palm trunks (66_q12_palms.js) and one parking spot (the taxi at the safehouse);
 # the first 2722 colliders and 97 spots hash the same as v0.5.0-v0.6.2
-WORLD_SIG = 'col 2733:4872820 spots 98:87194 glow 1103:1054157 bench 171:143866'
+WORLD_SIG = 'col 2798:5055243 spots 98:87194 glow 1103:1054157 bench 171:143866'
 ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-background-networking', '--disable-component-update', '--disable-sync', '--no-first-run', '--disable-default-apps']
 
 def run(page, js, arg=None):
