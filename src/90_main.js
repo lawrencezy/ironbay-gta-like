@@ -261,7 +261,7 @@ function step(dt){
 }
 
 // ---------- drawing the world ----------
-function marker(x,z,c,diamond=true){BG.push(x,1.4,z,0,2.4,2.8,2.4,0,c[0]*0.35,c[1]*0.35,c[2]*0.35,M.GLOW);BG.push(x,0.24,z,0,5,0.02,5,0,c[0]*0.9,c[1]*0.9,c[2]*0.9,M.RING);
+function marker(x,z,c,diamond=true){BG.push(x,1.4,z,0,2.4,2.8,2.4,0,c[0]*0.35,c[1]*0.35,c[2]*0.35,M.GLOW);BG.push(x,0.24,z,0,3.8,0.02,3.8,0,c[0]*0.5,c[1]*0.5,c[2]*0.5,M.RING);
   if(diamond)BO.push(x,2.4+Math.sin(G.simT*2.2+x)*0.2,z,G.simT*1.6,0.62,0.62,0.62,0.785,c[0],c[1],c[2],M.EMIS);}
 function beam(x,z,c,r=7){const k=clamp((Math.hypot(x-cam.x,z-cam.z)-6)/40,0.12,1)*0.55;BG.push(x,28,z,0,2.6,56,2.6,0,c[0]*k,c[1]*k,c[2]*k,M.BEAM);BG.push(x,0.24,z,0,r,0.02,r,0,c[0],c[1],c[2],M.RING);}
 function drawWorldExtras(){
@@ -373,7 +373,7 @@ function startGame(){
   if(G.state!=='title')return;auInit();
   $('title').hidden=true;$('hud').hidden=false;if(useTouch){$('touch').hidden=false;$('app').classList.add('touch');}
   fadeTo(()=>{G.state='play';G.hour=G.startHour;for(let i=cars.length-1;i>=0;i--)if(cars[i].mode!=='traffic')cars.splice(i,1);peds.length=0;
-    respawnAtSafe();spawnT=0;for(let i=0;i<6;i++)spawner();callWait=2.5;tip('start');});
+    respawnAtSafe();spawnT=0;for(let i=0;i<6;i++)spawner();callWait=2.5;tip('start');if(G.story===0&&HOOKS.openShot)HOOKS.openShot();});
 }
 const PERF={avg:1/60,acc:0,n:0};
 let last=0;
