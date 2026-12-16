@@ -120,15 +120,34 @@ function wakeDraw(){for(const p of BOAT.wake){const u=p.t/p.life,s=lerp(p.s0,p.s
   else BA.push(p.x,p.y,p.z,p.yw,s,0.05,s*1.6,0,0.9,0.95,1,M.SMOKE+clamp(p.a0*(1-u),0,1)*0.95);}}
 
 // ---- drawing: instanced boxes in the boat's frame (y 0 at the waterline), like drawCar ----
+// the hull as one mesh (M.CAR): deep-V bottom (part 16, dark), painted topsides (part 0), white gunwale, foredeck and transom
+// (part 16), a trim line at the chine (part 5). Built in the boat's frame (as drawBoat's boxes), y -0.4..0.86, then squeezed.
+function geoHull(w,l){
+  const g=new Geo(),NS=12,WH=[0.9,0.9,0.88],DK=[0.13,0.14,0.17],IN=[0.74,0.75,0.74],Y0=0.23,HY=1.26;
+  const st=[];for(let i=0;i<=NS;i++){const t=i/NS,z=-l/2+t*l,bw=t<0.55?1:Math.sqrt(Math.max(0,1-((t-0.55)/0.45)**2)),b=w/2*Math.max(bw,0.001);
+    const yd=0.62+0.2*Math.max(0,(t-0.55)/0.45)**1.4,yk=-0.38+0.34*Math.max(0,(t-0.62)/0.38)**1.6,yc=yk+0.24*(0.6+0.4*bw);
+    st.push({t,z,b,yd,yk,yc,cb:b*0.86});}
+  const P=(x,y,z)=>[x,y-Y0,z];
+  for(let i=0;i<NS;i++){const a=st[i],c=st[i+1];
+    for(const sd of [-1,1]){
+      g.faceD([P(sd*a.b,a.yd,a.z),P(sd*a.cb,a.yc,a.z),P(sd*c.cb,c.yc,c.z),P(sd*c.b,c.yd,c.z)],[sd,0,0],WHITE3,0);          // topsides
+      g.faceD([P(sd*a.cb,a.yc,a.z),P(0,a.yk,a.z),P(0,c.yk,c.z),P(sd*c.cb,c.yc,c.z)],[sd,-1,0],DK,16);                    // bottom
+      g.faceD([P(sd*a.cb,a.yc,a.z),P(sd*a.cb*1.03,a.yc+0.04,a.z),P(sd*c.cb*1.03,c.yc+0.04,c.z),P(sd*c.cb,c.yc,c.z)],[sd,-0.3,0],WHITE3,5);   // spray rail
+      if(c.t<=0.56){const ia=Math.max(0,a.b-0.15),ic=Math.max(0,c.b-0.15);
+        g.faceD([P(sd*a.b,a.yd,a.z),P(sd*ia,a.yd,a.z),P(sd*ic,c.yd,c.z),P(sd*c.b,c.yd,c.z)],[0,1,0],WH,16);                 // gunwale
+        g.faceD([P(sd*ia,a.yd,a.z),P(sd*ia,0.45,a.z),P(sd*ic,0.45,c.z),P(sd*ic,c.yd,c.z)],[-sd,0,0],IN,16);}                 // cockpit side
+      else g.faceD([P(sd*a.b,a.yd,a.z),P(0,a.yd+0.06,a.z),P(0,c.yd+0.06,c.z),P(sd*c.b,c.yd,c.z)],[0,1,0],WH,16);}}           // foredeck, cambered
+  const f=st.find(q=>q.t>0.55),fi=st.indexOf(f)-1,q=st[fi];   // the cockpit's front wall under the foredeck
+  g.faceD([P(-q.b+0.15,0.45,q.z),P(q.b-0.15,0.45,q.z),P(q.b-0.15,q.yd,q.z),P(-q.b+0.15,q.yd,q.z)],[0,0,-1],IN,16);
+  const s0=st[0];g.faceD([P(-s0.b,s0.yd,s0.z),P(-s0.cb,s0.yc,s0.z),P(0,s0.yk,s0.z),P(s0.cb,s0.yc,s0.z),P(s0.b,s0.yd,s0.z)],[0,0,-1],WH,16);   // transom
+  return g;}
+const HULLH={};   // per boat model: the hull mesh
+function hullMesh(m){return HULLH[m.l+'x'+m.w]||(HULLH[m.l+'x'+m.w]=meshBatch(geoHull(m.w,m.l).mesh(28,[m.w,1.26,m.l]),12));}
 function drawBoat(c,near){
   const m=c.m,l=m.l,w=m.w,col=c.col,dead=c.dead,pol=!!m.pol,st=c.stripe||BW,nt=ENV.nt;
   setFrame(c.x,c.y+0.45,c.z,c.h,c.bp,c.br);
-  cB(0,-0.13,-l*0.08,w*0.9,0.36,l*0.8,BHULL,M.PLAIN);              // bottom, mostly under the water
-  cB(0,0.22,-l*0.12,w,0.48,l*0.76,col,M.PLAIN);                   // topsides
-  cB(0,0.27,l*0.33,w*0.76,0.5,l*0.16,col,M.PLAIN);                // the bow narrows in two steps
-  cB(0,0.33,l*0.45,w*0.4,0.42,l*0.1,col,M.PLAIN);
-  cB(0,0.5,l*0.34,w*0.78,0.04,l*0.18,BW,M.PLAIN);                 // foredeck
-  for(let s=-1;s<=1;s+=2)cB(s*(w/2+0.006),0.3,-l*0.1,0.02,0.1,l*0.7,st,M.PLAIN);
+  {const r=rotF(0,0.23,0),dg=dead?[col[0]*0.3,col[1]*0.3,col[2]*0.3]:col;hullMesh(m).push(dX+r[0],dY+r[1],dZ+r[2],c.h,w,1.26,l,c.bp,dg[0],dg[1],dg[2],M.CAR,c.br,0,dead?524288:0,0);}
+  for(let s=-1;s<=1;s+=2)cB(s*(w/2+0.006),0.42,-l*0.2,0.02,0.1,l*0.56,st,M.PLAIN);   // a stripe along each side
   if(pol){
     cB(0,0.47,-l*0.25,w*0.84,0.02,l*0.42,BFLOOR,M.PLAIN);
     cB(0,0.95,-l*0.02,w*0.82,0.92,l*0.3,BW,M.PLAIN);              // wheelhouse
@@ -146,12 +165,12 @@ function drawBoat(c,near){
     cB(0,0.65,-l*0.39,w*0.82,0.32,0.55,BSEAT,M.PLAIN);
     cB(0,0.62,-l/2-0.28,0.55,0.75,0.48,BHULL,M.PLAIN);            // outboard
     if(near){cB(0,0.86,-l/2-0.28,0.57,0.12,0.5,st,M.PLAIN);cB(0,-0.05,-l/2-0.32,0.16,0.6,0.2,BHULL,M.PLAIN);
-      for(let s=-1;s<=1;s+=2){cB(s*(w/2-0.07),0.53,-l*0.12,0.12,0.12,l*0.76,BW,M.PLAIN);cB(s*w*0.28,0.64,l*0.36,0.04,0.04,l*0.2,BCHR,M.PLAIN);}
+      for(let s=-1;s<=1;s+=2)cB(s*w*0.26,0.86,l*0.3,0.04,0.04,l*0.2,BCHR,M.PLAIN);
       cB(0,0.92,-l*0.27,w*0.74,0.4,0.1,BSEAT,M.PLAIN);}
   }
   if(!dead&&near){   // running lights: red to port (left), green to starboard, white aft
-    const k=nt>0.25?1:0.35;cB(w*0.37,0.56,l*0.37,0.08,0.08,0.08,[k,0.08,0.06],M.EMIS);cB(-w*0.37,0.56,l*0.37,0.08,0.08,0.08,[0.08,k,0.3],M.EMIS);
-    if(nt>0.25){for(const [x,cc] of [[w*0.37,[0.6,0.05,0.04]],[-w*0.37,[0.05,0.6,0.25]]]){const r=rotF(x,0.6,l*0.37);BG.push(dX+r[0],dY+r[1],dZ+r[2],0,1.1,1.1,1.1,0,cc[0]*nt,cc[1]*nt,cc[2]*nt,M.GLOW);}
+    const k=nt>0.25?1:0.35;cB(w*0.32,0.8,l*0.37,0.08,0.08,0.08,[k,0.08,0.06],M.EMIS);cB(-w*0.32,0.8,l*0.37,0.08,0.08,0.08,[0.08,k,0.3],M.EMIS);
+    if(nt>0.25){for(const [x,cc] of [[w*0.32,[0.6,0.05,0.04]],[-w*0.32,[0.05,0.6,0.25]]]){const r=rotF(x,0.84,l*0.37);BG.push(dX+r[0],dY+r[1],dZ+r[2],0,1.1,1.1,1.1,0,cc[0]*nt,cc[1]*nt,cc[2]*nt,M.GLOW);}
       const r=rotF(0,1.3,-l*0.4);BG.push(dX+r[0],dY+r[1],dZ+r[2],0,0.9,0.9,0.9,0,0.6*nt,0.6*nt,0.55*nt,M.GLOW);}}
   if(!dead&&(c===player.car||c.driver)&&Math.hypot(c.x-cam.x,c.z-cam.z)<90)drawRider(c,c===player.car?player:(c.rider||(c.rider=(()=>{const r={};dressUp(r);return r;})())));
 }
