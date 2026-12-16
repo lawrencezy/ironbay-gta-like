@@ -358,10 +358,20 @@ void main(){vec3 c=texture(uTex,vUV).rgb*0.227;c+=(texture(uTex,vUV+uDir*1.385).
  c+=(texture(uTex,vUV+uDir*3.231).rgb+texture(uTex,vUV-uDir*3.231).rgb)*0.07;o=vec4(c,1.);}`;
 const COMP_FS=`#version 300 es
 precision highp float;in vec2 vUV;out vec4 o;
-uniform sampler2D uScene,uB1,uB2;uniform float uBloom,uExpo,uSat,uCon,uVig,uSpeed,uHurt,uGray,uT;uniform vec3 uLift,uGain;
+uniform sampler2D uScene,uB1,uB2;uniform float uBloom,uExpo,uSat,uCon,uVig,uSpeed,uHurt,uGray,uT,uRain,uAsp;uniform vec3 uLift,uGain;
+float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+// raindrops on the lens: two grids of cells, most holding a drop that swells, slides a little and dries; each bends the picture behind it
+vec3 lens(vec2 uv,float t){vec3 r=vec3(0.);
+ for(int l=0;l<2;l++){float sc=l==0?5.:9.;vec2 a=vec2(uAsp,1.)*sc;vec2 p=uv*a;p.y+=float(l)*0.37;vec2 id=floor(p);float n=h21(id+float(l)*17.31);
+  if(n<0.3)continue;float sp=0.06+0.12*h21(id+5.7),ph=fract(t*sp+n*7.);
+  vec2 c=vec2(0.25+0.5*h21(id+3.1),0.3+0.5*h21(id+7.7));c.y-=step(0.75,n)*ph*ph*0.25;
+  vec2 d=fract(p)-c;d.y*=1.25;float rr=(0.1+0.1*h21(id+1.3))*smoothstep(0.,0.12,ph)*(1.-smoothstep(0.7,1.,ph));
+  float m=smoothstep(rr,rr*0.55,length(d));r.xy+=d*m/a;r.z=max(r.z,m);}
+ return r;}
 vec3 tm(vec3 x){vec3 k=vec3(0.7);vec3 a=max(x-k,0.);return min(x,k)+(1.-k)*(1.-exp(-a/(1.-k)));}
 void main(){
- vec2 uv=vUV;vec3 c=texture(uScene,uv).rgb;
+ vec2 uv=vUV;vec3 L=vec3(0.);if(uRain>0.01){L=lens(uv,uT);uv-=L.xy*2.6*uRain;}vec3 c=texture(uScene,uv).rgb;
+ c=c*(1.+L.z*0.25*uRain)+L.z*uRain*vec3(0.035,0.04,0.05);   // a drop gathers light: a little brighter than the picture around it
  if(uSpeed>0.001){vec2 d=uv-0.5;float m=smoothstep(0.26,0.62,length(d));vec3 acc=c;for(int i=1;i<=5;i++)acc+=texture(uScene,uv-d*float(i)*uSpeed*m).rgb;c=acc/6.;}
  c+=texture(uB1,uv).rgb*uBloom+texture(uB2,uv).rgb*uBloom*0.9;
  c=tm(c*uExpo);
@@ -384,7 +394,7 @@ const DEP=mkProg(DVS,DFS,['uLVP']);
 const SKY=mkProg(FSQ,SKY_FS,['uIVP','uCam','uSunD','uSunC','uZen','uHor','uAmb','uNt','uT','uCloud','uCloudQ','uEm']);
 const BRIGHT=mkProg(FSQ,BRIGHT_FS,['uTex','uPx','uThr']);
 const BLUR=mkProg(FSQ,BLUR_FS,['uTex','uDir']);
-const COMP=mkProg(FSQ,COMP_FS,['uScene','uB1','uB2','uBloom','uExpo','uSat','uCon','uVig','uSpeed','uHurt','uGray','uT','uLift','uGain']);
+const COMP=mkProg(FSQ,COMP_FS,['uScene','uB1','uB2','uBloom','uExpo','uSat','uCon','uVig','uSpeed','uHurt','uGray','uT','uRain','uAsp','uLift','uGain']);
 gl.useProgram(BOX.p);gl.uniform1i(BOX.u.uShadow,1);gl.uniform1i(BOX.u.uAtlas,2);
 gl.useProgram(COMP.p);gl.uniform1i(COMP.u.uScene,0);gl.uniform1i(COMP.u.uB1,1);gl.uniform1i(COMP.u.uB2,2);
 

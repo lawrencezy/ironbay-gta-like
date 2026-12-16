@@ -298,6 +298,7 @@ function drawWorldExtras(){
   photosDraw();combatDraw();for(const f of HOOKS.draw)f();propsDraw();partsDraw();skidsDraw();heliDraw();
 }
 const VP=new Float32Array(16),PR=new Float32Array(16),VW=new Float32Array(16),IVP=new Float32Array(16),FR=new Float32Array(24);
+let LENSR=0;   // how much rain sits on the lens (eases in and out)
 function render(dt){
   const cw=cv.clientWidth||innerWidth,ch=cv.clientHeight||innerHeight,dpr=Math.min(devicePixelRatio||1,Q.dpr)*G.rs;
   const W2=Math.max(2,Math.round(cw*dpr)),H2=Math.max(2,Math.round(ch*dpr));
@@ -359,6 +360,9 @@ function render(dt){
     gl.uniform1f(c.uBloom,0.55+env.nt*0.45);gl.uniform1f(c.uExpo,env.expo);gl.uniform1f(c.uSat,env.sat);gl.uniform1f(c.uCon,1.06);gl.uniform1f(c.uVig,0.4);
     gl.uniform1f(c.uSpeed,title?0:(car&&car.nitroOn?0.014:clamp((spd-30)/25,0,1)*0.008));
     gl.uniform1f(c.uHurt,clamp(Math.max(player.hurtT/0.6,(30-player.hp)/30),0,1));gl.uniform1f(c.uGray,G.state==='busted'||G.state==='downed'?0.85:0);gl.uniform1f(c.uT,G.simT%100);
+    // drops on the lens in the rain: out in the open (or in the car, as the windscreen), never on the title
+    LENSR+=((title||G.state==='wear'?0:clamp(G.rainK*1.4-0.2,0,1)*(cam.y>ground(cam.x,cam.z)+90?0.4:1))-LENSR)*Math.min(1,(dt||0.016)*0.8);
+    gl.uniform1f(c.uRain,LENSR);gl.uniform1f(c.uAsp,W2/Math.max(1,H2));
     gl.uniform3fv(c.uLift,env.lift);gl.uniform3fv(c.uGain,env.gain);
     gl.drawArrays(gl.TRIANGLES,0,3);
   }
