@@ -45,7 +45,7 @@ function skidsDraw(){
 }
 // ---- breakable street props: lamps, bins, hydrants ----
 function knockProp(o,c){
-  if(!o.on)return;o.on=false;o.col.on=false;SO.show(o.tag,false);if(o.kind==='lamp')SG.show(o.tag,false);
+  if(!o.on)return;o.on=false;o.col.on=false;showTag(o.tag,false,o.kind==='lamp');
   const sp=c.spd;
   if(o.kind==='lamp'){props.push({kind:'pole',x:o.x,z:o.z,h:Math.atan2(c.vx,c.vz),p:0,vp:1.2+sp*0.06,o});fxp('spark',o.x,1,o.z,c.vx,c.vz);sfx('clang',Math.min(1,sp/20));if(c===player.car)G.stats.lamps++;}
   else if(o.kind==='bin'){props.push({kind:'bin',x:o.x,y:0.6,z:o.z,vx:c.vx*0.8+(rnd()-0.5)*3,vy:4+sp*0.15,vz:c.vz*0.8+(rnd()-0.5)*3,h:rnd()*TAU,p:0,vp:(rnd()-0.5)*12,o});sfx('thud',0.6);}
@@ -67,7 +67,7 @@ function propsDraw(){
   }
 }
 function propsRestore(pp){
-  for(const o of BREAK)if(!o.on&&Math.hypot(o.x-pp.x,o.z-pp.z)>200){o.on=true;o.col.on=true;SO.show(o.tag,true);if(o.kind==='lamp')SG.show(o.tag,true);}
+  for(const o of BREAK)if(!o.on&&Math.hypot(o.x-pp.x,o.z-pp.z)>200){o.on=true;o.col.on=true;showTag(o.tag,true,o.kind==='lamp');}
   for(let i=props.length-1;i>=0;i--)if(props[i].o.on)props.splice(i,1);
 }
 // ---- weather: clear / cloudy / rain, with rain streaks around the camera ----

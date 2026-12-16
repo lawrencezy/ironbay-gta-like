@@ -61,10 +61,11 @@ function parapet(x0,z0,x1,z1,y0){SB(x0,y0,z0,x1,y0+0.9,z1,PL.rail,M.PLAIN);}
 let LID=0;
 function lamp(x,z,dx,dz){
   const id=++LID,tag='L'+id,y=0.15;
-  SB(x-0.11,y,z-0.11,x+0.11,y+5.6,z+0.11,PL.metal,M.PLAIN,tag);
-  S(x+dx*0.8,y+5.55,z+dz*0.8,0,dx?1.7:0.12,0.12,dz?1.7:0.12,0,PL.metal,M.PLAIN,tag);
+  POLE.add(x,y+2.8,z,0,0.24,5.6,0.24,0,PL.metal,M.PLAIN,0,0,tag);
+  SB(x-0.17,y,z-0.17,x+0.17,y+0.5,z+0.17,PL.metal,M.PLAIN,tag);                                   // the foot
+  POLE.add(x+dx*0.8,y+5.55,z+dz*0.8,Math.atan2(dx,dz),0.11,1.7,0.11,HPI,PL.metal,M.PLAIN,0,0,tag);   // the arm, thinning outward
   const hx=x+dx*1.6,hz=z+dz*1.6;
-  S(hx,y+5.42,hz,0,dx?0.7:0.4,0.16,dz?0.7:0.4,0,PL.lamp,M.NLAMP,tag);
+  LHEAD.add(hx,y+5.44,hz,Math.atan2(dx,dz),0.44,0.18,0.74,0,PL.lamp,M.NLAMP,0,0,tag);
   GW(hx,0.03,hz,12,0.02,12,[0.56,0.41,0.22],tag);GW(hx,y+5.3,hz,1.4,1.4,1.4,[0.5,0.38,0.2],tag);
   const L={id,tag,x,z,dx,dz,on:true,kind:'lamp'};L.col=COL(x-0.2,z-0.2,x+0.2,z+0.2,5.7,'brk',L);LAMPS.push(L);BREAK.push(L);
 }
@@ -331,8 +332,8 @@ for(let k=0;k<=N;k++)for(let m=0;m<=N;m++){
   for(let di=0;di<4;di++){const [dx,dz]=DIRS[di];if(!inGrid(k-dx,m-dz))continue;
     const rx=-dz,rz=dx,o=R/2+0.7,px=k*P+dx*o+rx*o,pz=m*P+dz*o+rz*o;
     if(px<XMIN+1||px>XMAX-1||pz<ZMIN+1||pz>W+R/2+30)continue;
-    SB(px-0.12,0.15,pz-0.12,px+0.12,6.1,pz+0.12,PL.dark,M.PLAIN);
-    const al=o-LANE+0.4;S(px-rx*al/2,6.0,pz-rz*al/2,0,rx?al:0.12,0.12,rz?al:0.12,0,PL.dark,M.PLAIN);
+    POLE.add(px,3.13,pz,0,0.27,5.96,0.27,0,PL.dark,M.PLAIN);SB(px-0.19,0.15,pz-0.19,px+0.19,0.6,pz+0.19,PL.dark,M.PLAIN);
+    const al=o-LANE+0.4;POLE.add(px-rx*al/2,6.0,pz-rz*al/2,Math.atan2(-rx,-rz),0.14,al,0.14,HPI,PL.dark,M.PLAIN);
     HEADS.push({k,m,di,x:k*P+dx*o+rx*LANE,z:m*P+dz*o+rz*LANE,dx,dz});
     SIGN(px-dx*0.15,3.5,pz-dz*0.15,Math.atan2(-dx,-dz),2.3,0.56,di<2?'ns'+k:'ew'+m,C3(0x10306a));
     COL(px-0.2,pz-0.2,px+0.2,pz+0.2,6,'pole');}

@@ -100,4 +100,8 @@ const ROOFG=staticMesh(geoRoof(false).mesh(4)),ROOFH=staticMesh(geoRoof(true).me
 function roofOn(x0,z0,x1,z1,y,rc,wc){const w=x1-x0,d=z1-z0,cx=(x0+x1)/2,cz=(z0+z1)/2,lng=w>d,span=(lng?d:w)+0.9,len=(lng?w:d)+0.9,hgt=span*0.28+0.35,hs=Math.abs(Math.floor(cx*3.1+cz*1.7));
   (hs%5<2?ROOFH:ROOFG).add(cx,y,cz,lng?HPI:0,span,hgt,len,0,rc,M.ROOF,0,0,undefined,pk3(wc));
   if(hs%3===0){const ox=lng?(hs%2?1:-1)*w*0.22:0,oz=lng?0:(hs%2?1:-1)*d*0.22;ST.push([cx+ox,y+hgt*0.75,cz+oz,0,0.62,hgt*0.9,0.62,0,0.52,0.25,0.2,M.PLAIN,0,0,0,0,undefined]);}}
+// street furniture: round tapering poles (lamp posts, signal masts, their arms) and rounded lamp heads; a knocked-down lamp hides
+// its pieces in every set by its tag (showTag)
+const POLE=staticMesh(geoCyl(8,0.5,0.36).mesh(50)),LHEAD=staticMesh(geoRBox(0.25).mesh());
+function showTag(tag,vis,glow){SO.show(tag,vis);if(glow)SG.show(tag,vis);for(const s of SM)s.show(tag,vis);}
 const leafAt=(x,y,z,yw,sx,sy,sz,c,lod=0)=>LEAF[(Math.abs(x*7+z*13)|0)&1].add(x,y,z,yw,sx,sy,sz,0,c,M.SOFT,lod,0,undefined,1);
