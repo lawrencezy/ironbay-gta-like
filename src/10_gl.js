@@ -438,7 +438,7 @@ const LODK=[1,0.42,0.28];
 class StaticSet{
   constructor(list,mesh){this.list=list;this.mesh=mesh;this.cnt=mesh?mesh.n:36;this.chunks=null;this.n=0;this.tags=new Map();}
   build(){
-    const CH=72,list=this.list;
+    const CH=108,list=this.list;  // 108 m chunks: about half the draw calls of 72 m for a few more instances
     const items=list.map((e,i)=>({e,i,l:e[15]|0,k:Math.max(e[4],e[6])>100?-1:Math.floor((e[0]+120)/CH)*100+Math.floor((e[2]+120)/CH)}));
     items.sort((a,b)=>a.k-b.k||a.l-b.l||a.i-b.i);
     const f=new Float32Array(Math.max(1,items.length)*16);this.chunks=[];let cur=null;
@@ -454,8 +454,10 @@ class StaticSet{
   // how many of a chunk's items to draw at this distance (dd = view distance; 0 = all)
   cut(c,cx,cz,dd){if(c.k===-1||!dd)return c.count;const d=Math.hypot(c.cx-cx,c.cz-cz)-c.r;if(d>dd)return 0;
     return c.nl[0]+(d<dd*LODK[1]?c.nl[1]+(d<dd*LODK[2]?c.nl[2]:0):0);}
-  draw(fr,cx,cz,dd){if(!this.chunks)this.build();gl.bindVertexArray(this.vao);gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);let n=0;
+  // sh (shadow pass only): skip chunks that lie beside or beyond the lit area as seen from the sun; they cannot cast into it
+  draw(fr,cx,cz,dd,sh){if(!this.chunks)this.build();gl.bindVertexArray(this.vao);gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);let n=0;
     for(const c of this.chunks){const cnt=this.cut(c,cx,cz,dd);if(!cnt)continue;if(c.k!==-1&&!sphereIn(fr,c.cx,c.cy,c.cz,c.r))continue;
+      if(sh&&c.k!==-1){const dx=c.cx-sh.x,dz=c.cz-sh.z,a=dx*sh.ux+dz*sh.uz,m=sh.R+c.r;if(a<-m||Math.abs(dx*sh.uz-dz*sh.ux)>m)continue;}
       for(let k=0;k<4;k++)gl.vertexAttribPointer(2+k,4,gl.FLOAT,false,STRIDE,c.start*STRIDE+k*16);
       gl.drawElementsInstanced(gl.TRIANGLES,this.cnt,gl.UNSIGNED_SHORT,0,cnt);n+=cnt;}
     return n;}

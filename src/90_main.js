@@ -1,6 +1,6 @@
 // ================= main: rules, simulation step, rendering, boot =================
 const HOUR_SEC=25,SAVE_KEY='ironbay.save.v2';
-function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({v:2,money:G.money,stats:G.stats,qi:G.qi,sound:G.sound,music:G.music,drive:G.drive,camSens:G.camSens,showFps:G.showFps,tips:G.tips,story:G.story,camMode:G.camMode,radio:RADIO.st,up:G.up,photos:G.photos,paint:G.paint,arms:G.arms,wi:G.wi,armor:Math.round(G.armor)}));}catch(e){}}
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({v:2,money:G.money,stats:G.stats,qi:PERF.auto?PERF.uq:G.qi,sound:G.sound,music:G.music,drive:G.drive,camSens:G.camSens,showFps:G.showFps,tips:G.tips,story:G.story,camMode:G.camMode,radio:RADIO.st,up:G.up,photos:G.photos,paint:G.paint,arms:G.arms,wi:G.wi,armor:Math.round(G.armor)}));}catch(e){}}
 function load(){try{let s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');
   if(!s){const o=JSON.parse(localStorage.getItem('ironbay.save.v1')||'null');if(o)s={money:o.money,stats:o.stats,qi:o.qi,sound:o.sound};}
   if(!s)return false;
@@ -315,10 +315,10 @@ function render(dt){
   // shadow map from the sun
   const post=Q.post&&setupRT(W2,H2);setupShadow(Q.shadow);
   const shOn=!!SH.fb&&env.shK>0.02&&!title;let shTx=0;
-  if(shOn){const fx=cam.tx-cam.x,fz=cam.tz-cam.z,fl=Math.hypot(fx,fz)||1;shTx=lightMatrix(cam.tx+fx/fl*Q.shR*0.4,cam.tz+fz/fl*Q.shR*0.4,Q.shR,env.sun);
+  if(shOn){const fx=cam.tx-cam.x,fz=cam.tz-cam.z,fl=Math.hypot(fx,fz)||1;shTx=lightMatrix(cam.tx+fx/fl*Q.shR*0.4,cam.tz+fz/fl*Q.shR*0.4,Q.shR,env.sun);{const hl=Math.hypot(env.sun[0],env.sun[2])||1;SHC.x=cam.tx+fx/fl*Q.shR*0.4;SHC.z=cam.tz+fz/fl*Q.shR*0.4;SHC.ux=env.sun[0]/hl;SHC.uz=env.sun[2]/hl;SHC.R=Q.shR*1.42;}
     gl.bindFramebuffer(gl.FRAMEBUFFER,SH.fb);gl.viewport(0,0,SH.size,SH.size);gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);gl.cullFace(gl.FRONT);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.5,3);
-    gl.useProgram(DEP.p);gl.uniformMatrix4fv(DEP.u.uLVP,false,SH.LVP);SO.draw(SH.FR,0,0,0);BO.draw();for(const b of MB)b.draw();for(const s of SM)s.draw(SH.FR,0,0,0);
+    gl.useProgram(DEP.p);gl.uniformMatrix4fv(DEP.u.uLVP,false,SH.LVP);SO.draw(SH.FR,0,0,0,SHC);BO.draw();for(const b of MB)b.draw();for(const s of SM)s.draw(SH.FR,0,0,0,SHC);
     gl.disable(gl.POLYGON_OFFSET_FILL);gl.cullFace(gl.BACK);}
   gl.bindFramebuffer(gl.FRAMEBUFFER,post?(RT.ms||RT.scene):null);gl.viewport(0,0,W2,H2);
   const fl=G.flash>0?1+G.flash*2.5:1;
@@ -375,21 +375,25 @@ function startGame(){
   fadeTo(()=>{G.state='play';G.hour=G.startHour;for(let i=cars.length-1;i>=0;i--)if(cars[i].mode!=='traffic')cars.splice(i,1);peds.length=0;
     respawnAtSafe();spawnT=0;for(let i=0;i<6;i++)spawner();callWait=2.5;tip('start');if(G.story===0&&HOOKS.openShot)HOOKS.openShot();});
 }
-const PERF={avg:1/60,acc:0,n:0};
+const SHC={x:0,z:0,ux:0,uz:1,R:100};  // shadow caster cull: lit-area centre, horizontal sun direction, radius
+const PERF={avg:1/60,acc:0,n:0,rd:0,slow:0,auto:0};
 let last=0;
 function tick(dt){
   if(G.state==='play'||G.state==='title'||G.state==='busted'||G.state==='downed'){readInput();const sd=dt*(G.slow||1)/* fun: slow motion */,n=Math.ceil(sd/0.02),h=sd/n;for(let i=0;i<n;i++)step(h);}
   else dlgStep(dt);
   updateCamera(dt);updateHUD(dt);auUpdate();
-  PERF.acc+=dt;PERF.n++;if(PERF.acc>2){PERF.avg=PERF.acc/PERF.n;if(PERF.avg>0.026&&G.rs>0.6)G.rs=Math.max(0.6,G.rs-0.1);else if(PERF.avg<0.018&&G.rs<1)G.rs=Math.min(1,G.rs+0.05);PERF.acc=0;PERF.n=0;}
+  const rd=PERF.rd||dt;PERF.rd=0;PERF.acc+=rd;PERF.n++;if(PERF.acc>2){PERF.avg=PERF.acc/PERF.n;if(PERF.avg>0.026&&G.rs>0.6)G.rs=Math.max(0.6,G.rs-0.1);else if(PERF.avg<0.018&&G.rs<1)G.rs=Math.min(1,G.rs+0.05);
+    // under 25 fps for two windows (4 s), or under 30 at the lowest render scale: step the quality tier down (not saved, so the player's own pick stays theirs)
+    if(G.state==='play'&&(PERF.avg>0.04||G.rs<=0.6&&PERF.avg>0.033)&&G.qi>0){if(++PERF.slow>=2){if(!PERF.auto)PERF.uq=G.qi;G.qi--;Q=QUAL[G.qi];G.rs=0.85;PERF.slow=0;PERF.auto=1;toast('画面太卡，已自动降到「'+Q.name+'」画质');}}else PERF.slow=0;
+    PERF.acc=0;PERF.n=0;}
 }
 function frame(now){
   if(!window.__NOLOOP)requestAnimationFrame(frame);
-  const dt=last?Math.min(0.05,(now-last)/1000):1/60;last=now;
+  const dt=last?Math.min(0.05,(now-last)/1000):1/60;PERF.rd=last?Math.min(1,(now-last)/1000):0;last=now;
   tick(dt);render(dt);
 }
 function start(data){
-  load();
+  load();if(/[?&]fps=1/.test(location.search))G.showFps=true;  // ?fps=1: frame counter for phone screenshots
   if(data&&typeof data==='object'){if(typeof data.money==='number')G.money=data.money;if(data.stats&&typeof data.stats==='object')Object.assign(G.stats,data.stats);if(typeof data.hour==='number')G.startHour=data.hour;if(typeof data.story==='number')G.story=clamp(data.story|0,0,STORY.length);}
   Q=QUAL[G.qi];shownMoney=G.money;G.hour=18.9;G.weatherT=3*HOUR_SEC;
   try{window.claude?.hot?.snapshot?.(()=>({money:G.money,stats:G.stats,hour:G.hour,story:G.story}));}catch(e){}

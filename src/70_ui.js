@@ -127,7 +127,7 @@ function updateHUD(dt){
     show($('tAct'),!!ca);if(ca)setText($('tAct'),ca.label);show($('prompt'),false);
   }else{let t='';if(ca)t='E|'+ca.label;else if(nc)t='F|上车';
     show($('prompt'),!!t);if(t){const [k,l]=t.split('|');setText($('pk'),k);setText($('pl'),l);}}
-  if(G.showFps)setText($('fps'),Math.round(1/Math.max(1e-3,PERF.avg))+' fps · '+Q.name+(Q.post?'':' · 无后处理'));
+  if(G.showFps)setText($('fps'),Math.round(1/Math.max(1e-3,PERF.avg))+' fps · '+Q.name+(PERF.auto?'(自动)':'')+' · '+cv.width+'×'+cv.height+' '+Math.round(G.rs*100)+'%'+(Q.post?'':' · 无后处理'));
   for(const f of HOOKS.hud)f(dt);
   drawMinimap();
 }
@@ -165,7 +165,7 @@ function setupUI(){
   $('helpX').onclick=()=>{$('help').hidden=true;};
   $('pz').onclick=()=>setPaused(true);$('resume').onclick=()=>setPaused(false);
   $('home').onclick=()=>{if(G.heat>=1){toast('被警方追捕时不能回安全屋');setPaused(false);return;}if(MS){toast('任务进行中，先完成或放弃任务');setPaused(false);return;}setPaused(false);fadeTo(respawnAtSafe);};
-  for(const b of $('qSeg').children)b.onclick=()=>{G.qi=+b.dataset.q;Q=QUAL[G.qi];G.rs=1;save();syncSeg();};
+  for(const b of $('qSeg').children)b.onclick=()=>{G.qi=+b.dataset.q;Q=QUAL[G.qi];G.rs=1;PERF.auto=0;save();syncSeg();};
   for(const b of $('sSeg').children)b.onclick=()=>{setSound(b.dataset.s==='1');syncSeg();};
   for(const b of $('dSeg').children)b.onclick=()=>{G.drive=b.dataset.d;save();syncSeg();};
   for(const b of $('fSeg').children)b.onclick=()=>{G.showFps=b.dataset.f==='1';$('fps').hidden=!G.showFps;save();syncSeg();};
