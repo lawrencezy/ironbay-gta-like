@@ -122,13 +122,27 @@ function chopEffects(c,dt){
 }
 
 // ---- drawing: the police helicopter's shape (45_ai heliDraw) in the car's frame, civilian colours, y 0 at the skids ----
+// the body as one mesh (M.CAR): a rounded cabin lofted through elliptical sections, glass by where a face sits (windscreen part 1,
+// side windows 3 and 4), a tapering tail boom; built in the frame chopDraw uses (y 0 at the cabin's middle), then centred and squeezed
+const CHOPG=(()=>{const g=new Geo(),NN=14,CX=0,CY=0.025,CZ=-2.14,
+  S=[[-6.9,0.13,0.15,0.6],[-4.6,0.2,0.22,0.45],[-2.9,0.34,0.36,0.36],[-2.25,0.75,0.78,0.2],[-1.8,1.05,1.0,0.08],[-0.8,1.2,1.1,0],[0.4,1.2,1.1,0],[1.35,1.1,1.0,-0.06],
+     [2.05,0.82,0.82,-0.16],[2.45,0.42,0.5,-0.26],[2.6,0.06,0.1,-0.3]];
+  const ring=([z,rx,ry,yc])=>{const o=[];for(let j=0;j<NN;j++){const a=j/NN*TAU,cs=Math.cos(a),sn=Math.sin(a),e=0.8;
+    o.push([Math.sign(cs)*Math.abs(cs)**e*rx-CX,yc+Math.sign(sn)*Math.abs(sn)**e*ry-CY,z-CZ]);}return o;};
+  const R=S.map(ring);
+  for(let i=0;i<R.length-1;i++)for(let j=0;j<NN;j++){const j2=(j+1)%NN,q=[R[i][j],R[i+1][j],R[i+1][j2],R[i][j2]];
+    const mx=(q[0][0]+q[2][0])/2,my=(q[0][1]+q[2][1])/2+CY,mz=(q[0][2]+q[2][2])/2+CZ;
+    let k=0;if(mz>0.75&&my>-0.35)k=1;else if(mz>-0.9&&mz<=0.75&&my>0.05&&my<0.85)k=mx>0?3:4;else if(my<-0.8&&mz>-2.3)k=13;
+    g.faceD(q,[mx,my-(S[i][3]+S[i+1][3])/2,0],WHITE3,k);}
+  const T=R[0];g.faceD(T.slice().reverse(),[0,0,-1],WHITE3,0);
+  return meshBatch(g.mesh(36,[2.4,2.3,9.52]),12);})();
 function chopDraw(c,near){
   const col=c.dead?c.col:(c.col||CHW),st=c.dead?DARK:(c.stripe||CHR),rot=c.rot||0,nt=ENV.nt;
   setFrame(c.x,c.y+1.56,c.z,c.h,c.bp,c.br);
-  cB(0,0,0,2.4,2.2,4.6,col,M.PLAIN);cB(0,0.25,1.6,2.2,1.4,1.6,col,M.GLASS);cB(0,0.3,-4.4,0.5,0.6,5,col,M.PLAIN);cB(0,1.0,-6.6,0.15,1.6,1.1,st,M.PLAIN);
-  cB(0,-0.75,0,2.4,0.35,4.8,st,M.PLAIN);for(const s of [-1,1])cB(s*1.3,-1.5,0,0.12,0.12,4.2,DARK,M.PLAIN);
+  {const r=rotF(0,0.025,-2.14);CHOPG.push(dX+r[0],dY+r[1],dZ+r[2],c.h,2.4,2.3,9.52,c.bp,col[0],col[1],col[2],M.CAR,c.br,0,c.dead?524288:0,0);}
+  cB(0,1.0,-6.6,0.15,1.6,1.1,st,M.PLAIN);for(const s of [-1,1])cB(s*1.1,-1.5,0,0.12,0.12,4.2,DARK,M.PLAIN);
   cB(0,1.3,0,0.4,0.5,0.4,DARK,M.PLAIN);
-  if(near){cB(0,-0.2,0,2.44,0.22,4.64,st,M.PLAIN);for(const s of [-1,1]){cB(s*1.21,0.35,-0.4,0.02,0.8,1.6,col,M.GLASS);for(const z of [-1.3,1.3])cB(s*1.25,-1.22,z,0.1,0.6,0.1,DARK,M.PLAIN);}
+  if(near){for(const s of [-1,1]){cB(s*1.205,-0.42,-0.3,0.02,0.16,3.4,st,M.PLAIN);for(const z of [-1.3,1.3])cB(s*1.05,-1.22,z,0.1,0.6,0.1,DARK,M.PLAIN);}
     cB(0,0.32,-6.1,0.06,0.5,0.9,st,M.PLAIN);}
   for(const a of [0,HPI])cBx(0,1.6,0,0.35,0.06,13,DARK,M.PLAIN,0,rot+a,0);
   cB(0.35,1.0,-6.6,0.06,1.6,0.25,DARK,M.PLAIN,rot*1.7);

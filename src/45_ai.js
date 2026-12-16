@@ -84,8 +84,8 @@ function heliDraw(){
   if(!HELI.on)return;const X=HELI.x,Y=HELI.y,Z=HELI.z,h=HELI.h,pt=clamp(Math.hypot(HELI.vx,HELI.vz)*0.012,0,0.25);
   const B=(lx,ly,lz,sx,sy,sz,c,m,yw=h,p=pt)=>{const r=rotP(lx,ly,lz,h,pt,0);BO.push(X+r[0],Y+r[1],Z+r[2],yw,sx,sy,sz,p,c[0],c[1],c[2],m);};
   const col=C3(0x1d3f7a),wh=C3(0xe8e8ec);
-  B(0,0,0,2.4,2.2,4.6,col,M.PLAIN);B(0,0.25,1.6,2.2,1.4,1.6,col,M.GLASS);B(0,0.3,-4.4,0.5,0.6,5,col,M.PLAIN);B(0,1.0,-6.6,0.15,1.6,1.1,wh,M.PLAIN);
-  B(0,-0.75,0,2.4,0.35,4.8,wh,M.PLAIN);for(const s of [-1,1])B(s*1.3,-1.5,0,0.12,0.12,4.2,DARK,M.PLAIN);
+  {const r=rotP(0,0.025,-2.14,h,pt,0);CHOPG.push(X+r[0],Y+r[1],Z+r[2],h,2.4,2.3,9.52,pt,col[0],col[1],col[2],M.CAR,0,0,0,0);}   // the body mesh of 66_q11_heli.js
+  B(0,1.0,-6.6,0.15,1.6,1.1,wh,M.PLAIN);for(const s of [-1,1]){B(s*1.205,-0.42,-0.3,0.02,0.16,3.4,wh,M.PLAIN);B(s*1.1,-1.5,0,0.12,0.12,4.2,DARK,M.PLAIN);}
   B(0,1.3,0,0.4,0.5,0.4,DARK,M.PLAIN);
   for(const a of [0,HPI])B(0,1.6,0,0.35,0.06,13,DARK,M.PLAIN,h+HELI.rot+a,pt);
   B(0.35,1.0,-6.6,0.06,1.6,0.25,DARK,M.PLAIN,h,HELI.rot*1.7);
