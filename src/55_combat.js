@@ -62,8 +62,8 @@ function shootCar(c,dmg,byPlayer){c.hp-=dmg*0.55;fxp('spark',c.x,c.y+0.9,c.z);if
 // ---- shooters: police officers on foot and gang members ----
 function makeShooter(x,z,team,gun){
   const p=spawnPedAt(x,z,false);p.team=team;p.gun=gun||'pistol';p.state='fight';p.hp=team==='cop'?90:60;p.fireT=1+rnd();p.runV=team==='cop'?5.6:5;p.alert=team==='cop';
-  if(team==='cop'){p.shirt=C3(0x2c4a7a);p.pants=C3(0x1c2533);p.jk=C3(0x1f3558);p.tee=true;p.hs=4;p.cap=C3(0x1b2a44);p.skirt=false;p.phone=false;p.shoe=C3(0x111111);}
-  else{p.jk=C3(0x17181b);p.shirt=C3(0x2a2b30);p.pants=C3(0x15161a);p.phone=false;p.skirt=false;p.hs=pick([0,3]);}
+  if(team==='cop'){p.shirt=C3(0x2c4a7a);p.pants=C3(0x1c2533);p.jk=C3(0x1f3558);p.tee=true;p.hs=0;p.cap=C3(0x1b2a44);p.skirt=false;p.phone=false;p.shoe=C3(0x111111);p.dress=copDress;}
+  else{p.jk=C3(0x17181b);p.shirt=C3(0x2a2b30);p.pants=C3(0x15161a);p.phone=false;p.skirt=false;p.hs=pick([0,3]);p.band=rnd()<0.5?pick(BANDS):null;p.dress=thugDress;}
   return p;
 }
 function fightUpdate(p,dt){
@@ -160,3 +160,11 @@ function escapeUpdate(p,dt){const pp=player.car||player,dx=p.x-pp.x,dz=p.z-pp.z,
   const wob=Math.sin(G.simT*0.6+(p.seed||0))*0.7,ux=dx/d,uz=dz/d,ax=ux*Math.cos(wob)-uz*Math.sin(wob),az=ux*Math.sin(wob)+uz*Math.cos(wob);
   const sp=d<45?4.6:2.4,ox=p.x,oz=p.z;p.x+=ax*sp*dt;p.z+=az*sp*dt;pushOut(p,0.35);p.x=clamp(p.x,XMIN+3,XMAX-3);p.z=clamp(p.z,ZMIN+3,ZMAX-3);
   if(Math.hypot(p.x-ox,p.z-oz)<sp*dt*0.3)p.seed=(p.seed||0)+1.7;p.h=Math.atan2(ax,az);p.ph+=sp*dt*2.8;p.amp=0.95;p.run=1;}
+
+// ---- telling cops and thugs apart without colour: cops wear a peaked cap with a badge and a chest badge; thugs wear dark
+// glasses and a gold chain, half of them a bandana. Drawn through p.dress from drawPed (35_people.js).
+const COPCAP=C3(0x1b2a44),COPBAND=C3(0x0e1626),BADGE=C3(0xd8b24a),SHADES=C3(0x0b0b0d),BANDS=[0xb3242a,0x1d3f8f,0x151515].map(C3);
+function copDress(p,head,part){head(0,0.19,-0.01,0.34,0.11,0.35,COPCAP);head(0,0.12,-0.005,0.315,0.06,0.315,COPBAND);
+  head(0,0.095,0.2,0.27,0.025,0.15,SHADES);head(0,0.16,0.176,0.065,0.06,0.015,BADGE);part(0.12,1.37,0.15,0.07,0.08,0.015,BADGE,0);}
+function thugDress(p,head,part){head(0,0.03,0.138,0.25,0.065,0.02,SHADES);part(0,1.43,0.148,0.2,0.03,0.015,BADGE,0);
+  if(p.band){head(0,0.12,-0.01,0.315,0.1,0.315,p.band);head(0,0.1,-0.19,0.08,0.08,0.06,p.band);}}
