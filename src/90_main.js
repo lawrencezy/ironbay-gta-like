@@ -263,7 +263,7 @@ function step(dt){
 // ---------- drawing the world ----------
 function marker(x,z,c,diamond=true){BG.push(x,1.4,z,0,2.4,2.8,2.4,0,c[0]*0.35,c[1]*0.35,c[2]*0.35,M.GLOW);BG.push(x,0.24,z,0,3.8,0.02,3.8,0,c[0]*0.5,c[1]*0.5,c[2]*0.5,M.RING);
   if(diamond)BO.push(x,2.4+Math.sin(G.simT*2.2+x)*0.2,z,G.simT*1.6,0.62,0.62,0.62,0.785,c[0],c[1],c[2],M.EMIS);}
-function beam(x,z,c,r=7){const k=clamp((Math.hypot(x-cam.x,z-cam.z)-6)/40,0.12,1)*0.55;BG.push(x,28,z,0,2.6,56,2.6,0,c[0]*k,c[1]*k,c[2]*k,M.BEAM);BG.push(x,0.24,z,0,r,0.02,r,0,c[0],c[1],c[2],M.RING);}
+function beam(x,z,c,r=7){const k=clamp((Math.hypot(x-cam.x,z-cam.z)-6)/40,0.12,1)*0.55;BG.push(x,28,z,0,2.6,56,2.6,0,c[0]*k,c[1]*k,c[2]*k,M.BEAM);BG.push(x,0.24,z,0,r*0.8,0.02,r*0.8,0,c[0]*0.55,c[1]*0.55,c[2]*0.55,M.RING);}
 function drawWorldExtras(){
   const t=G.simT,nt=ENV.nt;
   if(G.state!=='title'){
