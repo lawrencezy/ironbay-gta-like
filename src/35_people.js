@@ -137,7 +137,8 @@ function drawPed(p,seat){
       part(kx,fy-0.02,fz+0.06,0.21,0.11,0.33,p.shoe||SHOE[0],a+kb);}
     if(p.skirt)part(0,0.78,0,0.52,0.36,0.34,p.pants,0);}
   // torso
-  const tc=p.jk||p.shirt;part(0,1.25,0,0.5,0.5,0.29,tc,0);part(0,0.95,0,0.43,0.24,0.25,p.pants,0);
+  const br=!seat&&(p.amp||0)<0.08?Math.sin(G.simT*2.1+p.sc*53)*0.011:0;   // standing still, the chest rises and falls a little
+  const tc=p.jk||p.shirt;part(0,1.25+br*0.5,0,0.5+br,0.5+br,0.29+br,tc,0);part(0,0.95,0,0.43,0.24,0.25,p.pants,0);
   if(p.jk&&p.tee!==false)part(0,1.25,0.142,0.18,0.44,0.02,p.shirt===p.jk?TEEW:p.shirt,0,0,0,BO);
   // backpack (Aya always has one, about one walker in five): a rounded pack with a top flap and pocket, straps over the shoulders
   if(p.pack&&!seat){const pc=p.pack;part(0,1.24,-0.235,0.42,0.5,0.19,pc,0);part(0,1.45,-0.24,0.43,0.1,0.21,pc,0);part(0,1.1,-0.34,0.3,0.18,0.06,pc,0);
@@ -145,7 +146,7 @@ function drawPed(p,seat){
   // arms + hands
   for(const s of [-1,1]){
     if(POSE.m&(s<0?1:2)){const o=s<0?0:6;limb(0.33*s,1.44,0,ARM[o],ARM[o+1],ARM[o+2],0.14,0.16,tc);limb(ARM[o],ARM[o+1],ARM[o+2],ARM[o+3],ARM[o+4],ARM[o+5],0.13,0.15,p.ss?p.skin:tc);
-      part(ARM[o+3],ARM[o+4],ARM[o+5],0.12,0.13,0.13,p.skin,0);continue;}
+      part(ARM[o+3],ARM[o+4],ARM[o+5],0.135,0.15,0.14,p.skin,0);continue;}
     let a=-sw*s*0.85*(1+run*0.5);if(seat)a=-1.0;
     const phone=!civ&&p.phone&&(p.state==='idle'||p.state==='wait')&&s===1;if(phone)a=-2.3;
     if(s===-1&&p.punchT>0)a=-1.65*Math.sin(clamp(1-p.punchT/0.34,0,1)*PI);
@@ -153,7 +154,7 @@ function drawPed(p,seat){
     // upper arm and forearm: a little bend at the elbow, more when running; straight when pointing, punching or holding a phone
     const eb=phone||gun||(s===-1&&p.punchT>0)?0:seat?0.55:0.14+0.5*run*(p.amp||0),a2=a-eb,ex=0.33*s,ey=1.44-0.27*Math.cos(a),ez=-0.27*Math.sin(a),hy2=ey-0.27*Math.cos(a2),hz2=ez-0.27*Math.sin(a2);
     limb(ex,1.46,0,ex,ey,ez,0.14,0.16,tc);limb(ex,ey+0.015,ez,ex,hy2,hz2,0.13,0.15,p.ss?p.skin:tc);
-    part(ex,hy2-0.06*Math.cos(a2),hz2-0.06*Math.sin(a2),0.12,0.13,0.13,p.skin,a2);
+    part(ex,hy2-0.065*Math.cos(a2),hz2-0.065*Math.sin(a2),0.135,0.15,0.14,p.skin,a2);
     if(phone)part(0.3,1.44-0.66*Math.cos(a),-0.66*Math.sin(a),0.05,0.16,0.09,PHONEC,a);
     if(s===-1&&!seat&&(gun||p===player))armsModel(p,part,a,gun);}
   // things in hand: phone, umbrella, walking stick
@@ -167,7 +168,7 @@ function drawPed(p,seat){
     part(ux,uy,uz,1.14,0.06,1.14,c,0);part(ux,uy+0.03,uz,1.12,0.06,1.12,c,0,0,0.785);part(ux,uy+0.1,uz,0.4,0.1,0.4,c,0);part(ux,uy+0.2,uz,0.04,0.14,0.04,UMBS,0);}
   if(POSE.cane){const f=Math.sin(p.ph)*0.12;limb(ARM[3],ARM[4]+0.05,ARM[5],-0.32,0.02,0.36+f,0.045,0.045,CANEC);}
   // head + hair: nod, then turn
-  const lk=(st==='flee'||st==='ret'||lying||st==='board'||st==='escape')?0:(p.look||0)+POSE.lk,nod=POSE.nod,hy=1.64;
+  const lk=(st==='flee'||st==='ret'||lying||st==='board'||st==='escape')?0:(p.look||0)+POSE.lk,nod=POSE.nod,hy=1.64+br;
   const cl2=Math.cos(lk),sl2=Math.sin(lk),cn=Math.cos(nod),snd=Math.sin(nod);
   const head=(ox,oy,oz,sx,sy,sz,cc,B=BH)=>{const y1=oy*cn-oz*snd,z0=oy*snd+oz*cn,x1=ox*cl2+z0*sl2,z1=-ox*sl2+z0*cl2;part(x1,hy+y1,z1,sx,sy,sz,cc,nod,0,lk,B);};
   head(0,0,0,0.27,0.3,0.27,p.skin);part(0,1.49,0,0.13,0.1,0.13,p.skin,0);
