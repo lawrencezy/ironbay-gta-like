@@ -200,7 +200,10 @@ void main(){
   vec3 n=normalize(vec3(sin(p.x*0.23+t*1.3)*0.05+sin(p.x*0.61+p.y*0.37+t*2.3)*0.03,1.,cos(p.y*0.19+t*1.1)*0.05+cos(p.x*0.41-p.y*0.53+t*1.9)*0.03));
   N=n;float fr=pow(1.-max(dot(n,V),0.),4.);
   col=mix(vec3(0.03,0.16,0.21),vec3(0.05,0.27,0.31),0.5+0.5*sin(p.x*0.03+p.y*0.05+t*0.2));
-  em=uHor*(0.05+0.36*fr);sp=2.2;
+  // mirrors the sky and the skyline (lit windows at night); a broken band of sun glitter on the small ripples
+  vec3 R=reflect(-V,n);em=mix(envR(R),mix(uHor,uZen,smoothstep(0.,0.6,R.y)),0.5)*(0.05+0.38*fr);
+  float gl=pow(max(dot(R,uSun),0.),40.)*smoothstep(0.55,0.95,vn(p*1.9+vec2(t*0.7,-t*0.5)))*smoothstep(-0.02,0.08,uSun.y);
+  em+=uSunC*gl*2.4;sp=2.2;
  }else if(m==8){float fr=pow(1.-max(dot(N,V),0.),3.);col=vec3(0.05,0.07,0.1);em=uHor*(0.15+0.6*fr);sp=1.4;}
  else if(m==9){col*=0.82+0.2*vn(vW.xz*0.55)+0.1*vn(vW.xz*3.1);}
  else if(m==14){col*=0.92+0.07*vn(vW.xz*1.3)+0.05*vn(vW.xz*7.);}
