@@ -421,12 +421,12 @@ const cubeIB=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,cubeIB);gl.
 const STRIDE=64;
 gl.vertexAttrib4f(6,1,1,1,0);   // tint and part code of a cube (meshes bring their own per vertex)
 // instances `ib` of the unit cube, or of a mesh (12_mesh.js: 10 floats a vertex - position, normal, tint, part code)
-function mkVAO(ib,mesh){const v=gl.createVertexArray();gl.bindVertexArray(v);
+function mkVAO(ib,mesh,start=0){const v=gl.createVertexArray();gl.bindVertexArray(v);
   if(mesh){gl.bindBuffer(gl.ARRAY_BUFFER,mesh.vb);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,40,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,40,12);
     gl.enableVertexAttribArray(6);gl.vertexAttribPointer(6,4,gl.FLOAT,false,40,24);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,mesh.ib);}
   else{gl.bindBuffer(gl.ARRAY_BUFFER,cubeVB);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,cubeIB);}
-  gl.bindBuffer(gl.ARRAY_BUFFER,ib);for(let k=0;k<4;k++){gl.enableVertexAttribArray(2+k);gl.vertexAttribPointer(2+k,4,gl.FLOAT,false,STRIDE,k*16);gl.vertexAttribDivisor(2+k,1);}
+  gl.bindBuffer(gl.ARRAY_BUFFER,ib);for(let k=0;k<4;k++){gl.enableVertexAttribArray(2+k);gl.vertexAttribPointer(2+k,4,gl.FLOAT,false,STRIDE,start*STRIDE+k*16);gl.vertexAttribDivisor(2+k,1);}
   gl.bindVertexArray(null);return v;}
 const fsVAO=gl.createVertexArray();gl.bindVertexArray(fsVAO);
 const fsVB=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,fsVB);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
@@ -459,16 +459,18 @@ class StaticSet{
       cur.x0=Math.min(cur.x0,e[0]-ex);cur.x1=Math.max(cur.x1,e[0]+ex);cur.y0=Math.min(cur.y0,e[1]-ex);cur.y1=Math.max(cur.y1,e[1]+ex);cur.z0=Math.min(cur.z0,e[2]-ex);cur.z1=Math.max(cur.z1,e[2]+ex);});
     for(const c of this.chunks){c.cx=(c.x0+c.x1)/2;c.cy=(c.y0+c.y1)/2;c.cz=(c.z0+c.z1)/2;c.r=Math.hypot(c.x1-c.x0,c.y1-c.y0,c.z1-c.z0)/2;}
     this.f=f;this.orig=f.slice();this.n=items.length;
-    this.buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);gl.bufferData(gl.ARRAY_BUFFER,f,gl.STATIC_DRAW);this.vao=mkVAO(this.buf,this.mesh);
+    this.buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);gl.bufferData(gl.ARRAY_BUFFER,f,gl.STATIC_DRAW);
   }
   // how many of a chunk's items to draw at this distance (dd = view distance; 0 = all)
   cut(c,cx,cz,dd){if(c.k===-1||!dd)return c.count;const d=Math.hypot(c.cx-cx,c.cz-cz)-c.r;if(d>dd)return 0;
     return c.nl[0]+(d<dd*LODK[1]?c.nl[1]+(d<dd*LODK[2]?c.nl[2]:0):0);}
   // sh (shadow pass only): skip chunks that lie beside or beyond the lit area as seen from the sun; they cannot cast into it
-  draw(fr,cx,cz,dd,sh){if(!this.chunks)this.build();gl.bindVertexArray(this.vao);gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);let n=0;
+  draw(fr,cx,cz,dd,sh){if(!this.chunks)this.build();let n=0;
     for(const c of this.chunks){const cnt=this.cut(c,cx,cz,dd);if(!cnt)continue;if(c.k!==-1&&!sphereIn(fr,c.cx,c.cy,c.cz,c.r))continue;
       if(sh&&c.k!==-1){const dx=c.cx-sh.x,dz=c.cz-sh.z,a=dx*sh.ux+dz*sh.uz,m=sh.R+c.r;if(a<-m||Math.abs(dx*sh.uz-dz*sh.ux)>m)continue;}
-      for(let k=0;k<4;k++)gl.vertexAttribPointer(2+k,4,gl.FLOAT,false,STRIDE,c.start*STRIDE+k*16);
+      // The instance offset is fixed even when LOD changes the drawn prefix.
+      if(!c.vao)c.vao=mkVAO(this.buf,this.mesh,c.start);
+      gl.bindVertexArray(c.vao);
       gl.drawElementsInstanced(gl.TRIANGLES,this.cnt,gl.UNSIGNED_SHORT,0,cnt);n+=cnt;}
     return n;}
   show(tag,vis){if(!this.chunks)this.build();const a=this.tags.get(tag);if(!a)return;gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);
