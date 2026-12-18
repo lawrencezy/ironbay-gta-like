@@ -4,7 +4,7 @@
 // bonus for time left; knocks cost a bit. Run out of time at a stop and the line ends with what you have earned.
 // Runs as a side mission (MS k 'bus') so the objective pill, timer and target beam just work. Records in kv('bus').
 const BUSD={x:2*P-R/2-1.6,z:7*P+P/2,bx:2*P-R/2+1.6,bz:7*P+P/2,bh:0,name:'西岭公交总站'};
-const BUSR={runs:0,best:0,total:0,pax:0};
+const BUSR={runs:0,best:0,total:0,pax:0,done:0};
 {const s=kv('bus');if(s&&typeof s==='object')for(const f in BUSR)if(typeof s[f]==='number')BUSR[f]=Math.max(0,Math.floor(s[f]));}
 const BUS={ms:null,stops:[],i:0,dwell:0,cash:0,pax:0,hp:null,waiting:[]};
 const BUS_C=[0.15,0.55,1];
@@ -37,7 +37,7 @@ function busSave(){kvSet('bus',BUSR);}
 function busEnd(ok){
   const m=MS;busClear();if(m&&m.ents.car)m.ents.car.mission=false;MS=null;BUS.ms=null;
   BUSR.runs++;BUSR.total+=BUS.cash;BUSR.pax+=BUS.pax;if(BUS.cash>BUSR.best)BUSR.best=BUS.cash;busSave();
-  if(ok){G.stats.missions++;banner('跑完一趟','载了 '+BUS.pax+' 人 · 共 $'+BUS.cash+(BUS.cash>=BUSR.best?' · 新纪录':''),'y');sfx('ok');}
+  if(ok){BUSR.done++;busSave();G.stats.missions++;banner('跑完一趟','载了 '+BUS.pax+' 人 · 共 $'+BUS.cash+(BUS.cash>=BUSR.best?' · 新纪录':''),'y');sfx('ok');}
   save();}
 const busDepotCar=()=>cars.find(o=>o.depot&&!o.dead&&o.mode==='parked'&&Math.hypot(o.x-BUSD.bx,o.z-BUSD.bz)<25);
 function busDepot(){   // a bus waits in the lane at the depot while you are near; it goes when you are far and nobody took it
