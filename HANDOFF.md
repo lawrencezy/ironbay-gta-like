@@ -178,6 +178,7 @@
 
 ## 10. 进度日志（新的写在最上面）
 
+- **2026-12-19 清晨（Claude Opus 5.5）**：v0.8.20 防盗器，`src/66_q22_alarm.js`。包一层 `enterCar`：停着的别人的车第一次被上时（`c.alarmTried`）按 `ALARM_HI` 或 0.3 的概率响 8 秒；任务进行中不响。响的时候 50 米内有警车或 35 米内有警察就 `addHeat(1)` 一次。
 - **2026-12-19 清晨（Claude Opus 5.5）**：v0.8.19 测速点，`src/66_q21_speedcam.js`。`CAMS_DEF` 列 8 个路段中点（轴向、路号、街区号、名字），`scamBuild` 第一次 step 时建，路面有楼就跳过。车穿过摄像头那条线（沿路方向的符号变了）就 `scamHit`；纪录存 `kv('speedcam')`。
 - **2026-12-19 清晨（Claude Opus 5.5）**：v0.8.18 港口收车单，`src/66_q20_export.js`。`EXP` 存在 `kv('export')`；交车点 `EXP_AT` 在码头两台吊机之间（x 684.5, z 290）。`expWant` 排除自己的车、任务车、警车和直升机；`expSell` 用 `exitCar(true)` 下车后把车移走。大地图左下角的单子由 `expMap` 在 `big` 时画。
 - **2026-12-19 清晨（Claude Opus 5.5）**：v0.8.17 跳伞，`src/66_q19_chute.js`。它再包一层 `exitCar`：直升机离地超过 20 米时跳出自由落体（飞机记在 `PARA.wreck`，落地即 `explode`），停在楼顶时是开伞起跳。`playerJump` 在空中开伞，`playerFoot` 在 `PARA.on` 时换成自己的物理；只有低于楼顶才用 `pushOut`，碰到楼顶会从最近的边滑下去。镜头在 `75_camera.js` 里按 `PARA` 拉远。
