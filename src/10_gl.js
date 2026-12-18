@@ -15,6 +15,7 @@ M.SHOP=24; /* life: shopfront (p1=0, shutters at night), market stall (p1=1, tar
 M.CAR=25; /* meshes: vehicle bodies and wheels - paint, glass, lamps, tyres by the vertex part code (12_mesh.js, 34_carmesh.js) */
 M.SOFT=26; /* meshes: matt, lit softly (people, foliage): instance colour x vertex tint */
 M.ROOF=27; /* roof meshes: tiled slopes in the instance colour, gable ends in the wall colour packed in p1 */
+M.BEACON=30; /* aircraft warning light on a roof mast: dim red by day, slow bright pulse at night (66_q16_roofs.js) */
 M.AO=29; /* contact shading on the ground: a strip that darkens toward its local -z side and fades at its ends (66_q13_ao.js) */
 M.HOUSE=28; /* house walls: weatherboards, one row of windows with rooms behind, a front door on the side the fraction names
                (.1 -x, .3 +x, .5 -z, .7 +z; +.05: in the last bay instead of the middle one; no fraction: no door, an upper floor) */
@@ -124,6 +125,8 @@ void main(){
   if(m==11||m==12)I*=smoothstep(1.5,9.,dist);
   o=vec4(col*I*uGlow*uEm*(1.-fog),1.);return;}
  if(m==7){o=vec4(mix(col*uEm,uFog,fog*0.75),1.);return;}
+ if(m==30){float bt=fract(uT*0.42+h21(floor(vW.xz*0.5)));float k=smoothstep(0.,0.06,bt)*(1.-smoothstep(0.22,0.34,bt));
+  o=vec4(mix(col*(0.25+0.75*k)*mix(0.5,1.7,uNt)*uEm,uFog,fog*0.6),1.);return;}
  float ao=1.;
  if(m==1||m==2){
   // building walls: 1 offices (a share of the towers are glass curtain walls), 2 flats. Windows are worked out from the wall's size;

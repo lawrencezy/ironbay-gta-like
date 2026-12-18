@@ -97,7 +97,7 @@ function tower(x0,z0,x1,z1,h,col,face){
     if(h>60&&R0()<0.5){const h3=h*0.12,c0=a0+(a1-a0)*0.2,c1=a1-(a1-a0)*0.2,e0=b0+(b1-b0)*0.2,e1=b1-(b1-b0)*0.2;SB(c0,top,e0,c1,top+h3,e1,col,M.BLD+0.6);a0=c0;a1=c1;b0=e0;b1=e1;top+=h3;}}
   if(R0()<0.35)SB(a0-0.05,top-1.0,b0-0.05,a1+0.05,top-0.4,b1+0.05,pick([0xbfe8ff,0xffe2a8,0xff8fb0].map(C3),R0),M.NLAMP);
   roofStuff(a0,b0,a1,b1,top,true,face);
-  COL(x0,z0,x1,z1,top,'b');FOOT.push([x0,z0,x1,z1,top]);BLDS.push({x0,z0,x1,z1,h,top,m:M.BLD,d:'tower',face,col});
+  COL(x0,z0,x1,z1,top,'b');FOOT.push([x0,z0,x1,z1,top]);BLDS.push({x0,z0,x1,z1,h,top,m:M.BLD,d:'tower',face,col,rr:[a0,b0,a1,b1]});
 }
 // which way a lot faces the street: yaw of the outward normal of its outermost side
 function lotFace(L,b){const o=[];if(L[0]<=b.ix0+0.01)o.push(-HPI);if(L[2]>=b.ix1-0.01)o.push(HPI);if(L[1]<=b.iz0+0.01)o.push(PI);if(L[3]>=b.iz1-0.01)o.push(0);return o.length?pick(o,R0):null;}
