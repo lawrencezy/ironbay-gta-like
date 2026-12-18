@@ -153,7 +153,7 @@
 - [ ] **11. README 顶部的动图。** 十秒以内、8 MB 以内：标题页无人机镜头 → 白天开车 → 黄昏海滨 → 雨夜追捕，各两三秒。
   做法：写 `test/record.py`：`__NOLOOP` 下每帧 `tick(1/30)` + `render`，用 `canvas.toDataURL('image/jpeg',0.8)` 取帧存盘；`ffmpeg -framerate 30 -i f_%04d.jpg -vf "fps=15,scale=640:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=bayer:bayer_scale=4" docs/hero.gif`。软件渲染每秒只有几帧，三百帧要几分钟，正常。放在 README 标题下面、截图上面。
 - [x] **12. 链接的预览图。**（v0.8.1 做了：`docs/og.jpg` 由 `build.js` 拷进 `dist/`，没改工作流） 把链接贴到聊天软件里时显示一张图：`src/shell.html` 加 `og:image` 和 `twitter:card`，图用 `docs/shot_title.jpg`；`.github/workflows/pages.yml` 的构建步骤后面加一行把它拷进 `dist/`，地址就是试玩地址后面加文件名。
-- [ ] **13. 拍照模式。** 暂停菜单里加「拍照」：隐藏界面，镜头可以绕着人或车转、拉远拉近、调时间，「保存图片」把画面存成 PNG，右下角带一行小字「铁湾 Iron Bay」。让玩的人有东西可以发出去。
+- [x] **13. 拍照模式。**（v0.8.9 完成，`66_q17_photo.js`） 暂停菜单里加「拍照」：隐藏界面，镜头可以绕着人或车转、拉远拉近、调时间，「保存图片」把画面存成 PNG，右下角带一行小字「铁湾 Iron Bay」。让玩的人有东西可以发出去。
 - [x] **14. 标题页镜头之间**（v0.8.8 完成）加半秒的淡出淡入；第二个镜头挑车时优先挑跑车和肌肉车。
 
 ### 第四梯队：真机
@@ -178,6 +178,7 @@
 
 ## 10. 进度日志（新的写在最上面）
 
+- **2026-12-19 清晨（Claude Opus 5.5）**：v0.8.9 拍照模式 `66_q17_photo.js`：游戏保持 `pause`，用 `cam.shot=photoCam` 接管镜头。`#app.photo` 隐藏除画布和拍照栏外的所有界面。保存时先 `render()`，再把 WebGL 画布画到 2D 画布上加水印，然后 `toBlob` 下载。离开拍照时恢复 `G.hour`。镜头靠近停着的车时会抬到车顶上方。
 - **2026-12-19 清晨（Claude Opus 5.5）**：v0.8.8 片头：`titleCam` 算 `TITLE.fade`（每个镜头首尾各 0.3 秒），合成时乘到 `uExpo` 上；挑车时跑车和肌肉车的距离减 160 米。`vg_test2.mjs` 在 SwiftShader 上偶尔第一次跑会崩，再跑一次通过，v0.8.6 时也出现过，跟这几版改动无关。
 - **2026-12-19 清晨（Claude Opus 5.5）**：v0.8.7 警灯照亮周围：`FS` 加 `uPL[2]`（位置和强度）、`uPC[2]`（颜色），`90_main.js` 每帧挑离镜头 70 米内最近的两辆开警灯的警车，颜色跟 `30_vehicles.js` 的闪烁相位一致；衰减 `smoothstep(26,4,d)*smoothstep(0.8,3.5,d)/(1+0.05d²)`，近处那段压低免得把警车自己照成一块蓝。
 - **2026-12-19 清晨（Claude Opus 5.5）**：v0.8.6 镜头光斑：`COMP_FS` 加 `uFl/uFlC/uSunP`，`90_main.js` 每帧把太阳投到屏幕，沿太阳方向每 5 米用 `query()` 查楼的碰撞盒（`top` 高过射线就算挡住，`FLO` 渐变），再乘上画面边缘、太阳高度、夜、雨、云。最初用场景亮度判断遮挡，太阳亮度达不到阈值，改成碰撞盒射线。
