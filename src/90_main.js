@@ -231,6 +231,10 @@ function busted(){if(G.state!=='play')return;$('toasts').textContent='';storyFai
   if(player.car){player.car.gas=0;player.car.nitroOn=false;}banner('被捕了','罚款 $'+fmt(fine),'bad');sfx('fail');}
 function downed(){if(G.state!=='play')return;$('toasts').textContent='';storyFailLater('你倒下了');G.state='downed';G.overT=3.4;const fee=Math.min(G.money,Math.round(G.money*0.08)+80);G.money-=fee;
   banner('你倒下了','医药费 $'+fmt(fee),'bad');sfx('fail');}
+function spawnPersonalCar(){
+  for(let i=cars.length-1;i>=0;i--)if(cars[i].mine||Math.hypot(cars[i].x-SAFE.carX,cars[i].z-SAFE.carZ)<3)cars.splice(i,1);
+  const c=new Car('sports',SAFE.carX,SAFE.carZ,SAFE.carH,'parked');c.mine=true;c.paintI=G.paint??0;c.col=C3(PAINTS[c.paintI]);applyUpgrades(c);c.hp=c.hpMax;cars.push(c);
+}
 function respawnAtSafe(){
   for(const f of HOOKS.reset)f();
   for(let i=cars.length-1;i>=0;i--)if(cars[i].mode==='police')cars.splice(i,1);
@@ -238,9 +242,7 @@ function respawnAtSafe(){
   G.heat=0;G.bustT=0;G.seenT=0;G.evade=0;G.lastSeen=null;G.evT=0;G.knownT=0;HELI.on=false;
   if(player.car){player.car.mode='parked';player.car.driver=false;player.car.gas=0;}
   Object.assign(player,{state:'foot',hp:100,bp:0,yo:0,vy:0,car:null,vx:0,vz:0,x:SAFE.sx,z:SAFE.sz,h:PI,air:false});player.y=ground(player.x,player.z);
-  if(!cars.some(c=>c.mine&&!c.dead&&Math.hypot(c.x-SAFE.carX,c.z-SAFE.carZ)<40)){
-    for(let i=cars.length-1;i>=0;i--)if(cars[i].mine||Math.hypot(cars[i].x-SAFE.carX,cars[i].z-SAFE.carZ)<3)cars.splice(i,1);
-    const c=new Car('sports',SAFE.carX,SAFE.carZ,SAFE.carH,'parked');c.mine=true;c.paintI=G.paint??0;c.col=C3(PAINTS[c.paintI]);applyUpgrades(c);c.hp=c.hpMax;cars.push(c);}
+  if(!cars.some(c=>c.mine&&!c.dead&&Math.hypot(c.x-SAFE.carX,c.z-SAFE.carZ)<40))spawnPersonalCar();
   cam.yaw=PI-0.35;cam.ptch=0.05;cam.occ=1;cam.dragT=0;
 }
 let fading=false;
