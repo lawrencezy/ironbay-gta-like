@@ -15,8 +15,8 @@ function segBox(x0,z0,x1,z1,bx0,bz0,bx1,bz1){let t0=0,t1=1;const dx=x1-x0,dz=z1-
   if(Math.abs(dz)<1e-9){if(z0<bz0||z0>bz1)return false;}else{let a=(bz0-z0)/dz,b=(bz1-z0)/dz;if(a>b){const t=a;a=b;b=t;}if(a>t0)t0=a;if(b<t1)t1=b;if(t0>t1)return false;}
   return true;}
 // exact line of sight past building footprints (the game's los() samples every 4 m)
-function losExact(x0,z0,x1,z1){query((x0+x1)/2,(z0+z1)/2,Math.hypot(x1-x0,z1-z0)/2+1,CVQ2);
-  for(const b of CVQ2)if(b.k==='b'&&b.top>3&&segBox(x0,z0,x1,z1,b.x0,b.z0,b.x1,b.z1))return false;return true;}
+function losExact(x0,z0,x1,z1,minTop=3){query((x0+x1)/2,(z0+z1)/2,Math.hypot(x1-x0,z1-z0)/2+1,CVQ2);
+  for(const b of CVQ2)if(b.k==='b'&&b.top>minTop&&segBox(x0,z0,x1,z1,b.x0,b.z0,b.x1,b.z1))return false;return true;}
 // segment against a car's footprint grown by pad
 function segCar(x0,z0,x1,z1,c,pad){const cs=Math.cos(c.h),sn=Math.sin(c.h),ax=x0-c.x,az=z0-c.z,bx=x1-c.x,bz=z1-c.z,hw=c.m.w/2+pad,hl=c.m.l/2+pad;
   return segBox(ax*cs-az*sn,ax*sn+az*cs,bx*cs-bz*sn,bx*sn+bz*cs,-hw,-hl,hw,hl);}

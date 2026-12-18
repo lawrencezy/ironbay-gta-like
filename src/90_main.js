@@ -141,7 +141,9 @@ function policeTick(dt){
   }else{G.heat=Math.max(0,G.heat-dt*0.03);G.evade=0;G.lastSeen=null;G.evT=0;G.seenT=0;G.knownT=0;}
   const ps=player.car?player.car.spd:Math.hypot(player.vx,player.vz);let close=false;const br=player.car?10.5:14;
   for(const c of chasing)if(Math.hypot(c.x-pp.x,c.z-pp.z)<br&&c.spd<5)close=true;
-  for(const q of peds)if(q.team==='cop'&&!q.ko&&q.state==='fight'&&Math.hypot(q.x-pp.x,q.z-pp.z)<(player.car?4:2.6))close=true;
+  // Include full-height fences (like the 2.6 m site wall) when checking an officer's reach.
+  for(const q of peds)if(q.team==='cop'&&!q.ko&&q.state==='fight'&&Math.hypot(q.x-pp.x,q.z-pp.z)<(player.car?4:2.6)
+    &&losExact(q.x,q.z,pp.x,pp.z,2))close=true;
   if(lvl>0&&close&&ps<2.6)G.bustT+=dt;else G.bustT=Math.max(0,G.bustT-dt*1.5);
   if(G.bustT>2.6)busted();
 }
