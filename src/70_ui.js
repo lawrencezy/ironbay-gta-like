@@ -197,7 +197,8 @@ function setupUI(){
       const r=Math.hypot(dx,dy),RR=56;if(r>RR){dx*=RR/r;dy*=RR/r;}joy.vx=dx/RR;joy.vy=-dy/RR;knob.style.transform=`translate(${dx}px,${dy}px)`;}
     else if(e.pointerId===drag.id){cam.dx+=e.clientX-drag.lx;cam.dy+=e.clientY-drag.ly;drag.lx=e.clientX;drag.ly=e.clientY;}
   });
-  const up=e=>{if(e.pointerId===joy.id){joy.id=null;joy.vx=joy.vy=0;jb.classList.remove('on');}if(e.pointerId===drag.id)drag.id=null;};
+  const releaseJoy=()=>{joy.id=null;joy.vx=joy.vy=0;jb.classList.remove('on');};
+  const up=e=>{if(e.pointerId===joy.id)releaseJoy();if(e.pointerId===drag.id)drag.id=null;};
   addEventListener('pointerup',up);addEventListener('pointercancel',up);
   addEventListener('keydown',e=>{
     if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(e.code)&&G.state!=='title')e.preventDefault();
@@ -210,7 +211,7 @@ function setupUI(){
     else if(e.code==='Space'&&!player.car)act('jump');else if(e.code==='KeyQ')act('attack');else if(e.code==='Tab')act('weapon');else if(e.code==='KeyC')act('cam');else if(e.code==='KeyR')act('radio');
   });
   addEventListener('keyup',e=>{keys[e.code]=false;});
-  addEventListener('blur',()=>{for(const k in keys)keys[k]=false;for(const k in btn)btn[k]=false;});
+  addEventListener('blur',()=>{releaseJoy();for(const k in keys)keys[k]=false;for(const k in btn)btn[k]=false;});
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&G.state==='play')setPaused(true);});
   const portrait=()=>{$('rot').hidden=!(IS_TOUCH&&innerHeight>innerWidth);};portrait();addEventListener('resize',portrait);
   $('fps').hidden=!G.showFps;

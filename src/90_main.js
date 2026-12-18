@@ -112,9 +112,22 @@ function exitCar(force){
   if(!force&&c.spd>8){toast('先减速再下车');return;}
   c.mode='parked';c.driver=false;c.gas=0;c.brake=1;c.hb=true;c.nitroOn=false;c.steerIn=0;
   const fx=Math.sin(c.h),fz=Math.cos(c.h),k=c.m.w/2+0.75;
+  // Use the same vehicle clearance as playerFoot so a neighbour won't shove us on exit.
+  function blocked(x,z){
+    if(pointBlocked(x,z,0.45))return true;
+    for(const other of cars){
+      if(other===c||(x-other.x)**2+(z-other.z)**2>60)continue;
+      const n=circles(other,CA);
+      for(let i=0;i<n;i++){
+        const q=CA[i];
+        if((x-q[0])**2+(z-q[1])**2<(q[2]+0.4)**2)return true;
+      }
+    }
+    return false;
+  }
   let px=c.x+fz*k,pz=c.z-fx*k;
-  if(pointBlocked(px,pz,0.45)){px=c.x-fz*k;pz=c.z+fx*k;}
-  if(pointBlocked(px,pz,0.45)){px=c.x-fx*(c.m.l/2+0.8);pz=c.z-fz*(c.m.l/2+0.8);}
+  if(blocked(px,pz)){px=c.x-fz*k;pz=c.z+fx*k;}
+  if(blocked(px,pz)){px=c.x-fx*(c.m.l/2+0.8);pz=c.z-fz*(c.m.l/2+0.8);}
   player.x=px;player.z=pz;player.h=c.h;player.vx=c.vx*0.3;player.vz=c.vz*0.3;player.y=Math.max(ground(px,pz),c.y);player.air=player.y>ground(px,pz)+0.3;player.vy=0;player.state='foot';player.car=null;sfx('door');
 }
 function ejectPlayer(){if(!player.car)return;const c=player.car;exitCar(true);knock(player,{vx:c.vx*0.6+(rnd()-0.5)*6,vz:c.vz*0.6+(rnd()-0.5)*6,spd:6},true);}
@@ -141,7 +154,9 @@ function policeTick(dt){
   }else{G.heat=Math.max(0,G.heat-dt*0.03);G.evade=0;G.lastSeen=null;G.evT=0;G.seenT=0;G.knownT=0;}
   const ps=player.car?player.car.spd:Math.hypot(player.vx,player.vz);let close=false;const br=player.car?10.5:14;
   for(const c of chasing)if(Math.hypot(c.x-pp.x,c.z-pp.z)<br&&c.spd<5)close=true;
-  for(const q of peds)if(q.team==='cop'&&!q.ko&&q.state==='fight'&&Math.hypot(q.x-pp.x,q.z-pp.z)<(player.car?4:2.6))close=true;
+  // Include full-height fences (like the 2.6 m site wall) when checking an officer's reach.
+  for(const q of peds)if(q.team==='cop'&&!q.ko&&q.state==='fight'&&Math.hypot(q.x-pp.x,q.z-pp.z)<(player.car?4:2.6)
+    &&losExact(q.x,q.z,pp.x,pp.z,2))close=true;
   if(lvl>0&&close&&ps<2.6)G.bustT+=dt;else G.bustT=Math.max(0,G.bustT-dt*1.5);
   if(G.bustT>2.6)busted();
 }
@@ -218,6 +233,10 @@ function busted(){if(G.state!=='play')return;$('toasts').textContent='';storyFai
   if(player.car){player.car.gas=0;player.car.nitroOn=false;}banner('被捕了','罚款 $'+fmt(fine),'bad');sfx('fail');}
 function downed(){if(G.state!=='play')return;$('toasts').textContent='';storyFailLater('你倒下了');G.state='downed';G.overT=3.4;const fee=Math.min(G.money,Math.round(G.money*0.08)+80);G.money-=fee;
   banner('你倒下了','医药费 $'+fmt(fee),'bad');sfx('fail');}
+function spawnPersonalCar(){
+  for(let i=cars.length-1;i>=0;i--)if(cars[i].mine||Math.hypot(cars[i].x-SAFE.carX,cars[i].z-SAFE.carZ)<3)cars.splice(i,1);
+  const c=new Car('sports',SAFE.carX,SAFE.carZ,SAFE.carH,'parked');c.mine=true;c.paintI=G.paint??0;c.col=C3(PAINTS[c.paintI]);applyUpgrades(c);c.hp=c.hpMax;cars.push(c);
+}
 function respawnAtSafe(){
   for(const f of HOOKS.reset)f();
   for(let i=cars.length-1;i>=0;i--)if(cars[i].mode==='police')cars.splice(i,1);
@@ -225,9 +244,7 @@ function respawnAtSafe(){
   G.heat=0;G.bustT=0;G.seenT=0;G.evade=0;G.lastSeen=null;G.evT=0;G.knownT=0;HELI.on=false;
   if(player.car){player.car.mode='parked';player.car.driver=false;player.car.gas=0;}
   Object.assign(player,{state:'foot',hp:100,bp:0,yo:0,vy:0,car:null,vx:0,vz:0,x:SAFE.sx,z:SAFE.sz,h:PI,air:false});player.y=ground(player.x,player.z);
-  if(!cars.some(c=>c.mine&&!c.dead&&Math.hypot(c.x-SAFE.carX,c.z-SAFE.carZ)<40)){
-    for(let i=cars.length-1;i>=0;i--)if(cars[i].mine||Math.hypot(cars[i].x-SAFE.carX,cars[i].z-SAFE.carZ)<3)cars.splice(i,1);
-    const c=new Car('sports',SAFE.carX,SAFE.carZ,SAFE.carH,'parked');c.mine=true;c.paintI=G.paint??0;c.col=C3(PAINTS[c.paintI]);applyUpgrades(c);c.hp=c.hpMax;cars.push(c);}
+  if(!cars.some(c=>c.mine&&!c.dead&&Math.hypot(c.x-SAFE.carX,c.z-SAFE.carZ)<40))spawnPersonalCar();
   cam.yaw=PI-0.35;cam.ptch=0.05;cam.occ=1;cam.dragT=0;
 }
 let fading=false;
