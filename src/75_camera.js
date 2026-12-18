@@ -44,6 +44,7 @@ function updateCamera(dt){
   if(car){const m=car.m;dT=(m.l*0.95+2.6+m.h*0.9)*mode.car[0]+Math.min(sp,50)*0.035;elT=mode.car[1];sideT=0;lhT=m.h*0.55+0.25;}
   else{dT=mode.foot[0];elT=mode.foot[1];sideT=mode.foot[2];lhT=1.45;}
   dT*=1+pk*(car?0.45:0.25);if(!car)sideT*=1-pk*0.6;elT+=pk*0.05;
+  if(!car&&PARA.on){sideT=0;if(PARA.open){dT+=4.5;elT=Math.max(0.04,elT-0.1);lhT=3.4;}else{dT+=2;elT+=0.2;}}   // under a canopy: back and low enough to see it
   const kk=cam.inCar!==!!car?2.2:4;cam.inCar=!!car;
   cam.d=damp(cam.d,dT,kk,dt);cam.el=damp(cam.el??elT,elT,kk,dt);cam.side=damp(cam.side,sideT,kk,dt);cam.lh=damp(cam.lh,lhT,kk,dt);
   if(car){

@@ -178,6 +178,7 @@
 
 ## 10. 进度日志（新的写在最上面）
 
+- **2026-12-19 清晨（Claude Opus 5.5）**：v0.8.17 跳伞，`src/66_q19_chute.js`。它再包一层 `exitCar`：直升机离地超过 20 米时跳出自由落体（飞机记在 `PARA.wreck`，落地即 `explode`），停在楼顶时是开伞起跳。`playerJump` 在空中开伞，`playerFoot` 在 `PARA.on` 时换成自己的物理；只有低于楼顶才用 `pushOut`，碰到楼顶会从最近的边滑下去。镜头在 `75_camera.js` 里按 `PARA` 拉远。
 - **2026-12-19 清晨（Claude Opus 5.5）**：v0.8.16 车库（`src/66_q18_garage.js`）：`GAR={model,col,n}` 存在 `kv('garage')`；家门口 `SAFE.car*` 6 米内开着别的车时，`garCtx` 给出「收进车库」。旧车变普通车，新车 `mine=true` 并 `applyUpgrades`，`G.paint` 清空（车间喷漆后又会覆盖 `GAR.col`）。`spawnPersonalCar` 改成按 `GAR.model` 生成。车位的橙框只在能收的时候画。
 - **2026-12-19 清晨（Claude Opus 5.5）**：v0.8.15 夕阳光晕：`COMP_FS` 从每个像素朝 `uSunP` 走 22 步，累加比地平线颜色亮（`uGrT=0.8*亮度(env.hor)`，背光的墙不算）的天空，权重每步乘 0.93。`uGr` 在 JS 里按太阳在镜头前方、高度 -0.03 到 0.6、白天、无雨、云少算出并缓动（`GRS`），强度 `GRK=0.12`。街上视角主要是光晕，真正一条条的光柱要楼群正好挡在太阳前，还可以再加强（清单 6）。
 - **2026-12-19 清晨（Claude Opus 5.5）**：v0.8.14 竖屏镜头：`pk=clamp((1-asp)/0.55,0,1)`；`updateCamera` 里车上距离乘 `1+0.45pk`、走路乘 `1+0.25pk`，视野上限加 0.22；`dialogueCam` 距离乘 `1+0.35pk`、视野上限加 0.3。横屏 `pk=0`，镜头不变。
