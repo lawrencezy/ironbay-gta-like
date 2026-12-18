@@ -12,7 +12,8 @@ const DLY_DEF={
   drift:{t:'一次漂移拿 300 分',n:300,best:'drift'},
   mission:{t:'完成 1 个任务或挑战',n:1,v:()=>G.stats.missions|0},
   bus:{t:'开公交跑完一趟线',n:1,v:()=>typeof BUSR!=='undefined'?BUSR.done:0,ok:()=>typeof BUSR!=='undefined'},
-  cashvan:{t:'撞停一辆运钞车',n:1,v:()=>typeof CV!=='undefined'?CV.n:0,ok:()=>typeof CV!=='undefined'}};
+  cashvan:{t:'撞停一辆运钞车',n:1,v:()=>typeof CV!=='undefined'?CV.n:0,ok:()=>typeof CV!=='undefined'},
+  hit:{t:'完成 1 份电话亭合约',n:1,v:()=>typeof HITR!=='undefined'?HITR.n:0,ok:()=>typeof HITR!=='undefined'}};
 const DLY={day:'',keys:[],base:{},best:{speed:0,drift:0},done:[],all:false};
 const dlyDay=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();};
 {const s=kv('daily');if(s&&typeof s.day==='string'&&Array.isArray(s.keys)&&s.keys.length===3&&s.keys.every(k=>DLY_DEF[k])){

@@ -178,6 +178,7 @@
 
 ## 10. 进度日志（新的写在最上面）
 
+- **2026-12-19 清晨（Claude Opus 5.5）**：v0.8.25 电话亭合约（src/66_q26_hit.js，测试 render/hit.mjs）：3 个电话亭，目标 boss 外形加 2 个 makeShooter 保镖，被惊动后 escape，撞倒按车速扣血，kv('hit')。
 - **2026-12-19 清晨（Claude Opus 5.5）**：v0.8.24 每日挑战加入公交（BUSR.done，只算跑完的线）和运钞车（CV.n），挑战池共 10 项。
 - **2026-12-19 清晨（Claude Opus 5.5）**：v0.8.23 街头运钞车，`src/66_q25_cashvan.js`。没有任务、没被通缉时 `CV.next` 倒数，到了就像 `spawnTraffic` 一样在视线外放一辆 `armored`（`c.mission=true`，免得被 spawner 收走）。`hp<175` 或炸了就 `cvBurst`：停车、掉钱袋（`CV.bags`，自己算抛物线和拾取）、把通缉补到 2。
 - **2026-12-19 清晨（Claude Opus 5.5）**：v0.8.22 公交司机，`src/66_q24_bus.js`。总站 `BUSD` 在 (2,7) 街区西侧；总站的车由 `busDepot` 自己生成和收走（带 `c.depot`），没往 `SPOTS` 里加，因为 `worldSig` 会数 `SPOTS`。线路是连着五次 `randDest`，作为副任务 `MS.k='bus'` 跑，等车的人在 `MS.ents.wait`。
