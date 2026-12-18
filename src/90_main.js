@@ -112,9 +112,22 @@ function exitCar(force){
   if(!force&&c.spd>8){toast('先减速再下车');return;}
   c.mode='parked';c.driver=false;c.gas=0;c.brake=1;c.hb=true;c.nitroOn=false;c.steerIn=0;
   const fx=Math.sin(c.h),fz=Math.cos(c.h),k=c.m.w/2+0.75;
+  // Use the same vehicle clearance as playerFoot so a neighbour won't shove us on exit.
+  function blocked(x,z){
+    if(pointBlocked(x,z,0.45))return true;
+    for(const other of cars){
+      if(other===c||(x-other.x)**2+(z-other.z)**2>60)continue;
+      const n=circles(other,CA);
+      for(let i=0;i<n;i++){
+        const q=CA[i];
+        if((x-q[0])**2+(z-q[1])**2<(q[2]+0.4)**2)return true;
+      }
+    }
+    return false;
+  }
   let px=c.x+fz*k,pz=c.z-fx*k;
-  if(pointBlocked(px,pz,0.45)){px=c.x-fz*k;pz=c.z+fx*k;}
-  if(pointBlocked(px,pz,0.45)){px=c.x-fx*(c.m.l/2+0.8);pz=c.z-fz*(c.m.l/2+0.8);}
+  if(blocked(px,pz)){px=c.x-fz*k;pz=c.z+fx*k;}
+  if(blocked(px,pz)){px=c.x-fx*(c.m.l/2+0.8);pz=c.z-fz*(c.m.l/2+0.8);}
   player.x=px;player.z=pz;player.h=c.h;player.vx=c.vx*0.3;player.vz=c.vz*0.3;player.y=Math.max(ground(px,pz),c.y);player.air=player.y>ground(px,pz)+0.3;player.vy=0;player.state='foot';player.car=null;sfx('door');
 }
 function ejectPlayer(){if(!player.car)return;const c=player.car;exitCar(true);knock(player,{vx:c.vx*0.6+(rnd()-0.5)*6,vz:c.vz*0.6+(rnd()-0.5)*6,spd:6},true);}
