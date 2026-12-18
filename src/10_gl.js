@@ -363,6 +363,9 @@ void main(){
   vec2 cp=d.xz/(y+0.06)*0.55+vec2(uT*0.004,uT*0.0015);
   float n=fbm(cp*1.4);float dens=smoothstep(1.02-uCloud,1.32-uCloud*0.9,n)*smoothstep(0.0,0.18,y);
   vec3 cc=uAmb*1.25+uSunC*(0.45+0.9*pow(s,6.))*up;cc=mix(cc,uHor,0.25);
+  if(dk>0.001){float hl=dot(uHor,vec3(0.3,0.5,0.2)),thin=1.-smoothstep(0.25,0.9,dens);   // dusk: the clouds take the low sun's pink and orange, brightest at their thin edges toward it
+   cc=mix(cc,mix(vec3(0.95,0.42,0.5),vec3(1.,0.55,0.22),pow(s,2.))*(0.35+0.9*hl),dk*(0.45+0.35*s));
+   cc+=uSunC*thin*pow(s,5.)*dk*0.9;}
   c=mix(c,cc,dens*0.92);
  }
  o=vec4(c,1.);
