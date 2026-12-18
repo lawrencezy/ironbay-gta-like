@@ -316,7 +316,7 @@ function drawWorldExtras(){
 }
 const VP=new Float32Array(16),PR=new Float32Array(16),VW=new Float32Array(16),IVP=new Float32Array(16),FR=new Float32Array(24);
 const PLB=new Float32Array(16),PCB=new Float32Array(12),PDB=new Float32Array(12);   // police light spill, filled each frame
-let FLO=1;const FLQ=[];   // lens flare: how much of the sun is clear of the towers, and a query buffer
+let GRS=0,GRK=0.12,GRT=0.8;let FLO=1;const FLQ=[];   // lens flare: how much of the sun is clear of the towers, and a query buffer
 let LENSR=0;   // how much rain sits on the lens (eases in and out)
 function render(dt){
   const cw=cv.clientWidth||innerWidth,ch=cv.clientHeight||innerHeight,dpr=Math.min(devicePixelRatio||1,Q.dpr)*G.rs;
@@ -396,6 +396,9 @@ function render(dt){
      const cx=VP[0]*px+VP[4]*py+VP[8]*pz+VP[12],cy=VP[1]*px+VP[5]*py+VP[9]*pz+VP[13],cw=VP[3]*px+VP[7]*py+VP[11]*pz+VP[15];
      let fl=0,ux=0,uy=0;if(cw>0){const nx=cx/cw,ny=cy/cw;ux=nx*0.5+0.5;uy=ny*0.5+0.5;fl=clamp((1.15-Math.max(Math.abs(nx),Math.abs(ny)))/0.25,0,1)*clamp((sd[1]+0.03)/0.08,0,1)*(1-env.nt)*(1-G.rainK)*(1-0.8*clamp((G.cloud-0.35)/0.6,0,1));}
      if(fl>0){let o=1;const hl=Math.hypot(sd[0],sd[2])||1e-3;for(let i=1;i<110;i++){const s=i*5,x=cam.x+sd[0]*s/hl,z=cam.z+sd[2]*s/hl,y=cam.y+sd[1]*s/hl;if(y>190)break;query(x,z,0.1,FLQ);let h=false;for(const b of FLQ)if(b.k==='b'&&b.top>y&&x>=b.x0&&x<=b.x1&&z>=b.z0&&z<=b.z1){h=true;break;}if(h){o=0;break;}}FLO+=(o-FLO)*Math.min(1,(dt||0.016)*10);fl*=FLO;}
+     /* light shafts: sun low and in front (it may be just off screen), dry, not overcast; strength eased so it never pops */
+     {let gr=0;if(cw>0){const nx=cx/cw,ny=cy/cw;gr=clamp((2.4-Math.max(Math.abs(nx),Math.abs(ny)))/0.9,0,1)*clamp((sd[1]+0.03)/0.07,0,1)*clamp((0.6-sd[1])/0.3,0,1)*(1-env.nt)*(1-G.rainK)*(1-0.85*clamp((G.cloud-0.3)/0.6,0,1));}
+      GRS+=(gr-GRS)*Math.min(1,(dt||0.016)*3);gl.uniform1f(c.uGr,GRS*GRK);const hl=env.hor[0]*0.3+env.hor[1]*0.55+env.hor[2]*0.15;gl.uniform1f(c.uGrT,Math.max(0.02,GRT*hl));}
      gl.uniform1f(c.uFl,fl);gl.uniform2f(c.uSunP,ux,uy);gl.uniform3fv(c.uFlC,env.sunC);}
     gl.drawArrays(gl.TRIANGLES,0,3);
   }
