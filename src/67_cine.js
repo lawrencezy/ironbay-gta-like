@@ -21,11 +21,12 @@ function dialogueCam(dt){
   else if(S.k===1){const s=inCar?2.6:0.9,b=inCar?5.5:2.2;x=tg.x-Math.sin(h)*b+Math.cos(h)*s;z=tg.z-Math.cos(h)*b-Math.sin(h)*s;y=hy+(inCar?0.9:0.25);
     tx=tg.x+Math.sin(h)*9;tz=tg.z+Math.cos(h)*9;ty=hy-0.2;r=b;}
   else{const a=h+0.55+S.t*0.03;r=inCar?6.5:3.1;x=tg.x+Math.sin(a)*r;z=tg.z+Math.cos(a)*r;y=hy-(inCar?0.2:0.35);}
+  const asp=cv.clientWidth/Math.max(1,cv.clientHeight),pk=clamp((1-asp)/0.55,0,1),rs=1+pk*0.35;x=tg.x+(x-tg.x)*rs;z=tg.z+(z-tg.z)*rs;  /* tall phone screens: step back a little */
   const f=camClear(tg.x,hy,tg.z,x,y,z);x=lerp(tg.x,x,f);z=lerp(tg.z,z,f);y=lerp(hy,y,f);
   const k=sstep(0,0.9,S.t);
   cam.x=lerp(S.fx,x,k);cam.y=lerp(S.fy,y,k);cam.z=lerp(S.fz,z,k);cam.tx=lerp(S.ftx,tx,k);cam.ty=lerp(S.fty,ty,k);cam.tz=lerp(S.ftz,tz,k);
   S.x=cam.x;S.y=cam.y;S.z=cam.z;S.tx=cam.tx;S.ty=cam.ty;S.tz=cam.tz;
-  const asp=cv.clientWidth/Math.max(1,cv.clientHeight);cam.fov=damp(cam.fov,clamp(2*Math.atan(Math.tan(0.62)/asp),0.6,1.05),2,dt);cam.occ=1;
+  cam.fov=damp(cam.fov,clamp(2*Math.atan(Math.tan(0.62)/asp),0.6,1.05+pk*0.3),2,dt);cam.occ=1;
   return true;
 }
 function cineHud(dt){

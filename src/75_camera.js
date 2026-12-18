@@ -33,16 +33,17 @@ function updateCamera(dt){
   const car=player.car,tgt=car||player,mode=CAM_MODES[G.camMode],lb=lookBack();
   if(cam.dx||cam.dy){const k=0.006*G.camSens;cam.yaw-=cam.dx*k;cam.ptch=clamp(cam.ptch+cam.dy*k*0.7,-0.22,0.8);cam.dx=cam.dy=0;cam.dragT=1.8;}
   cam.dragT-=dt;
-  const sp=car?car.spd:0;
+  const sp=car?car.spd:0,pk=clamp((1-asp)/0.55,0,1);  /* pk: how portrait the screen is; a tall phone screen sees little side to side, so the camera widens and pulls back */
   if(car&&mode.hood&&!car.dead&&!lb){const m=car.m,fx=Math.sin(car.h),fz=Math.cos(car.h),off=m.k==='moto'?0.2:m.l/2-0.5,hy=m.k==='moto'?1.45:(m.bh||m.h*0.5)+0.62;
     cam.x=car.x+fx*off;cam.z=car.z+fz*off;cam.y=car.y+car.hy+hy+Math.sin(car.bp)*off;cam.yaw=car.h;cam.ptch=0;cam.dragT=0;cam.inCar=true;cam.occ=1;
     const la=30;cam.tx=cam.x+fx*la;cam.tz=cam.z+fz*la;cam.ty=cam.y-0.9-Math.tan(car.bp)*la;
-    let fov=clamp(2*Math.atan(Math.tan(0.8)/asp),0.85,1.35)+clamp((sp-8)/42,0,1)*0.16+(car.nitroOn?0.1:0);cam.fov=damp(cam.fov,fov,4,dt);
+    let fov=clamp(2*Math.atan(Math.tan(0.8)/asp),0.85,1.35+pk*0.2)+clamp((sp-8)/42,0,1)*0.16+(car.nitroOn?0.1:0);cam.fov=damp(cam.fov,fov,4,dt);
     cam.d=damp(cam.d??5,8,4,dt);if(cam.shake>0){cam.y+=(rnd()-0.5)*cam.shake*0.4;cam.shake*=Math.exp(-dt*6);if(cam.shake<0.01)cam.shake=0;}return;}
   // rig targets, eased so mode switches and getting in/out never snap
   let dT,elT,sideT,lhT;
   if(car){const m=car.m;dT=(m.l*0.95+2.6+m.h*0.9)*mode.car[0]+Math.min(sp,50)*0.035;elT=mode.car[1];sideT=0;lhT=m.h*0.55+0.25;}
   else{dT=mode.foot[0];elT=mode.foot[1];sideT=mode.foot[2];lhT=1.45;}
+  dT*=1+pk*(car?0.45:0.25);if(!car)sideT*=1-pk*0.6;elT+=pk*0.05;
   const kk=cam.inCar!==!!car?2.2:4;cam.inCar=!!car;
   cam.d=damp(cam.d,dT,kk,dt);cam.el=damp(cam.el??elT,elT,kk,dt);cam.side=damp(cam.side,sideT,kk,dt);cam.lh=damp(cam.lh,lhT,kk,dt);
   if(car){
@@ -65,7 +66,7 @@ function updateCamera(dt){
   ex=lerp(px,ex,cam.occ);ez=lerp(pz,ez,cam.occ);ey=lerp(ly,ey,cam.occ);
   cam.x=ex;cam.z=ez;cam.y=damp(cam.y,ey,10,dt);if(Math.abs(cam.y-ey)>6)cam.y=ey;
   cam.tx=tx;cam.ty=ly;cam.tz=tz;
-  let fov=clamp(2*Math.atan(Math.tan(0.77)/asp),0.82,1.3);
+  let fov=clamp(2*Math.atan(Math.tan(0.77)/asp),0.82,1.3+pk*0.22);
   if(car)fov+=clamp((sp-8)/42,0,1)*0.13+(car.nitroOn?0.1:0);
   cam.fov=damp(cam.fov,fov,4,dt);
   if(car&&car.nitroOn)cam.shake=Math.max(cam.shake,0.05);
