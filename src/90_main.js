@@ -235,7 +235,8 @@ function downed(){if(G.state!=='play')return;$('toasts').textContent='';storyFai
   banner('你倒下了','医药费 $'+fmt(fee),'bad');sfx('fail');}
 function spawnPersonalCar(){
   for(let i=cars.length-1;i>=0;i--)if(cars[i].mine||Math.hypot(cars[i].x-SAFE.carX,cars[i].z-SAFE.carZ)<3)cars.splice(i,1);
-  const c=new Car('sports',SAFE.carX,SAFE.carZ,SAFE.carH,'parked');c.mine=true;c.paintI=G.paint??0;c.col=C3(PAINTS[c.paintI]);applyUpgrades(c);c.hp=c.hpMax;cars.push(c);
+  const c=new Car(GAR.model,SAFE.carX,SAFE.carZ,SAFE.carH,'parked');c.mine=true;   /* the car in the 车库 (66_q18_garage.js) */
+  if(G.paint!=null&&G.paint>=0||!GAR.col){c.paintI=G.paint??0;c.col=C3(PAINTS[c.paintI]);}else c.col=GAR.col.slice();applyUpgrades(c);c.hp=c.hpMax;cars.push(c);
 }
 function respawnAtSafe(){
   for(const f of HOOKS.reset)f();
