@@ -178,6 +178,7 @@
 
 ## 10. 进度日志（新的写在最上面）
 
+- **2026-12-19 清晨（Claude Opus 5.5）**：v0.8.19 测速点，`src/66_q21_speedcam.js`。`CAMS_DEF` 列 8 个路段中点（轴向、路号、街区号、名字），`scamBuild` 第一次 step 时建，路面有楼就跳过。车穿过摄像头那条线（沿路方向的符号变了）就 `scamHit`；纪录存 `kv('speedcam')`。
 - **2026-12-19 清晨（Claude Opus 5.5）**：v0.8.18 港口收车单，`src/66_q20_export.js`。`EXP` 存在 `kv('export')`；交车点 `EXP_AT` 在码头两台吊机之间（x 684.5, z 290）。`expWant` 排除自己的车、任务车、警车和直升机；`expSell` 用 `exitCar(true)` 下车后把车移走。大地图左下角的单子由 `expMap` 在 `big` 时画。
 - **2026-12-19 清晨（Claude Opus 5.5）**：v0.8.17 跳伞，`src/66_q19_chute.js`。它再包一层 `exitCar`：直升机离地超过 20 米时跳出自由落体（飞机记在 `PARA.wreck`，落地即 `explode`），停在楼顶时是开伞起跳。`playerJump` 在空中开伞，`playerFoot` 在 `PARA.on` 时换成自己的物理；只有低于楼顶才用 `pushOut`，碰到楼顶会从最近的边滑下去。镜头在 `75_camera.js` 里按 `PARA` 拉远。
 - **2026-12-19 清晨（Claude Opus 5.5）**：v0.8.16 车库（`src/66_q18_garage.js`）：`GAR={model,col,n}` 存在 `kv('garage')`；家门口 `SAFE.car*` 6 米内开着别的车时，`garCtx` 给出「收进车库」。旧车变普通车，新车 `mine=true` 并 `applyUpgrades`，`G.paint` 清空（车间喷漆后又会覆盖 `GAR.col`）。`spawnPersonalCar` 改成按 `GAR.model` 生成。车位的橙框只在能收的时候画。
