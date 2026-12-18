@@ -10,8 +10,11 @@ def report(name, cond, extra=''):
 QUIET = "()=>{const I=__ib;I.setCallWait(1e9);I.DLG.q.length=0;I.DLG.cur=null;I.DLG.callT=0;I.G.story=Math.max(I.G.story,1);I.G.heat=0;}"
 
 # ---- stunt jumps: a sports car 40 m before each ramp, full throttle from a sensible speed ----
+# Stay 2.5 m left of the canalE centreline to clear the helipad kiosk and parked helicopter.
+RUN_UP = """const left=s.id==='canalE'?2.5:0;
+  const x=r.x-r.dx*D-r.dz*left,z=r.z-r.dz*D+r.dx*left,h=Math.atan2(r.dx,r.dz);I.player.x=x+2;I.player.z=z;"""
 JUMP = """([i,v,D])=>{const I=__ib,s=I.STUNTS[i],r=s.r;I.stuntReset();I.G.heat=0;if(I.player.car)I.exitCar(true);
-  const x=r.x-r.dx*D,z=r.z-r.dz*D,h=Math.atan2(r.dx,r.dz);I.player.x=x+2;I.player.z=z;
+  """ + RUN_UP + """
   const c=I.spawnCarNear('sports',x,z,h);I.enterCar(c);c.h=h;c.vx=r.dx*v;c.vz=r.dz*v;c.vfs=v;I.cam.yaw=h;
   const m0=I.G.money,n0=Object.keys(I.SJ.done).length;I.keys.KeyW=true;let L=null,slow=1,land=null;
   for(let k=0;k<700;k++){I.tick(1/30);slow=Math.min(slow,I.G.slow);if(I.SJ.cur&&!L)L={v:Math.hypot(c.vx,c.vz)};if(L&&!I.SJ.cur){land={x:c.x,z:c.z};break;}if(!L&&k>200)break;}
@@ -31,14 +34,16 @@ if 'stunts' in parts:
     report('stunt save', st['n'] == n and len(st['saved'].get('done', {})) == n, '%d/%d done, saved %d' % (st['n'], n, len(st['saved'].get('done', {}))))
     # from a standstill with real throttle: the canal crossings in a sports car and in an ordinary sedan with nitro, a bike
     REAL = """([i,model,D,nitro])=>{const I=__ib,s=I.STUNTS[i],r=s.r;I.stuntReset();I.SJ.done={};I.G.heat=0;if(I.player.car)I.exitCar(true);
-      const x=r.x-r.dx*D,z=r.z-r.dz*D,h=Math.atan2(r.dx,r.dz);I.player.x=x+2;I.player.z=z;const c=I.spawnCarNear(model,x,z,h);I.enterCar(c);c.h=h;I.cam.yaw=h;I.G.nitro=1;
+      """ + RUN_UP + """const c=I.spawnCarNear(model,x,z,h);I.enterCar(c);c.h=h;I.cam.yaw=h;I.G.nitro=1;
       I.keys.KeyW=true;if(nitro)I.keys.ShiftLeft=true;let L=null;for(let k=0;k<900;k++){I.tick(1/30);if(I.SJ.cur&&!L)L=Math.hypot(c.vx,c.vz)*3.6;if(L&&!I.SJ.cur)break;}
       I.keys.KeyW=false;I.keys.ShiftLeft=false;const res={jump:s.name,model,launch:L&&Math.round(L),done:!!I.SJ.done[s.id],hp:Math.round(c.hp)};I.exitCar(true);const k=I.cars.indexOf(c);if(k>=0)I.cars.splice(k,1);return res}"""
-    runs = [g.js(REAL, a) for a in ([4, 'sports', 250, 0], [6, 'sedan', 300, 1], [5, 'moto', 100, 0])]
+    # Start 180 m back (z=260), past the marina clubhouse that blocks the 250 m approach.
+    canal_e = g.js("()=>__ib.STUNTS.findIndex(s=>s.id==='canalE')")
+    runs = [g.js(REAL, a) for a in ([canal_e, 'sports', 180, 0], [6, 'sedan', 300, 1], [5, 'moto', 100, 0])]
     report('from rest', all(r['done'] and r['hp'] > 80 for r in runs), ', '.join('%s %s %s km/h hp %d' % (r['jump'], r['model'], r['launch'], r['hp']) for r in runs))
     # too slow: no slow motion, no bonus; and a car that comes down on the canal sinks
     g.js("()=>{__ib.SJ.done={};}")
-    r = g.js(JUMP, [4, 12, 12])
+    r = g.js(JUMP, [canal_e, 12, 12])
     report('too slow', not r['done'] and r['slow'] == 1, 'canal jump from 12 m/s, 12 m back: launch %s km/h, no slow motion' % r['launch'])
     sunk = g.js("""()=>{const I=__ib;I.stuntReset();if(I.player.car)I.exitCar(true);const c=I.spawnCarNear('sedan',300,476,0);I.player.x=300;I.player.z=470;I.enterCar(c);
       c.y=4;c.air=true;c.vy=0;for(let k=0;k<40;k++)I.tick(1/30);return {sunk:!!c.sunk,inCar:I.player.car===c}}""")
