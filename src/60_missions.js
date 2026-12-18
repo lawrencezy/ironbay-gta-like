@@ -195,6 +195,7 @@ function beginStory(d,retry){
 function placeForRetry(d){
   clearMissionEnts();G.heat=0;G.seenT=0;for(let i=cars.length-1;i>=0;i--)if(cars[i].mode==='police')cars.splice(i,1);for(let i=peds.length-1;i>=0;i--)if(peds[i].team==='cop')peds.splice(i,1);
   if(player.car)exitCar(true);Object.assign(player,{state:'foot',hp:100,bp:0,yo:0,vy:0,vx:0,vz:0,x:d.retry.x,z:d.retry.z});player.y=ground(player.x,player.z);
+  if(d.first&&!cars.some(c=>c.mine&&!c.dead))spawnPersonalCar();
   if(d.retry.car){const c=new Car(d.retry.car,d.retry.x+3,d.retry.z,0,'parked');cars.push(c);enterCar(c);}
   cam.occ=1;
 }
