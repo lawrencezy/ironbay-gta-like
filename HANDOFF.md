@@ -178,6 +178,7 @@
 
 ## 10. 进度日志（新的写在最上面）
 
+- **2026-12-19 清晨（Claude Opus 5.5）**：v0.8.29 霓虹底灯（src/66_q30_neon.js，测试 render/neo.mjs）：包了一层 renderShop 加一行，画在 c.mine 的车底，亮度跟 ENV.nt 走，kv('neon')。
 - **2026-12-19 清晨（Claude Opus 5.5）**：v0.8.28 代客泊车（src/66_q29_valet.js，测试 render/val.mjs）：停车场在 BLK[6][1]，车位取该块里的空 SPOTS，判定距离 1.5 m、角度 0.35、速度 0.8，kv('valet')。
 - **2026-12-19 清晨（Claude Opus 5.5）**：v0.8.27 线人（src/66_q28_snitch.js，测试 render/sn.mjs）：三个人行道点位，付 $350×通缉级、站 5 秒清通缉（同喷漆的清法），各自冷却 240 秒，kv('snitch')。
 - **2026-12-19 清晨（Claude Opus 5.5）**：v0.8.26 路口飙车（src/66_q27_streetrace.js，测试 render/sr.mjs）：开车时随机来邀约，MS k 'srace' 自己跑（不进 jobTick），对手 rubber AI 跑 6 个路口点，kv('srace')。
