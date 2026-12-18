@@ -110,7 +110,7 @@ button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 .touch #call{top:72px}
 .touch #banner{top:36%}
 .touch #toasts{top:50%}
-@media (max-aspect-ratio:1/1){#obj{top:calc(var(--mm) + 112px);max-width:calc(100vw - 24px)}#toasts{top:40%}#evade,.touch #evade{top:calc(var(--mm) + 270px)}#mbar{top:calc(var(--mm) + 178px)}.touch #dlg{width:calc(100vw - 24px);bottom:auto;top:calc(var(--mm) + 176px)}.touch #banner{top:46%}}
+@media (max-aspect-ratio:1/1){#obj{top:calc(var(--mm) + 112px);max-width:calc(100vw - 24px);padding:4px 12px 5px}#objT{font-size:14px}#objS{font-size:13px;line-height:1.35}.touch #dlg{padding:7px 10px 8px 8px;gap:9px;background:rgba(10,12,16,.66)}.touch #dlgAv{width:34px;height:34px}.touch #dlgT{font-size:14px;line-height:1.4}#toasts{top:40%}#evade,.touch #evade{top:calc(var(--mm) + 270px)}#mbar{top:calc(var(--mm) + 178px)}.touch #dlg{width:calc(100vw - 24px);bottom:auto;top:calc(var(--mm) + 176px)}.touch #banner{top:46%}}
 @media (min-aspect-ratio:1/1){.touch #hud:has(#dlg:not([hidden])) #tip{margin-top:36px}}
 @media (max-height:430px) and (min-aspect-ratio:1/1){.touch #dlg{padding:7px 12px 8px 8px;gap:10px}.touch #dlgAv{width:38px;height:38px}.touch #dlgT{font-size:14px;line-height:1.4}.touch #tip{font-size:13px;padding:6px 10px;line-height:1.4}}
 </style>
@@ -198,6 +198,7 @@ button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 #cred{position:absolute;right:calc(16px + var(--sr));bottom:12px;font-size:12px;display:flex;gap:10px;align-items:center;color:rgba(246,243,236,.62)}
 #cred a{color:var(--y);text-decoration:none;padding:6px 2px;touch-action:manipulation}
 #cred a:hover{text-decoration:underline}
+@media (max-aspect-ratio:1/1){#cred{position:static;flex-wrap:wrap;gap:4px 10px;margin-top:-6px}}
 </style>
 <h1>铁湾<span>IRON BAY</span></h1>
 <p>阿野回到铁湾，口袋里只剩一把旧车钥匙。车行的老鲍、码头的霍姐、开直播的小K、不太守规矩的周警官……还有正在“拆旧迎新”的金湾地产。</p>

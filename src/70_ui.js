@@ -23,7 +23,8 @@ function banner(t,s,kind){$('bT').textContent=t;$('bS').textContent=s||'';$('ban
 const TIPS={start:u=>u?'左半屏拖动走路，靠近车辆点「上车」':'WASD 移动，靠近车辆按 F 上车',
   drive:u=>u?(G.drive==='pedal'?'左手拖动转向，右手踩「油门」「刹车」；「手刹」甩尾，「氮气」加速':'摇杆开车；「手刹」甩尾，「氮气」加速'):'W 油门、S 刹车/倒车、A D 转向；空格手刹，Shift 氮气，C 切视角，R 换电台',
   heat:()=>'警察只追最后看见你的地方：离开红色搜索圈，再躲一会儿就能甩掉',mission:()=>'跟着光柱和小地图上的路线走',jump:()=>'黄色坡道可以飞车！飞得越远奖励越多'};
-function showTip(text,sec=7){const el=$('tip');el.textContent=text;el.hidden=false;clearTimeout(showTip.t);showTip.t=setTimeout(()=>{el.hidden=true;},sec*1000);}
+const tipHold=()=>IS_TOUCH&&innerHeight>innerWidth&&!!DLG.cur;
+function showTip(text,sec=7){const el=$('tip');if(tipHold()){showTip.pend=[text,sec];el.hidden=true;return;}showTip.pend=null;el.textContent=text;el.hidden=false;clearTimeout(showTip.t);showTip.t=setTimeout(()=>{el.hidden=true;},sec*1000);}
 function tip(k){if(G.tips[k])return;G.tips[k]=1;save();setTimeout(()=>showTip(TIPS[k](useTouch)),k==='start'?900:300);}
 const mm=$('mm'),mmc=mm.getContext('2d');
 function gpsRoute(x0,z0,x1,z1){const [k0,m0]=nodeOf(x0,z0),[k1,m1]=nodeOf(x1,z1),pts=[[x0,z0],[k0*P,m0*P]];
@@ -95,6 +96,8 @@ function updateHUD(dt){
   if(DLG.cur){show($('dlg'),true);const ch=CHARS[DLG.cur.who]||CHARS.kehu;if(avCv._id!==DLG.cur.who){avCv._id=DLG.cur.who;drawAvatar(avCv,DLG.cur.who);}
     setText($('dlgN'),ch.name);$('dlgN').style.color=ch.col;DLG.shown=Math.min(DLG.cur.text.length,(DLG.shown||0)+dt*30);setText($('dlgT'),DLG.cur.text.slice(0,Math.ceil(DLG.shown)));}
   else show($('dlg'),false);
+  /* portrait phones: a tip waits while someone is talking, so the top of the screen holds at most two boxes */
+  {const el=$('tip');if(!el.hidden&&tipHold()){showTip.pend=[el.textContent,5];el.hidden=true;clearTimeout(showTip.t);}else if(showTip.pend&&!tipHold())showTip(...showTip.pend);}
   if(G.state==='title'||G.state==='pause')return;
   shownMoney+=(G.money-shownMoney)*Math.min(1,dt*6);if(Math.abs(G.money-shownMoney)<1)shownMoney=G.money;
   setText($('money'),'$'+fmt(shownMoney));
