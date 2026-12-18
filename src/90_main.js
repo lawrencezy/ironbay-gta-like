@@ -315,7 +315,7 @@ function drawWorldExtras(){
   photosDraw();combatDraw();for(const f of HOOKS.draw)f();propsDraw();partsDraw();skidsDraw();heliDraw();
 }
 const VP=new Float32Array(16),PR=new Float32Array(16),VW=new Float32Array(16),IVP=new Float32Array(16),FR=new Float32Array(24);
-const PLB=new Float32Array(8),PCB=new Float32Array(6);   // police light spill, filled each frame
+const PLB=new Float32Array(16),PCB=new Float32Array(12),PDB=new Float32Array(12);   // police light spill, filled each frame
 let FLO=1;const FLQ=[];   // lens flare: how much of the sun is clear of the towers, and a query buffer
 let LENSR=0;   // how much rain sits on the lens (eases in and out)
 function render(dt){
@@ -355,12 +355,15 @@ function render(dt){
   gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniformMatrix4fv(u.uLVP,false,SH.LVP);gl.uniform3f(u.uCam,cam.x,cam.y,cam.z);gl.uniform3fv(u.uSun,env.sun);gl.uniform3fv(u.uSunC,mulC(env.sunC,fl));
   gl.uniform3fv(u.uAmbS,mulC(env.ambS,fl));gl.uniform3fv(u.uAmbG,env.ambG);gl.uniform3fv(u.uFog,env.fog);gl.uniform3fv(u.uHor,env.hor);gl.uniform3fv(u.uZen,env.zen);
   const fs=dd*0.2;gl.uniform1f(u.uFogS,fs);gl.uniform1f(u.uFogK,1.5*env.fogMul*(title?0.62:1)/(dd*0.95-fs));gl.uniform1f(u.uT,G.simT);gl.uniform1f(u.uNt,env.nt);gl.uniform1f(u.uGlow,1);
-  {PLB.fill(0);let n=0,d0=1e9,d1=1e9,c0=null,c1=null;   // police light bars that are on: the two nearest the camera colour what is around them
-   for(const c of cars){if(!c.m.police||c.dead||!(c.chase||c.siren))continue;const d=(c.x-cam.x)**2+(c.z-cam.z)**2;if(d>4900)continue;
-    if(d<d0){d1=d0;c1=c0;d0=d;c0=c;}else if(d<d1){d1=d;c1=c;}}
-   for(const c of [c0,c1]){if(!c)continue;const f=(G.simT*7+c.flash)%2<1,k=(0.25+0.75*env.nt)*2.0;
+  {PLB.fill(0);PDB.fill(0);let n=0;   // coloured light near the camera: police light bars that are on, then cars braking in the dark
+   const near=(ok,R)=>{let d0=1e9,d1=1e9,c0=null,c1=null;for(const c of cars){if(!ok(c))continue;const d=(c.x-cam.x)**2+(c.z-cam.z)**2;if(d>R*R)continue;
+     if(d<d0){d1=d0;c1=c0;d0=d;c0=c;}else if(d<d1){d1=d;c1=c;}}return [c0,c1];};
+   for(const c of near(c=>c.m.police&&!c.dead&&(c.chase||c.siren),70)){if(!c)continue;const f=(G.simT*7+c.flash)%2<1,k=(0.25+0.75*env.nt)*2.0;
     PLB.set([c.x,(c.y||0)+c.m.h+0.4,c.z,k],n*4);PCB.set(f?[1,0.07,0.04]:[0.08,0.22,1],n*3);n++;}
-   gl.uniform4fv(u['uPL[0]'],PLB);gl.uniform3fv(u['uPC[0]'],PCB);}
+   n=2;if(env.nt>0.2)for(const c of near(c=>!c.dead&&c.m.k!=='boat'&&c.m.k!=='heli'&&(c.driver||c===player.car)&&(c.brk||c.brake>0.1||c.hb),40)){if(!c)continue;
+    const sn=Math.sin(c.h),cs=Math.cos(c.h),b=c.m.l/2+0.15;
+    PLB.set([c.x-sn*b,(c.y||0)+Math.min(0.85,c.m.h*0.55),c.z-cs*b,1.4*env.nt],n*4);PCB.set([1,0.06,0.03],n*3);PDB.set([-sn,0,-cs],n*3);n++;}
+   gl.uniform4fv(u['uPL[0]'],PLB);gl.uniform3fv(u['uPC[0]'],PCB);gl.uniform3fv(u['uPD[0]'],PDB);}
   gl.uniform1f(u.uIM,G.qi>=1?1:0);gl.uniform1f(u.uEm,em);gl.uniform1f(u.uWet,G.wet*(1-env.nt*0.2));gl.uniform1f(u.uShK,shOn?env.shK:0);gl.uniform1f(u.uShTx,shTx);
   SO.draw(FR,cam.x,cam.z,dd);BO.draw();for(const b of MB)b.draw();for(const s of SM)s.draw(FR,cam.x,cam.z,dd);
   gl.enable(gl.BLEND);gl.depthMask(false);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);AO.draw(FR,cam.x,cam.z,dd*0.6);BA.draw();

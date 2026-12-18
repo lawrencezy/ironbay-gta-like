@@ -62,7 +62,7 @@ in vec3 vW;in vec3 vN;in vec3 vL;in vec3 vLN;in vec4 vSh;in vec4 vT;
 flat in vec4 vC;flat in vec3 vS;flat in float vSd;flat in vec4 vD;flat in float vPt;
 uniform vec3 uCam,uSun,uSunC,uAmbS,uAmbG,uFog,uHor,uZen;
 uniform float uIM,uFogK,uFogS,uT,uNt,uGlow,uEm,uWet,uShK,uShTx;
-uniform vec4 uPL[2];uniform vec3 uPC[2];   // the two nearest police light bars: place, strength; colour of the moment
+uniform vec4 uPL[4];uniform vec3 uPC[4],uPD[4];   // coloured lights near the camera: two police light bars, two brake lights. Place, strength; colour; facing (zero: all round)
 uniform sampler2DShadow uShadow;uniform sampler2D uAtlas;
 out vec4 o;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -309,8 +309,9 @@ void main(){
  float dif=max((dot(N,uSun)+wrap)/(1.+wrap),0.)*sh;
  vec3 amb=mix(uAmbG,uAmbS,N.y*0.5+0.5);
  vec3 c=col*(amb+uSunC*dif)*ao;
- for(int i=0;i<2;i++){if(uPL[i].w<0.001)continue;vec3 l=uPL[i].xyz-vW;float d=length(l);   // red and blue from a light bar on walls, cars, road
-  c+=col*uPC[i]*uPL[i].w*max(dot(N,l/d),0.)*smoothstep(26.,4.,d)*smoothstep(0.8,3.5,d)/(1.+d*d*0.05)*ao;}
+ for(int i=0;i<4;i++){if(uPL[i].w<0.001)continue;vec3 l=uPL[i].xyz-vW;float d=length(l);   // red and blue from a light bar, red from brake lights, on walls, cars, road
+  bool dl=dot(uPD[i],uPD[i])>0.5;float cone=dl?smoothstep(0.,0.55,dot(-l/d,uPD[i]))*smoothstep(0.2,1.,d):smoothstep(0.8,3.5,d);
+  c+=col*uPC[i]*uPL[i].w*cone*max(dot(N,l/d),0.)*smoothstep(26.,4.,d)/(1.+d*d*0.05)*ao;}
  if(sp>0.){vec3 H=normalize(uSun+V);c+=uSunC*pow(max(dot(N,H),0.),70.)*sp*0.6*sh;}
  if(shn>0.){
   vec3 R=reflect(-V,N);float fr=pow(1.-max(dot(N,V),0.),5.);
@@ -417,7 +418,7 @@ function mkProg(vs,fs,names){const p=gl.createProgram();
     if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(sh));gl.attachShader(p,sh);}
   gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
   const u={};for(const n of names)u[n]=gl.getUniformLocation(p,n);return {p,u};}
-const BOX=mkProg(VS,FS,['uVP','uLVP','uCam','uSun','uSunC','uAmbS','uAmbG','uFog','uHor','uZen','uFogK','uFogS','uT','uNt','uGlow','uEm','uWet','uShK','uShTx','uShadow','uAtlas','uIM','uPL[0]','uPC[0]']);
+const BOX=mkProg(VS,FS,['uVP','uLVP','uCam','uSun','uSunC','uAmbS','uAmbG','uFog','uHor','uZen','uFogK','uFogS','uT','uNt','uGlow','uEm','uWet','uShK','uShTx','uShadow','uAtlas','uIM','uPL[0]','uPC[0]','uPD[0]']);
 const DEP=mkProg(DVS,DFS,['uLVP']);
 const SKY=mkProg(FSQ,SKY_FS,['uIVP','uCam','uSunD','uSunC','uZen','uHor','uAmb','uNt','uT','uCloud','uCloudQ','uEm']);
 const BRIGHT=mkProg(FSQ,BRIGHT_FS,['uTex','uPx','uThr']);
