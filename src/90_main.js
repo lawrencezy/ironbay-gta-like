@@ -382,7 +382,7 @@ function render(dt){
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W2,H2);gl.useProgram(COMP.p);const c=COMP.u;
     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,RT.sceneT);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,RT.bt[0]);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,RT.bt[2]);gl.activeTexture(gl.TEXTURE0);
     const car=player.car,spd=car?car.spd:0;
-    gl.uniform1f(c.uBloom,0.55+env.nt*0.45);gl.uniform1f(c.uExpo,env.expo);gl.uniform1f(c.uSat,env.sat);gl.uniform1f(c.uCon,1.06);gl.uniform1f(c.uVig,0.4);
+    gl.uniform1f(c.uBloom,0.55+env.nt*0.45);gl.uniform1f(c.uExpo,env.expo*(title?TITLE.fade:1));gl.uniform1f(c.uSat,env.sat);gl.uniform1f(c.uCon,1.06);gl.uniform1f(c.uVig,0.4);
     gl.uniform1f(c.uSpeed,title?0:(car&&car.nitroOn?0.014:clamp((spd-30)/25,0,1)*0.008));
     gl.uniform1f(c.uHurt,clamp(Math.max(player.hurtT/0.6,(30-player.hp)/30),0,1));gl.uniform1f(c.uGray,G.state==='busted'||G.state==='downed'?0.85:0);gl.uniform1f(c.uT,G.simT%100);
     // drops on the lens in the rain: out in the open (or in the car, as the windscreen), never on the title

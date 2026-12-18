@@ -5,12 +5,13 @@ function cycleCam(){G.camMode=(G.camMode+1)%CAM_MODES.length;toast('视角：'+C
 function refPoint(){return G.state==='title'?TITLE.ref:(player.car||player);}
 // ---- title screen: three slow shots of the city at dusk, taking turns - the skyline from a drone, a car driven toward the
 // camera, a street corner. The game's name and buttons are on the left, so the subject is kept right of the middle. ----
-const TITLE={ref:{x:330,z:310,y:0},k:-1,car:null,h:0,cx:336,cz:280};
+const TITLE={ref:{x:330,z:310,y:0},k:-1,car:null,h:0,cx:336,cz:280,fade:1};
 function titleCam(dt,asp){
   const T=12,t=G.simT+3,k=Math.floor(t/T)%3,u=(t%T)/T,e=u*u*(3-2*u),R=TITLE.ref;
   cam.fov=clamp(2*Math.atan(Math.tan(0.8)/asp),0.9,1.35);
+  {const f=clamp(Math.min(u,1-u)*T/0.3,0,1);TITLE.fade=f*f*(3-2*f);}   // dip to black for a moment between shots
   if(k!==TITLE.k){TITLE.k=k;TITLE.car=null;
-    if(k===1){let bd=1e9;for(const c of cars){if(c.dead||!c.driver||c.mode==='police'||c.m.k!=='car'||c.spd<5)continue;const d=Math.hypot(c.x-330,c.z-310);if(d<bd){bd=d;TITLE.car=c;TITLE.h=c.h;}}}
+    if(k===1){let bd=1e9;   /* the car shot: the nearest moving car, a sports or muscle car if there is one about */for(const c of cars){if(c.dead||!c.driver||c.mode==='police'||c.m.k!=='car'||c.spd<5)continue;const d=Math.hypot(c.x-330,c.z-310)-(c.model==='sports'||c.model==='muscle'?160:0);if(d<bd){bd=d;TITLE.car=c;TITLE.h=c.h;}}}
     if(k===2){   // the downtown crossing with the most lights round it
       let bn=-1;for(let i=4;i<=8;i++)for(let j=3;j<=7;j++){let n=0;for(const g of GLW)if(g[1]<26&&Math.abs(g[0]-i*P)<46&&Math.abs(g[2]-j*P)<46)n++;if(n>bn){bn=n;TITLE.cx=i*P;TITLE.cz=j*P;}}}}
   const c=TITLE.car;
