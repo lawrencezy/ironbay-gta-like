@@ -208,6 +208,13 @@ void main(){
   vec3 R=reflect(-V,n);em=mix(envR(R),mix(uHor,uZen,smoothstep(0.,0.6,R.y)),0.5)*(0.05+0.38*fr);
   float gl=pow(max(dot(R,uSun),0.),40.)*smoothstep(0.55,0.95,vn(p*1.9+vec2(t*0.7,-t*0.5)))*smoothstep(-0.02,0.08,uSun.y);
   em+=uSunC*gl*2.4;sp=2.2;
+  // surf on the beach (the wet sand ends at z = ZMAX+10): a line of foam at the water's edge and broken lines rolling in
+  float ds=p.y-${(ZMAX+10).toFixed(1)};
+  if(ds>-1.&&ds<26.){float ends=smoothstep(${(XMIN-4).toFixed(1)},${(XMIN+8).toFixed(1)},p.x)*smoothstep(${(XMAX+4).toFixed(1)},${(XMAX-8).toFixed(1)},p.x);
+   float br=vn(p*vec2(0.35,0.9)+vec2(0.,t*0.3)),ph=fract(ds*0.11+t*0.09+0.15*vn(p*0.07));
+   float roll=smoothstep(0.8,0.96,ph)*(1.-smoothstep(0.96,1.,ph))*smoothstep(0.22,0.6,br)*exp(-ds*0.09);
+   float edge=(1.-smoothstep(0.2,2.2+1.2*br,ds))*(0.55+0.45*vn(p*vec2(0.6,1.5)+vec2(t*0.2,0.)));
+   float f=clamp(max(edge,roll*0.85),0.,1.)*ends;col=mix(col,vec3(0.82,0.88,0.88),f);em*=1.-0.7*f;sp*=1.-f;}
  }else if(m==8){float fr=pow(1.-max(dot(N,V),0.),3.);col=vec3(0.05,0.07,0.1);em=uHor*(0.15+0.6*fr);sp=1.4;}
  else if(m==9){col*=0.82+0.2*vn(vW.xz*0.55)+0.1*vn(vW.xz*3.1);}
  else if(m==14){col*=0.92+0.07*vn(vW.xz*1.3)+0.05*vn(vW.xz*7.);}
