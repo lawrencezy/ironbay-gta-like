@@ -178,6 +178,7 @@
 
 ## 10. 进度日志（新的写在最上面）
 
+- **2026-12-22 晚（Claude Opus 5.5）**：v0.8.33 页脚去掉“开源”（没有 LICENSE，不对外授权）。主人决定仓库名和网址保持 ironbay-gta-like，不再改名，上一条里“改完后换网址”的事作废。
 - **2026-12-22 晚（Claude Opus 5.5）**：v0.8.32 主人要求去掉所有“GTA”字样：仓库改名 ironbay（新 Pages 地址 lawrencezy.github.io/ironbay-gta-like/），网页描述、README、CLAUDE.md、HANDOFF 都改了；加了 THIRD_PARTY.md。以后别家游戏和公司的名字一律不要写进对外文字。
 - **2026-12-22 晚（Claude Opus 5.5）**：v0.8.31 擦肩而过连击（src/66_q32_nearmiss.js，90_main 原来的 +$20 改成调 nmHit()，测试 render/nm.mjs）。render/vg_test2.mjs 开头加了 TD.camT=1e12，关掉撞毁慢镜头，免得慢放打乱它按帧算好的时序。
 - **2026-12-22 晚（Claude Opus 5.5）**：v0.8.30 撞毁特写（src/66_q31_takedown.js，测试 render/td.mjs）：包了一层 onImpact，警车相对速度 ≥12 m/s 额外扣血，1.5 秒内报废算撞毁，tdCam 侧面镜头加 SJ.slowT 慢放，kv('takedown')。这一轮没用 win-ai-2（主人电脑在忙），发布用 render/rel2.sh（不跑 REALGPU 和线上检查）。
