@@ -178,6 +178,7 @@
 
 ## 10. 进度日志（新的写在最上面）
 
+- **2026-12-22 晚（Claude Opus 5.5）**：v0.8.31 擦肩而过连击（src/66_q32_nearmiss.js，90_main 原来的 +$20 改成调 nmHit()，测试 render/nm.mjs）。render/vg_test2.mjs 开头加了 TD.camT=1e12，关掉撞毁慢镜头，免得慢放打乱它按帧算好的时序。
 - **2026-12-22 晚（Claude Opus 5.5）**：v0.8.30 撞毁特写（src/66_q31_takedown.js，测试 render/td.mjs）：包了一层 onImpact，警车相对速度 ≥12 m/s 额外扣血，1.5 秒内报废算撞毁，tdCam 侧面镜头加 SJ.slowT 慢放，kv('takedown')。这一轮没用 win-ai-2（主人电脑在忙），发布用 render/rel2.sh（不跑 REALGPU 和线上检查）。
 - **2026-12-19 清晨（Claude Opus 5.5）**：v0.8.29 霓虹底灯（src/66_q30_neon.js，测试 render/neo.mjs）：包了一层 renderShop 加一行，画在 c.mine 的车底，亮度跟 ENV.nt 走，kv('neon')。
 - **2026-12-19 清晨（Claude Opus 5.5）**：v0.8.28 代客泊车（src/66_q29_valet.js，测试 render/val.mjs）：停车场在 BLK[6][1]，车位取该块里的空 SPOTS，判定距离 1.5 m、角度 0.35、速度 0.8，kv('valet')。

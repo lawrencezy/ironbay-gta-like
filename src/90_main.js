@@ -221,7 +221,7 @@ function scoring(dt){
   if(sl>3.8&&sp>9&&!c.air){G.drift+=sl*sp*dt*0.45;G.driftIdle=0;}
   else if(G.drift>0){G.driftIdle+=dt;if(G.driftIdle>0.8){const pts=Math.floor(G.drift);if(pts>=60){const cash=Math.round(pts/6);G.money+=cash;toast('漂移 +$'+cash,'y');sfx('coin');G.stats.drift=Math.max(G.stats.drift,pts);}G.drift=0;}}
   if(sp>16)for(const o of cars){if(o===c||o.dead||o.mode==='parked')continue;const dx=o.x-c.x,dz=o.z-c.z,d2=dx*dx+dz*dz;if(d2>40)continue;
-    const d=Math.sqrt(d2)-(c.m.w+o.m.w)*0.5;if(d<1.3&&d>0.15&&(o.nm||0)<G.simT){o.nm=G.simT+4;if(Math.hypot(c.vx-o.vx,c.vz-o.vz)>14){G.money+=20;toast('擦肩而过 +$20','y');sfx('coin');}}}
+    const d=Math.sqrt(d2)-(c.m.w+o.m.w)*0.5;if(d<1.3&&d>0.15&&(o.nm||0)<G.simT){o.nm=G.simT+4;if(Math.hypot(c.vx-o.vx,c.vz-o.vz)>14){nmHit();}}}
   G.stats.top=Math.max(G.stats.top,Math.round(sp*3.6));
   const nu=c.mine?G.up.nit:0;if(c.nitroOn){G.nitro=Math.max(0,G.nitro-dt*0.26/(1+0.35*nu));if(G.nitro<=0)c.nitroOn=false;}else G.nitro=Math.min(1,G.nitro+dt*0.06*(1+0.5*nu));
   for(const r of RAMPS)if(Math.hypot(r.x-c.x,r.z-c.z)<30){tip('jump');break;}
