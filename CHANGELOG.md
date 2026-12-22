@@ -2,8 +2,8 @@
 
 ## v0.8.32 — 去掉别家的名字（Claude Opus 5.5）
 
-- 按主人的要求，把“GTA”字样从仓库名、线上网址、网页描述、分享卡片和 README 里都去掉了，也删掉了 README 里提到别家公司的那段声明。
-- 仓库改名为 lawrencezy/ironbay，试玩地址改为 https://lawrencezy.github.io/ironbay/ 。旧的 ironbay-gta-like 网址不再能打开。
+- 按主人的要求，把“GTA”字样从网页描述、分享卡片和 README 里去掉了，也删掉了 README 里提到别家公司的那段声明。
+- 仓库名和网址里的 gta-like 还没改：改仓库名要在 GitHub 网页的设置里操作，这次的工具没有权限，等主人在 Settings 里把仓库名改成 ironbay（顺手改掉 About 里的描述）后，再把页面里的网址换成 https://lawrencezy.github.io/ironbay/ 。
 - 新增 THIRD_PARTY.md，列出用到的第三方字体和工具及其授权。
 
 ## v0.8.31 — 擦肩而过连击（Claude Opus 5.5）
@@ -357,7 +357,7 @@
 - **地图标记点**：打开大地图点一下就设标记点，小地图上出现紫色路线，路上有光柱，开到就自动消失；再点一下标记可以取消
 - **老照片**：城里藏着 24 张老城的老照片，捡到一张 $250，全部找齐再奖 $5,000，进度在暂停页里
 - **打人**：步行时「打」（键盘 Q）能把路人打倒；警察在附近会马上通缉，没警察也可能有路人报警
-- 仓库公开到 GitHub，推送后自动发布到 GitHub Pages：https://lawrencezy.github.io/ironbay/
+- 仓库公开到 GitHub，推送后自动发布到 GitHub Pages：https://lawrencezy.github.io/ironbay-gta-like/
 
 ## v0.2.0 — 2026-12-12
 

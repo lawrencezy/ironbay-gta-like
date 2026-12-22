@@ -1,7 +1,7 @@
 # Working in this repository
 
 铁湾 Iron Bay: an original open-world city crime game in one HTML file, for phones (landscape) and desktop browsers.
-Live at https://lawrencezy.github.io/ironbay/. The owner reads on a phone: reply in Chinese, briefly.
+Live at https://lawrencezy.github.io/ironbay-gta-like/. The owner reads on a phone: reply in Chinese, briefly.
 
 **Work in progress: the v0.6 visual upgrade. Read `HANDOFF.md` first** - the goal, the working rules (branch `dev`, small
 commits pushed often, release to `main` by stage), the technical notes and the ordered task list. Update its log before you stop.
@@ -22,8 +22,8 @@ commits pushed often, release to `main` by stage), the technical notes and the o
   Give it a second build as one more argument of the step to compare two versions. Sound: record `__ib.AU.out` with MediaRecorder and run win-ai-2's `examples/listen/run.py` on it.
 - **Deploy**: `.github/workflows/pages.yml` builds and publishes on push to `main` - but a push from a Claude session does not
   start it (measured 2026-12-12). After pushing game changes, start it yourself:
-  `gh api -X POST repos/lawrencezy/ironbay/actions/workflows/pages.yml/dispatches -f ref=main`, then wait for
-  `gh api repos/lawrencezy/ironbay/actions/runs --jq '.workflow_runs[0].conclusion'` to say `success`.
+  `gh api -X POST repos/lawrencezy/ironbay-gta-like/actions/workflows/pages.yml/dispatches -f ref=main`, then wait for
+  `gh api repos/lawrencezy/ironbay-gta-like/actions/runs --jq '.workflow_runs[0].conclusion'` to say `success`.
 - **The city must not move**: it is generated from seeded random numbers (`R0`, `DT`); one call more or fewer in the
   generators shifts every later building and prop and breaks missions, saves and tests. `smoke.py` compares `__ib.worldSig()`.
 - **Meshes** (v0.6): besides cubes the renderer draws procedural meshes with the same instance format - `src/12_mesh.js`

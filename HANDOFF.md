@@ -174,11 +174,11 @@
 
 ## 9. 每日定时任务可以用的提示词
 
-> 在仓库 lawrencezy/ironbay 里继续把「铁湾」的画面往好里做。先把根目录的 HANDOFF.md 从头读完，再读 CLAUDE.md，严格按 HANDOFF.md 第 3 节的规矩干活：切到 dev 分支，从第 7 节路线图里第一个没打勾的任务做起，小步提交并推送；每一步都要构建、跑 smoke 测试、截图并按第 5 节的单子自己看。一个任务做完跑 test/all.sh，通过后更新 HANDOFF.md 的打勾和进度日志并推送，再按规矩做真显卡检查、发布到 main、部署、核对线上。额度不够时不要留半成品，把做到哪、下一步是什么写进进度日志再停。最后用中文简短告诉我：今天做了什么看得见的变化，线上现在是哪个版本，下一步做什么。
+> 在仓库 lawrencezy/ironbay-gta-like 里继续把「铁湾」的画面往好里做。先把根目录的 HANDOFF.md 从头读完，再读 CLAUDE.md，严格按 HANDOFF.md 第 3 节的规矩干活：切到 dev 分支，从第 7 节路线图里第一个没打勾的任务做起，小步提交并推送；每一步都要构建、跑 smoke 测试、截图并按第 5 节的单子自己看。一个任务做完跑 test/all.sh，通过后更新 HANDOFF.md 的打勾和进度日志并推送，再按规矩做真显卡检查、发布到 main、部署、核对线上。额度不够时不要留半成品，把做到哪、下一步是什么写进进度日志再停。最后用中文简短告诉我：今天做了什么看得见的变化，线上现在是哪个版本，下一步做什么。
 
 ## 10. 进度日志（新的写在最上面）
 
-- **2026-12-22 晚（Claude Opus 5.5）**：v0.8.32 主人要求去掉所有“GTA”字样：仓库改名 ironbay（新 Pages 地址 lawrencezy.github.io/ironbay/），网页描述、README、CLAUDE.md、HANDOFF 都改了；加了 THIRD_PARTY.md。以后别家游戏和公司的名字一律不要写进对外文字。
+- **2026-12-22 晚（Claude Opus 5.5）**：v0.8.32 主人要求去掉所有“GTA”字样：仓库改名 ironbay（新 Pages 地址 lawrencezy.github.io/ironbay-gta-like/），网页描述、README、CLAUDE.md、HANDOFF 都改了；加了 THIRD_PARTY.md。以后别家游戏和公司的名字一律不要写进对外文字。
 - **2026-12-22 晚（Claude Opus 5.5）**：v0.8.31 擦肩而过连击（src/66_q32_nearmiss.js，90_main 原来的 +$20 改成调 nmHit()，测试 render/nm.mjs）。render/vg_test2.mjs 开头加了 TD.camT=1e12，关掉撞毁慢镜头，免得慢放打乱它按帧算好的时序。
 - **2026-12-22 晚（Claude Opus 5.5）**：v0.8.30 撞毁特写（src/66_q31_takedown.js，测试 render/td.mjs）：包了一层 onImpact，警车相对速度 ≥12 m/s 额外扣血，1.5 秒内报废算撞毁，tdCam 侧面镜头加 SJ.slowT 慢放，kv('takedown')。这一轮没用 win-ai-2（主人电脑在忙），发布用 render/rel2.sh（不跑 REALGPU 和线上检查）。
 - **2026-12-19 清晨（Claude Opus 5.5）**：v0.8.29 霓虹底灯（src/66_q30_neon.js，测试 render/neo.mjs）：包了一层 renderShop 加一行，画在 c.mine 的车底，亮度跟 ENV.nt 走，kv('neon')。

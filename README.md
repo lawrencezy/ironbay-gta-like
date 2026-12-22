@@ -1,6 +1,6 @@
 # 铁湾 Iron Bay
 
-**在线试玩：https://lawrencezy.github.io/ironbay/** （手机横屏或电脑浏览器打开即可）
+**在线试玩：https://lawrencezy.github.io/ironbay-gta-like/** （手机横屏或电脑浏览器打开即可）
 
 ![铁湾的黄昏：亮灯的天际线](docs/shot_title.jpg)
 
