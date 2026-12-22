@@ -15,7 +15,8 @@ const DLY_DEF={
   cashvan:{t:'撞停一辆运钞车',n:1,v:()=>typeof CV!=='undefined'?CV.n:0,ok:()=>typeof CV!=='undefined'},
   hit:{t:'完成 1 份电话亭合约',n:1,v:()=>typeof HITR!=='undefined'?HITR.n:0,ok:()=>typeof HITR!=='undefined'},
   srace:{t:'赢 1 场路口飙车',n:1,v:()=>typeof SRR!=='undefined'?SRR.wins:0,ok:()=>typeof SRR!=='undefined'},
-  valet:{t:'代客泊车停好 5 辆车',n:5,v:()=>typeof VALR!=='undefined'?VALR.cars:0,ok:()=>typeof VALR!=='undefined'}};
+  valet:{t:'代客泊车停好 5 辆车',n:5,v:()=>typeof VALR!=='undefined'?VALR.cars:0,ok:()=>typeof VALR!=='undefined'},
+  takedown:{t:'撞毁 3 辆车',n:3,v:()=>typeof TDR!=='undefined'?TDR.n:0,ok:()=>typeof TDR!=='undefined'}};
 const DLY={day:'',keys:[],base:{},best:{speed:0,drift:0},done:[],all:false};
 const dlyDay=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();};
 {const s=kv('daily');if(s&&typeof s.day==='string'&&Array.isArray(s.keys)&&s.keys.length===3&&s.keys.every(k=>DLY_DEF[k])){
