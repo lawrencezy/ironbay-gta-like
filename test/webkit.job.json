@@ -1,0 +1,10 @@
+{
+ "title": "ironbay: the game in Safari's engine on an iPhone-sized touch screen",
+ "timeout": 560,
+ "on": "macos",
+ "steps": [
+  {"name": "get webkit", "argv": ["{python}", "-m", "playwright", "install", "webkit"], "env": {"PLAYWRIGHT_BROWSERS_PATH": "{work}/tmp/ironbay/pw"}, "timeout": 300, "quiet": true, "required": true},
+  {"name": "play", "argv": ["{python}", "{in}/webkit.py", "{out}", "{in}/index.html", "{in}/realgpu.py"], "env": {"PLAYWRIGHT_BROWSERS_PATH": "{work}/tmp/ironbay/pw"}, "timeout": 240, "expect": "WEBKIT OK", "expect_not": ["Traceback"]},
+  {"name": "tidy up", "argv": ["{python}", "-c", "import shutil,sys;shutil.rmtree(sys.argv[1],ignore_errors=True);print('gone')", "{work}/tmp/ironbay"], "expect": "gone"}
+ ]
+}

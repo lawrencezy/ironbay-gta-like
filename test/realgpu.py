@@ -1,7 +1,7 @@
 # Real GPU check. This script runs on one of the owner's computers, sent there through lawrencezy/win-ai-2 (skill win-ai-devbox):
 #   cd <win-ai-2> && export RELAY_BY=ironbay
 #   python relay/ctl.py run <ironbay>/test/realgpu.job.json --attach <ironbay>/dist/index.html <ironbay>/test/realgpu.py --timeout 900 --get
-# It opens the built game in headless Chrome on the real graphics card, plays three scenes at the three quality levels and on a
+# It opens the built game in headless Chrome on the real graphics card, plays four scenes at the three quality levels and on a
 # phone-sized screen, and prints frame rates, the cost of one frame, start-up time and every shader or page error.
 # The last line is `REALGPU OK` or `REALGPU FAIL: why` (the job expects the first). Pictures of each scene go to the out directory.
 # Usage on the computer: python realgpu.py OUT_DIR index.html [other.html ...]   (more builds are measured the same way, to compare)

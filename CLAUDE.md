@@ -19,7 +19,7 @@ commits pushed often, release to `main` by stage), the technical notes and the o
   `python relay/ctl.py run <here>/test/realgpu.job.json --attach <here>/dist/index.html <here>/test/realgpu.py --timeout 900 --get`.
   `test/realgpu.py` plays four scenes at the three quality levels and on a phone-sized screen in headless Chrome on the real card
   and ends with `REALGPU OK` or the reasons; `ctl.py show <id> --step 1` prints the frame rates, the pictures land in `.relay-ctl/<id>/`.
-  Give it a second build as one more argument of the step to compare two versions. Sound: record `__ib.AU.out` with MediaRecorder and run win-ai-2's `examples/listen/run.py` on it.
+  Give it a second build as one more argument of the step to compare two versions. Safari's engine on an iPhone-sized touch screen: `test/webkit.py` (its first lines say how). Sound: record `__ib.AU.out` with MediaRecorder and run win-ai-2's `examples/listen/run.py` on it.
 - **Deploy**: `.github/workflows/pages.yml` builds and publishes on push to `main` - but a push from a Claude session does not
   start it (measured 2026-12-12). After pushing game changes, start it yourself:
   `gh api -X POST repos/lawrencezy/ironbay-gta-like/actions/workflows/pages.yml/dispatches -f ref=main`, then wait for
