@@ -25,6 +25,10 @@ SCENES = {
     'rain_chase': """()=>{const I=__ib;I.G.hour=22;I.G.weather=2;I.G.wet=1;I.G.rainK=1;I.G.cloud=0.9;I.addHeat(5);}""",
     # on foot in the night market: the crowd
     'market': """()=>{const I=__ib;I.G.hour=21;I.G.weather=0;I.G.wet=0;I.G.rainK=0;I.G.heat=0;if(I.player.car)I.exitCar(true);I.player.x=5*56+28;I.player.z=9*56+20;I.player.h=0;}""",
+    # a gunfight in the street: eight gang members, the trigger held down, nobody allowed to die
+    'gunfight': """()=>{const I=__ib,P=I.player;I.G.hour=18.3;I.G.heat=0;if(P.car)I.exitCar(true);P.x=112;P.z=112;P.vx=P.vz=0;I.giveGun('smg',900);I.G.wi='smg';I.btn.fire=true;
+      const T=[];for(let i=0;i<8;i++){const a=0.6+(i-3.5)*0.16,q=I.makeShooter(P.x+Math.sin(a)*(10+i%3*3),P.z+Math.cos(a)*(10+i%3*3),'thug',i%2?'smg':'pistol');q.alert=true;T.push(q);}
+      I.cam.yaw=0.6;window.__gf=setInterval(()=>{P.hp=100;I.G.heat=0;I.G.arms.smg.ammo=900;I.cam.dragT=2;for(const q of T)if(!q.ko)q.hp=60;},50);}""",
 }
 fails = []; report = {}
 
@@ -53,7 +57,7 @@ with sync_playwright() as pw:
             page.screenshot(path=str(OUT / ('gpu_%s_%s.jpg' % (name, scene))), type='jpeg', quality=82)
             r[scene] = row
             if row['q2']['fps'] < 50: fails.append('%s: %s at high quality runs at %s fps' % (name, scene, row['q2']['fps']))
-        ctx.close()
+        page.evaluate("()=>{clearInterval(window.__gf);__ib.btn.fire=false;}"); ctx.close()
         # --- a phone in landscape (844 x 390 at 3x, touch): the quality the game picks by itself ---
         ctx = b.new_context(viewport={'width': 844, 'height': 390}, device_scale_factor=3, is_mobile=True, has_touch=True); ctx.add_init_script('try{localStorage.clear()}catch(e){}')
         page = ctx.new_page(); errors_of(page, errs, name + ' phone'); page.goto(build.as_uri()); page.wait_for_function('window.__ib', timeout=90000)

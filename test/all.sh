@@ -3,7 +3,7 @@
 # Usage: test/all.sh [name ...]      exit code 1 when any script fails
 cd "$(dirname "$0")" || exit 1
 mkdir -p out
-names=("$@"); [ ${#names[@]} -eq 0 ] && names=(smoke story missions extras combat combat2 fight fun cars life chase touch)
+names=("$@"); [ ${#names[@]} -eq 0 ] && names=(smoke story missions extras combat combat2 fight gunfeel fun cars life chase touch)
 bad=0
 for t in "${names[@]}"; do
   s=$SECONDS

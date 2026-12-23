@@ -3,8 +3,8 @@
 // white X over it, chips off a little dust and clicks; a kill is a bigger red X and a thump, and the last man of a story
 // gang goes down in slow motion. Being shot draws a red arc toward the shooter, thumps and jolts the camera. An empty gun
 // is heard reloading, and heard again when it is ready. Standing still in the open lets gang members home in on you; the
-// two story gangs take three pistol hits, head for cover as soon as it starts and get four more men when two are left. While
-// the fight is near, the objective is a small diamond over the nearest man instead of the light beam on top of him.
+// two story gangs take three pistol hits, head for cover as soon as it starts and get four or five more men when two are left.
+// While the fight is near, the objective is a small diamond over the nearest man instead of the light beam on top of him.
 const GF={kick:0,arm:0,x:0,xk:false,xq:null,still:0,arcs:[],hitS:-9,hurtS:-9,rel:null,slowEnd:0,n:{shot:0,hit:0,kill:0,hurt:0,ready:0}};
 const GF_KICK={pistol:0.017,smg:0.0062,shotgun:0.034},GF_HP=95,GF_AMMO={pistol:36,smg:60};
 function gfSfx(k,v=1){if(!AU.ctx||!G.sound||AU.ctx.state!=='running')return;
@@ -39,28 +39,37 @@ shootPed=(orig=>function(q,dmg,sx,sz,byPlayer){
 const gfFight=()=>MS&&MS.story&&MS.step&&MS.step.t==='fight'?MS.ents[MS.step.ent]:null;
 const gfLast=()=>{const g=gfFight();return !!g&&!!MS.gfW&&g.every(q=>q.ko||q.fled);};
 // ---- being shot at ----
-npcShoot=(orig=>function(p,tgt,d){const c=player.car,h=player.hp+G.armor,ch=c?c.hp:0;orig.apply(this,arguments);
-  if(player.hp+G.armor<h-1e-3||(c&&c.hp<ch-1e-3))gfHurt(p.x,p.z,c?0.5:1);})(npcShoot);
-function gfHurt(x,z,v){
+const gfWatch=(orig,from)=>function(){const c=player.car,h=player.hp+G.armor,ch=c?c.hp:0;orig.apply(this,arguments);
+  if(player.hp+G.armor<h-1e-3||(c&&c.hp<ch-1e-3)){const s=from(arguments);gfHurt(s.x,s.z,!!c);}};
+npcShoot=gfWatch(npcShoot,a=>a[0]);heliRound=gfWatch(heliRound,()=>HELI);
+function gfHurt(x,z,inCar){
   GF.n.hurt++;const pp=player.car||player,a=Math.atan2(x-pp.x,z-pp.z),old=GF.arcs.find(o=>Math.abs(angDiff(o.a,a))<0.4);
   if(old){old.x=x;old.z=z;old.t=0.9;}else{if(GF.arcs.length>=4)GF.arcs.shift();GF.arcs.push({x,z,a,t:0.9});}
-  cam.shake=Math.min(0.5,cam.shake+0.13*v);if(G.simT-GF.hurtS>0.12){GF.hurtS=G.simT;gfSfx('hurt',v);}
+  cam.shake=Math.min(0.5,cam.shake+(inCar?0.06:0.13));if(G.simT-GF.hurtS>0.12){GF.hurtS=G.simT;if(inCar)sfx('tink',2);else gfSfx('hurt');}
 }
-// ---- the two story gangs: tougher, off to cover at the first shot, and four more come running when two are left ----
+// ---- the two story gangs: tougher, off to cover at the first shot, and more come running when two are left ----
 spawnFor=(orig=>function(s){orig.apply(this,arguments);if(s.what==='gang')for(const q of MS.ents[s.as])q.hp=GF_HP;})(spawnFor);
+const gfDry=(x,z,r)=>x>XMIN+2&&x<XMAX-2&&z>ZMIN+2&&z<ZMAX-2&&isLand(x,z)&&!pointBlocked(x,z,r);
 function gfWave(g,n){
   // a spot 24 to 34 m off that the player cannot see right now: off camera first, else behind a building
   let bx=0,bz=0,bs=-1;for(let i=0;i<60;i++){const a=rnd()*TAU,r=24+rnd()*10,x=player.x+Math.sin(a)*r,z=player.z+Math.cos(a)*r;
-    if(pointBlocked(x,z,0.8)||overWater(x,z)||carNear(x,z,3))continue;const sc=(inView(x,z)?0:2)+(losExact(x,z,player.x,player.z)?0:1)+rnd()*0.5;if(sc>bs){bs=sc;bx=x;bz=z;}}
+    if(!gfDry(x,z,0.8)||carNear(x,z,3))continue;const sc=(inView(x,z)?0:2)+(losExact(x,z,player.x,player.z)?0:1)+rnd()*0.5;if(sc>bs){bs=sc;bx=x;bz=z;}}
   if(bs<0)return;
-  for(let i=0;i<n;i++){let x=bx,z=bz;for(let k=0;k<8;k++){const a=rnd()*TAU,r=1+rnd()*3.5;x=bx+Math.sin(a)*r;z=bz+Math.cos(a)*r;if(!pointBlocked(x,z,0.4)&&!overWater(x,z))break;}
+  for(let i=0;i<n;i++){let x=bx,z=bz;for(let k=0;k<14;k++){const a=rnd()*TAU,r=1+rnd()*3.5,tx=bx+Math.sin(a)*r,tz=bz+Math.cos(a)*r;if(gfDry(tx,tz,0.4)&&(k>9||!inView(tx,tz))){x=tx;z=tz;break;}}
     const q=makeShooter(x,z,'thug',i===0?'smg':'pistol');q.alert=true;q.mission=true;q.side=i%2?1:-1;q.hp=GF_HP;q.fireT=1.2+rnd();g.push(q);}
-  for(const k of ['pistol','smg'])if(G.arms[k])G.arms[k].ammo+=GF_AMMO[k];   // enough to finish it without hunting for boxes
+  for(const k of ['pistol','smg'])if(G.arms[k])G.arms[k].ammo=Math.min(999,G.arms[k].ammo+GF_AMMO[k]);   // enough to finish it without hunting for boxes
   toast('又来了一拨人！子弹 +'+(GF_AMMO[G.wi]||GF_AMMO.pistol),'r');sfx('alert');
 }
 function gfStep(dt){
-  const g=gfFight();if(g&&MS.gf!==MS.si){MS.gf=MS.si;MS.gfW=false;for(const q of g){q.ufT=G.simT;q.tacT=rnd()*0.5;}}
-  if(g&&!MS.gfW&&g.filter(q=>!q.ko&&!q.fled).length<=2){MS.gfW=true;gfWave(g,Math.max(4,g.length-1));}
+  const g=gfFight(),pp=player.car||player;
+  if(g&&MS.gf!==MS.si){MS.gf=MS.si;MS.gfW=false;MS.gfx=MS.gfz=0;for(const q of g){q.ufT=G.simT;q.tacT=rnd()*0.5;MS.gfx+=q.x/g.length;MS.gfz+=q.z/g.length;}}
+  if(g&&!MS.gfW&&g.filter(q=>!q.ko&&!q.fled).length<=2){MS.gfW=true;if(Math.hypot(pp.x-MS.gfx,pp.z-MS.gfz)<60)gfWave(g,Math.max(4,g.length-1));}   // drive off and nobody follows
+  // nobody sulks out of sight: five seconds without seeing the player and a man comes looking; four times in vain and he clears off
+  if(g)for(const q of g){if(q.ko||q.fled)continue;if(q.los){q.gfNo=q.gfTry=0;continue;}q.gfNo=(q.gfNo||0)+dt;if(q.gfNo<5)continue;
+    q.gfNo=-3;endCover(q);q.tacT=5;q.ufT=-99;q.gfTry=(q.gfTry||0)+1;
+    if(q.gfTry>3){const a=Math.atan2(q.x-pp.x,q.z-pp.z);q.fled=true;q.alert=q.gunOut=false;q.state='flee';q.t=30;q.fx=Math.sin(a);q.fz=Math.cos(a);}}
+  // never a dead end: with every gun empty in the middle of it, one more box turns up
+  if(g&&G.state==='play'&&!WORDER.some(k=>{const a=G.arms[k],W=WEAPONS[k];return a&&!W.melee&&a.mag+a.ammo>0;})){const k=G.arms.smg?'smg':'pistol',a=G.arms[k],n=GF_AMMO[k];if(a){a.ammo+=n;toast('兜里又摸出一盒子弹 +'+n,'y');sfx('reload');GUNST.reload=WEAPONS[k].reload;G.wi=k;}}
   const c=player.car,sp=c?c.spd:Math.hypot(player.vx,player.vz);GF.still=c||sp>1.2?Math.max(0,GF.still-dt*3):Math.min(1,GF.still+dt/2.5);
   if(GF.slowEnd&&G.simT>GF.slowEnd){GF.slowEnd=0;if(!SJ.cur)SJ.slowT=1;}
   // the click when the magazine is in
