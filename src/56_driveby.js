@@ -38,7 +38,7 @@ function driveShoot(){
     else{hx=t.x+(rnd()-0.5)*2.4;hy=t.y+(rnd()-0.3)*1.5;hz=t.z+(rnd()-0.5)*2.4;}}
   else{let d=3;for(;d<W.range;d+=1.5)if(pointBlocked(mx+ux*d,mz+uz*d,0.1))break;hx=mx+ux*d;hy=my+(rnd()-0.5)*0.3;hz=mz+uz*d;if(d<W.range)fxp('spark',hx,hy,hz);}
   tracer(mx,my,mz,hx,hy,hz);underFire(hx,hz);
-  if(a.mag<=0&&a.ammo>0)GUNST.reload=W.reload;
+  if(a.mag<=0&&a.ammo>0){GUNST.reload=W.reload;sfx('reload');}
   gunNoise(c.x,c.z);
 }
 // the arm and gun out of the window while shooting, and the muzzle flash

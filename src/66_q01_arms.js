@@ -84,7 +84,7 @@ function sgFire(W,a){
       if(q.ko){q.vx+=fx*3;q.vz+=fz*3;}else if(o.dmg>=40&&q.state!=='down')knock(q,{vx:fx*4.5,vz:fz*4.5,spd:4.5},false);}
     else{shootCar(o.car,o.dmg,true);try{shotDamage(o.car);}catch(e){}}}
   underFire(t?t.x:p.x+fx*8,t?t.z:p.z+fz*8);
-  if(a.mag<=0&&a.ammo>0)GUNST.reload=W.reload;
+  if(a.mag<=0&&a.ammo>0){GUNST.reload=W.reload;sfx('reload');}
   gunNoise(p.x,p.z);
 }
 // ---- Molotov cocktail: thrown in an arc at the locked target, or ahead; bursts into a pool of fire ----

@@ -41,7 +41,7 @@ function playerShoot(){
     else{hx=t.x+(rnd()-0.5)*2.2;hy=t.y+(rnd()-0.3)*1.5;hz=t.z+(rnd()-0.5)*2.2;}}
   else{const fx=Math.sin(p.h),fz=Math.cos(p.h);let d=2;for(;d<W.range;d+=1.5)if(pointBlocked(p.x+fx*d,p.z+fz*d,0.1))break;hx=p.x+fx*d;hy=gy+(rnd()-0.5)*0.3;hz=p.z+fz*d;if(d<W.range)fxp('spark',hx,hy,hz);}
   tracer(gx,gy,gz,hx,hy,hz);underFire(hx,hz);
-  if(a.mag<=0&&a.ammo>0)GUNST.reload=W.reload;
+  if(a.mag<=0&&a.ammo>0){GUNST.reload=W.reload;sfx('reload');}
   gunNoise(p.x,p.z);
 }
 // gunfire in public: people run, the police hear it, or someone calls them
@@ -95,7 +95,7 @@ function npcFire(p,dt,tgt,d){
 }
 function npcShoot(p,tgt,d){
   const W=WEAPONS[p.gun],[gx,gy,gz]=gunTip(p),ps=player.car?player.car.spd:Math.hypot(player.vx,player.vz);
-  const hit=rnd()<clamp((p.team==='thug'?0.5:0.45)-d*0.013-ps*0.03,0.05,0.5);
+  const hit=rnd()<clamp((p.team==='thug'?0.5+GF.still*0.32:0.45)-d*0.013-ps*0.03,0.05,0.68);
   const hy=(tgt.y||0)+(player.car?0.9:1.2);let hx=tgt.x,hz=tgt.z;
   if(hit){if(player.car){player.car.hp-=W.dmg*0.15;player.car.byShot=G.simT;if(rnd()<0.15)hurtPlayer(4);if(player.car.hp<=0&&!player.car.boomT)player.car.boomT=0.05;}else hurtPlayer(W.dmg*0.2);}
   else{hx+=(rnd()-0.5)*3;hz+=(rnd()-0.5)*3;}

@@ -117,7 +117,9 @@ function drawPed(p,seat){
   // part centre in body space -> world: the upper body drops and leans about the hips, then body pitch about the feet, then yaw
   // near the camera the parts are rounded meshes (PBODY, PHEAD below), far away plain cubes
   const dxc=X-cam.x,dzc=Z-cam.z,nearP=dxc*dxc+dzc*dzc<2100,BB=nearP?PBODY:BO,BH=nearP?PHEAD:BO;
+  const hf=p.hitT!=null&&p!==player?clamp(1.25-(G.simT-p.hitT)/(p.hitF||0.09),0,1):0;   // white for a moment when a bullet lands
   const part=(lx,ly,lz,sx,sy,sz,cc,pt,r2=0,yo=0,B=BB)=>{
+    if(hf>0)cc=[lerp(cc[0],2.4,hf),lerp(cc[1],2.3,hf),lerp(cc[2],2.1,hf)];
     if((lean||drop)&&ly>0.83){const dy=ly-0.88;ly=0.88-drop+dy*cl-lz*sl;lz=dy*sl+lz*cl;pt+=lean;}
     lx*=k;ly*=k;lz*=k;
     if(rl){const c2=Math.cos(rl),s2=Math.sin(rl),x2=lx*c2-ly*s2;ly=lx*s2+ly*c2;lx=x2;}
